@@ -100,3 +100,4 @@ agent_seq.json  full_dependency_graph.dat  segment_info.json  simple_dependency_
 
 /local-scratchb/jiaqit/exp/dd-mapd-lns/EECBS/eecbs -m /local-scratchb/jiaqit/exp/dd-mapd-lns/data/S24-2/97.map -a /local-scratchb/jiaqit/exp/dd-mapd-lns/data/S24-2/97.scen -k 8 --fut=8 --skp=0 --bal=1 --suboptimality=1.8 --usepp=0 --mlapp=1 --initR=1 --logAll=1 # ddmapd-adv
 # ddmapd-adv
+# ddmapd-adv
