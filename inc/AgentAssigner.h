@@ -10,6 +10,7 @@
 #include<chrono>
 #include<random>
 #include"CBSHelper.h"
+#include "graph.h"
 
 
 class Matcher {
@@ -190,7 +191,7 @@ public:
     vector<int> agentForTask;
     vector<pair<int, int>> reservedLoc;
     set<XY> parkLoc;
-    bool Switchable(int taskID, vector<int>& curTaskLoc);
+    bool Switchable(int taskID, vector<int> curTaskLoc);
 
     // vector<vector<pair<XY, int>>> resultTrack;
     vector<vector<tuple<XY, int, int, int>>> resultTrack;
@@ -223,6 +224,10 @@ public:
     int printStep = 0;
     bool printAll = true;
     bool needPrintResult = false;
+
+    std::map<std::tuple<int, int>, int> taskStep2id;
+    std::map<int, std::tuple<int, int>> id2taskStep;
+    DirectedGraph curr_graph;
 
 
 };
