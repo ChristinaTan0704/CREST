@@ -607,42 +607,42 @@ bool AgentAssigner::Run()
         aTime += pEnd - pStart;
         pStart = std::chrono::system_clock::now();
         // check tasks having direct dep, and suspend ones not in a cycle
-        // vector<int> otherRunTask, otherSuspendTask;
-        // checkNonCycle(curDep, otherRunTask, otherSuspendTask);
-        // if (otherRunTask.size() > 0 || otherSuspendTask.size() > 0)
-        // {
-        //     int debug = 6;
-        //     cout << "otherRunTask size " << otherRunTask.size() << " otherSuspendTask size " << otherSuspendTask.size() << endl;
-        // }
-        // for (auto i : otherSuspendTask)
-        // {
-        //     if (curDepInfo[i] == -1)
-        //     {
-        //         if (printAll || (printSome && time >= printStep))
-        //             cout << "agent " << agentForTask[i] << " other stop for task " << i << endl;
-        //         mainTaskForAgent[agentForTask[i]] = -1;
-        //         agentForTask[i] = -1;
-        //         hasNewSwitch = true;
-        //     }
-        // }
-        // for (auto i : otherRunTask)
-        // {
-        //     if (curDepInfo[i] != -1)
-        //     {
-        //         int j = curDepInfo[i];
-        //         if (printAll || (printSome && time >= printStep))
-        //             cout << "agent " << j << " other start for task " << i << endl;
-        //         idleTaskForAgent[j] = -1;
-        //         mainTaskForAgent[j] = i;
-        //         agentForTask[i] = j;
-        //         hasNewSwitch = true;
-        //     }
-        // }
-        // if (otherRunTask.size() + otherRunTask.size() > 0)
-        // {
-        //     timeRes++;
-        //     sumRes += otherRunTask.size() + otherRunTask.size();
-        // }
+        vector<int> otherRunTask, otherSuspendTask;
+        checkNonCycle(curDep, otherRunTask, otherSuspendTask);
+        if (otherRunTask.size() > 0 || otherSuspendTask.size() > 0)
+        {
+            int debug = 6;
+            cout << "otherRunTask size " << otherRunTask.size() << " otherSuspendTask size " << otherSuspendTask.size() << endl;
+        }
+        for (auto i : otherSuspendTask)
+        {
+            if (curDepInfo[i] == -1)
+            {
+                if (printAll || (printSome && time >= printStep))
+                    cout << "agent " << agentForTask[i] << " other stop for task " << i << endl;
+                mainTaskForAgent[agentForTask[i]] = -1;
+                agentForTask[i] = -1;
+                hasNewSwitch = true;
+            }
+        }
+        for (auto i : otherRunTask)
+        {
+            if (curDepInfo[i] != -1)
+            {
+                int j = curDepInfo[i];
+                if (printAll || (printSome && time >= printStep))
+                    cout << "agent " << j << " other start for task " << i << endl;
+                idleTaskForAgent[j] = -1;
+                mainTaskForAgent[j] = i;
+                agentForTask[i] = j;
+                hasNewSwitch = true;
+            }
+        }
+        if (otherRunTask.size() + otherRunTask.size() > 0)
+        {
+            timeRes++;
+            sumRes += otherRunTask.size() + otherRunTask.size();
+        }
 
         // check for replan
         // get idle agents
@@ -2264,7 +2264,7 @@ int AgentAssigner::taskOnlyDirectDep(int taskId)
 // use to check if the task and it's depending task can move together
 int AgentAssigner::curTaskOnlyDirectDep(int taskId, const vector<int> &curTaskLoc)
 {
-    return -1; // TODO del
+    // return -1; // TODO del
     int depId = -1;
     for (auto &dep : taskTrajInfo[taskId][curTaskLoc[taskId]+1].deps)
     {
