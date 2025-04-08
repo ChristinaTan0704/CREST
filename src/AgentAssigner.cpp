@@ -253,6 +253,7 @@ AgentAssigner::AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, 
     colNum = map[0].size();
     rawMap = map;
     rawTask = task;
+    
     // printInfo(map, task, agent);
     vector<vector<pair<int, int>>> rawSolution;
     vector<vector<pair<pair<XY, XY>, int>>> rawConstraints;
@@ -345,16 +346,18 @@ AgentAssigner::AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, 
     solutionIndex.clear();
     int vertexID = 0;
     taskLoc = vector<int>(rawSolution.size(), 0);
-    for (int i = 0; i < rawSolution.size(); ++i){
+    for (int i = 0; i < rawSolution.size(); ++i)
+    {
         // if (rawSolution[i].size() <= 2)
-        // {   
+        // {
         //     taskLoc[i] = rawSolution[i].size() - 1;
         // }
         // if not empty path
         solutionIndex.push_back(i);
         sumPath += rawSolution[i].size();
         taskTrajInfo[i].resize(rawSolution[i].size());
-        if (rawSolution[i].size() == 0){
+        if (rawSolution[i].size() == 0)
+        {
             int debug = 5;
         }
         // taskTrajInfo.emplace_back(vector<PointInfo>(rawSolution[i].size()));
@@ -371,8 +374,8 @@ AgentAssigner::AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, 
         {
             taskStep2id[make_tuple(i, j)] = vertexID;
             id2taskStep[vertexID] = make_tuple(i, j);
-            cout << "vertexID " << vertexID << " task " << i << " step " << j << " loc " << " [ " <<  rawSolution[i][j].first << ", " << rawSolution[i][j].second << " ] " << endl;
-            vertexID+=1;
+            cout << "vertexID " << vertexID << " task " << i << " step " << j << " loc " << " [ " << rawSolution[i][j].first << ", " << rawSolution[i][j].second << " ] " << endl;
+            vertexID += 1;
             taskTrajInfo[i][j].loc = rawSolution[i][j];
             int x = rawSolution[i][j].first;
             int y = rawSolution[i][j].second;
@@ -401,7 +404,7 @@ AgentAssigner::AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, 
                         int pointRTime = -sameLoc[i][j][r].first;
                         if (pointLID != pointRID)
                         {
-//                            cout << "taskTrajInfo[pointLID][pointLTime].deps " << taskTrajInfo[pointLID][pointLTime].deps.size() << endl;
+                            //                            cout << "taskTrajInfo[pointLID][pointLTime].deps " << taskTrajInfo[pointLID][pointLTime].deps.size() << endl;
                             taskTrajInfo[pointLID][pointLTime].deps.emplace_back(make_pair(pointRID, pointRTime));
                         }
                     }
@@ -435,7 +438,7 @@ AgentAssigner::AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, 
                     {
                         cout << i << " at time " << j << " depends on " << dep.first << " at time" << dep.second << endl;
                         dep_edge_num += 1;
-                        if (dep.second + 1>= taskTrajInfo[dep.first].size())
+                        if (dep.second + 1 >= taskTrajInfo[dep.first].size())
                         {
                             cout << "Error dep " << i << " at time " << j << " depends on " << dep.first << " at time" << dep.second << endl;
                         }
@@ -447,16 +450,18 @@ AgentAssigner::AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, 
         }
     }
 
+    agentCurrPath = vector<vector<pair<int, int>>>(agentNum);
+    taskStopStep.resize(taskNum, 0);
 
-    if (curr_graph.hasCycle()){
+    if (curr_graph.hasCycle())
+    {
         cout << "Initial graph has cycle" << endl;
         exit(1);
     }
-    else{
+    else
+    {
         cout << "Good, initial graph has no cycle" << endl;
     }
-
-
 
     cout << "num of depedency edges " << dep_edge_num << endl;
     cout << "preplan done" << endl;
@@ -475,7 +480,7 @@ bool AgentAssigner::Run()
     auto pEnd = std::chrono::system_clock::now();
     aTime = bTime = cTime = dTime = eTime = fTime = gTime = hTime = pEnd - pStart;
     agentForTask = vector<int>(taskNum, -1);
-    
+
     for (int i = 0; i < agentNum; ++i)
     {
         resultTrack.push_back(vector<std::tuple<XY, int, int, int>>(1, std::make_tuple(agent[i], -2, -1, -1)));
@@ -486,8 +491,8 @@ bool AgentAssigner::Run()
     sumIdle = 0;
     replanNum = 0;
     int time = 0;
-    vector<vector<pair<int, int>>> idleTrack;
-    vector<int> idleId;
+    vector<vector<pair<int, int>>> idlePath_list;
+    vector<int> agentID_idleID;
     int idleTime = 0;
     vector<int> mainTaskForAgent(agentNum, -1);
     vector<int> idleTaskForAgent(agentNum, -1);
@@ -495,6 +500,7 @@ bool AgentAssigner::Run()
     bool hasDeadLock = false;
     int priorAgent = -1;
     int priorGoal = -1;
+
     while (numTaskFinished() < taskNum)
     {
         pEnd = std::chrono::system_clock::now();
@@ -503,7 +509,7 @@ bool AgentAssigner::Run()
         ++time;
         cout << "time: " << time << "=========================" << numTaskFinished() << "/" << taskNum << endl;
         bool hasNewSwitch = false;
-
+        
         // check each task
         vector<int> curDep(taskNum, -1); // save the current direct dep of each task
         vector<int> curDepInfo(taskNum, -1);
@@ -519,7 +525,8 @@ bool AgentAssigner::Run()
                     dep_num += 1;
                 }
             }
-            if (dep_num > 0){
+            if (dep_num > 0)
+            {
                 int debug = 9;
                 cout << "Error task " << i << " at step " << taskLoc[i] << " has deps size " << taskTrajInfo[i][taskLoc[i]].deps.size() << " deps : ";
                 for (auto dep : taskTrajInfo[i][taskLoc[i]].deps)
@@ -540,16 +547,23 @@ bool AgentAssigner::Run()
                     cout << "agent " << agentForTask[i] << " finish for task " << i << endl;
                 }
             }
+            else if (isTaskRunning(i) && COMPLETE && taskLoc[i] >= taskStopStep[i])
+            {
+                mainTaskForAgent[agentForTask[i]] = -1;
+                agentForTask[i] = -1;
+                hasNewSwitch = true;
+                cout << "agent " << agentForTask[i] << " reach finished step for task " << i << " at step " << taskStopStep[i] << endl;
+            }
             // if task runnning, check soft constraint
             else if (isTaskRunning(i) && taskHasDep(i, -1, -1)) // check running->suspend
-            {   
+            {
                 // suspend task and release agent
-                if (taskOnlyDirectDep(i) != -1) 
+                if (taskOnlyDirectDep(i) != -1)
                 { // has direct dep, check later for detail
                     curDep[i] = taskOnlyDirectDep(i);
                 }
                 else
-                {   
+                {
                     if (SWITCH && Switchable(i, taskLoc))
                     {
                         cout << "SUCC switch task " << i << " at time " << taskLoc[i] << endl;
@@ -560,14 +574,13 @@ bool AgentAssigner::Run()
                         agentForTask[i] = -1;
                         hasNewSwitch = true;
                     }
-                    
                 }
             }
-
         }
-        for (int i = 0; i < taskNum; ++i){
+        for (int i = 0; i < taskNum; ++i)
+        {
             if (!isTaskFinished(i) && !isTaskRunning(i))
-            {   
+            {
                 // check suspend->running
                 for (int j = 0; j < agentNum; ++j)
                 {
@@ -609,6 +622,7 @@ bool AgentAssigner::Run()
         // check tasks having direct dep, and suspend ones not in a cycle
         vector<int> otherRunTask, otherSuspendTask;
         checkNonCycle(curDep, otherRunTask, otherSuspendTask);
+        
         if (otherRunTask.size() > 0 || otherSuspendTask.size() > 0)
         {
             int debug = 6;
@@ -647,22 +661,27 @@ bool AgentAssigner::Run()
         // check for replan
         // get idle agents
         int idleAgentNum = 0;
-        idleId = vector<int>(agentNum, 0);
-        for (int i = 0; i < agentNum; ++i){
+        agentID_idleID = vector<int>(agentNum, -1);
+        
+        vector<int> idleID2agentID;
+        for (int i = 0; i < agentNum; ++i)
+        {
             if (mainTaskForAgent[i] == -1)
             {
-                idleId[i] = idleAgentNum++;
+                agentID_idleID[i] = idleAgentNum++;
+                idleID2agentID.push_back(i);
             }
         }
-            
+
         pEnd = std::chrono::system_clock::now();
         bTime += pEnd - pStart;
         pStart = std::chrono::system_clock::now();
         if ((hasNewSwitch || time == 1 || hasDeadLock) && idleAgentNum > 0)
         {
             cout << "replan start" << endl;
-            vector<pair<pair<int, int>, pair<int, int>>> idleAgent;
-            vector<int> idlePri;
+            vector<pair<pair<int, int>, pair<int, int>>> idleAgent_list;
+            
+            vector<int> idlePriority_list;
             idleTime = 0;
             timeReplan++;
             // longest time of running task
@@ -684,11 +703,52 @@ bool AgentAssigner::Run()
                     for (int k = 0; k < idleAgentNum; ++k)
                     {
                         idleConstraints[k].push_back(make_pair(make_pair(taskTrajInfo[i][j].loc, XY(-1, -1)), j - taskLoc[i]));
-                        idleConstraints[k].push_back(make_pair(make_pair(taskTrajInfo[i][j].loc, taskTrajInfo[i][j - 1].loc), j - taskLoc[i]));
+                        idleConstraints[k].push_back(make_pair(make_pair(taskTrajInfo[i][j-1].loc, taskTrajInfo[i][j].loc), j - taskLoc[i]));
+                        cout << " add future path vertex constraint " << taskTrajInfo[i][j].loc.first << ", " << taskTrajInfo[i][j].loc.second << " of agent " << i <<  " to agent " << idleID2agentID[k] << " at step " << j - taskLoc[i] << endl;
+                        cout << " add future path edge constraint " << taskTrajInfo[i][j-1].loc.first << ", " << taskTrajInfo[i][j-1].loc.second << " & " << taskTrajInfo[i][j].loc.first << ", " << taskTrajInfo[i][j].loc.second << " of agent " << i << " to agent " << idleID2agentID[k] << " at step " << j - taskLoc[i] << endl;
+                        // cout << " add constraint " << taskTrajInfo[i][j].loc.first << ", " << taskTrajInfo[i][j].loc.second << 
                     }
                     constraintMap[loc.first][loc.second].insert(j - taskLoc[i]);
                 }
             }
+
+            // add dummy path as constraint
+            if (COMPLETE){
+                // debug TODO debug 
+                // cout << " current path " << endl;
+                // for (int f = 0; f < agentCurrPath.size(); f ++ ){
+                //     cout << " agent " << f << " path size " << agentCurrPath[f].size() << endl;
+                //     for (int j = 0; j < agentCurrPath[f].size(); ++j)
+                //     {
+                //         cout << agentCurrPath[f][j].first << ", " << agentCurrPath[f][j].second << " --> ";
+                //     }
+                //     cout << endl;
+                // }
+                for (int k = 0; k < idleAgentNum; ++k)
+                {
+                    int idleID = idleID2agentID[k];
+                    // include all other agent's planned path to idleConstraints[k]
+                    for (int m = 0; m < agentNum; ++m)
+                    {
+                        if (m == idleID) // exclude the dummy path of the agent itself 
+                            continue;
+                        for (int j = 0; j < agentCurrPath[m].size(); ++j)
+                        {   
+                            idleConstraints[k].push_back(make_pair(make_pair(agentCurrPath[m][j],  XY(-1, -1)), j + 1));
+                            cout << " add dummy path vertex constraint from agent " << m << " at " << agentCurrPath[m][j].first << ", " << agentCurrPath[m][j].second << " to agent " << idleID << " at step " << j + 1 << endl;
+                            if (j == 0){
+                                idleConstraints[k].push_back(make_pair(make_pair(agentCurrPath[m][j], getAgentLoc(m)), j + 1));
+                                cout << " add dummy path edge constraint from agent " << m << " at " << agentCurrPath[m][j].first << ", " << agentCurrPath[m][j].second << " to agent " << idleID << " at step " << j + 1 << endl;
+                            }
+                            else{
+                                idleConstraints[k].push_back(make_pair(make_pair(agentCurrPath[m][j-1], agentCurrPath[m][j]), j + 1));
+                                cout << " add dummy path edge constraint from agent " << m << " at " << agentCurrPath[m][j-1].first << ", " << agentCurrPath[m][j-1].second << " & " << agentCurrPath[m][j].first << ", " << agentCurrPath[m][j].second << " to agent " << idleID << " at step " << j + 1 << endl;
+                            }
+                        }
+                    }
+                }
+            }
+
             pEnd = std::chrono::system_clock::now();
             cTime += pEnd - pStart;
             pStart = std::chrono::system_clock::now();
@@ -708,10 +768,9 @@ bool AgentAssigner::Run()
             dTime += pEnd - pStart;
             pStart = std::chrono::system_clock::now();
             // assign task for idle agents and update idleTaskForAgent
-
             vector<int> estLen;
             // find endpoints cannot stay still
-            set<XY> busyPoints; 
+            set<XY> busyPoints;
             for (int i = 0; i < agentNum; ++i)
                 if (mainTaskForAgent[i] == -1)
                 {
@@ -734,14 +793,15 @@ bool AgentAssigner::Run()
                     busyPoints.insert(taskTrajInfo[i][j].loc);
                 }
             }
-            // NOTE only add the free agents to idleAgent; carrying agent_i's mainTaskForAgent[i]!=-1
+            // NOTE only add the free agents to idleAgent_list; carrying agent_i's mainTaskForAgent[i]!=-1
             for (int i = 0; i < agentNum; ++i)
                 if (mainTaskForAgent[i] == -1)
                 {
                     if (match[i] < 0 || agentForTask[match[i]] != -1)
-                    {   // no task to do
-                        idleAgent.push_back(make_pair(getAgentLoc(i), agent[i]));
-                        idlePri.push_back(-999999);
+                    {   
+                        // no task to do
+                        idleAgent_list.push_back(make_pair(getAgentLoc(i), agent[i]));
+                        idlePriority_list.push_back(-999999);
                         estLen.push_back(0);
                     }
                     else
@@ -749,25 +809,25 @@ bool AgentAssigner::Run()
                         if (printAll || (printSome && time >= printStep))
                         {
                             cout << "idle agent " << i << " has task " << match[i] << " whose step is " << taskLoc[match[i]]
-                                    << " " << getTaskLoc(match[i]).first << ", " << getTaskLoc(match[i]).second << endl;
+                                 << " " << getTaskLoc(match[i]).first << ", " << getTaskLoc(match[i]).second << endl;
                         }
-                        idleAgent.push_back(make_pair(getAgentLoc(i), getTaskLoc(match[i])));
-                        idlePri.push_back(priority[i]);
+                        idleAgent_list.push_back(make_pair(getAgentLoc(i), getTaskLoc(match[i])));
+                        idleID2agentID.push_back(i);
+                        idlePriority_list.push_back(priority[i]);
                         idleTaskForAgent[i] = match[i];
                         estLen.push_back(dis[i][match[i]] + taskTrajInfo[match[i]].size() - taskLoc[match[i]]);
                     }
                 }
 
-            idleTrack.clear();
+            idlePath_list.clear();
             pEnd = std::chrono::system_clock::now();
             eTime += pEnd - pStart;
             pStart = std::chrono::system_clock::now();
             // plan
-            // cout << "replan cbs";
             bool idleSucc = false;
             if (usePP || MLAPP)
             {
-                vector<vector<XY>> futureTrack(idleAgent.size(), vector<XY>(0));
+                vector<vector<XY>> idleFuturePath_list(idleAgent_list.size(), vector<XY>(0));
                 int ii = -1;
                 for (int i = 0; i < agentNum; ++i)
                     if (mainTaskForAgent[i] == -1)
@@ -778,24 +838,84 @@ bool AgentAssigner::Run()
                             continue;
                         }
                         int taskId = idleTaskForAgent[i];
-                        for (int j = taskLoc[taskId] + 1; j < taskTrajInfo[taskId].size(); ++j)
+                        // for (int j = taskLoc[taskId] + 1; j <= taskTrajInfo[taskId].size() - 1; ++j)
+                        // {
+                        //     idleFuturePath_list[ii].push_back(taskTrajInfo[taskId][j].loc);
+                        // }
+                        int finishTimeStep;
+                        if (COMPLETE)
                         {
-                            futureTrack[ii].push_back(taskTrajInfo[taskId][j].loc);
+                            finishTimeStep = getFinishTime(taskId, taskLoc);
+                            cout << "task " << taskId << " try to reach : " << finishTimeStep << "/" << taskTrajInfo[taskId].size() - 1 << endl;
+                             taskStopStep[taskId] = finishTimeStep;
+                        }
+                        else
+                        {
+                            finishTimeStep = taskTrajInfo[taskId].size() - 1;
+                        }
+
+                        for (int j = taskLoc[taskId] + 1; j <= finishTimeStep; ++j)
+                        {
+                            idleFuturePath_list[ii].push_back(taskTrajInfo[taskId][j].loc);
                         }
                     }
                 if (MLAPP)
                 {
-                    vector<XY> idleParkLoc(idleAgent.size());
-                    for (int i = 0; i < agentNum; ++i)
+                    vector<XY> idleParkLoc(idleAgent_list.size());
+                    for (int i = 0; i < agentNum; ++i){
                         if (mainTaskForAgent[i] == -1)
                         {
-                            idleParkLoc[idleId[i]] = agent[i];
+                            idleParkLoc[agentID_idleID[i]] = agent[i];
                         }
-                    vector<int> minStartTime(idleAgent.size(), 0);
-                    vector<vector<pair<int, int>>> parkTrack;
+                    }
+                    vector<int> minStartTime(idleAgent_list.size(), 0);
+                    vector<vector<pair<int, int>>> idleDummy;
                     clock_t GetPriorityPlanMLAStar_start = clock();
-                    idleSucc = cbs.GetPriorityPlanMLAStar(lowMap, idleAgent, idlePri, idleAgent.size(),
-                                                          futureTrack, idleParkLoc, parkLoc, minStartTime, idleConstraints, idleTrack, parkTrack);
+                    idleSucc = cbs.GetPriorityPlanMLAStar(lowMap, idleAgent_list, idlePriority_list, idleAgent_list.size(),
+                                                          idleFuturePath_list, idleParkLoc, parkLoc, minStartTime, idleConstraints, idlePath_list, idleDummy);
+
+
+                    // update agent current_path
+                    for (int idx = 0 ; idx < idleAgent_list.size(); ++idx)
+                    {
+                        int i = idleID2agentID[idx];
+                        if (idleSucc)
+                        {
+                            cout << "agent " << i << " idle track: ";
+                            for (auto loc : idlePath_list[idx])
+                            {
+                                cout << loc.first << "," << loc.second << "-->";
+                            }
+                            cout << endl;
+                            cout << "agent " << i << " idleFuturePath_list: ";
+                            for (auto loc : idleFuturePath_list[idx])
+                            {
+                                cout << loc.first << "," << loc.second << "-->";
+                            }
+                            cout << endl;
+                            cout << "agent " << i << " idleDummy: ";
+                            for (auto loc : idleDummy[idx])
+                            {
+                                cout << loc.first << "," << loc.second << "-->";
+                            }
+                            cout << endl;
+
+                            agentCurrPath[i].clear();
+                            // set to idlePath_list (current location to pickup location )
+                            agentCurrPath[i] = idlePath_list[idx];
+                            // add idleFuturePath_list (shelf trajectory)
+                            for (int j = 0; j < idleFuturePath_list[idx].size(); ++j)
+                            {
+                                agentCurrPath[i].push_back(idleFuturePath_list[idx][j]);
+                            }
+                            // add idleDummy (dummy path)
+                            for (int j = 1; j < idleDummy[idx].size(); ++j)
+                            {
+                                agentCurrPath[i].push_back(idleDummy[idx][j]);
+                            }
+                        }
+                    }
+
                     a_star_time += 1;
                     num_ll_node += cbs.expand_ll_node;
                     a_star_runtime += (double)(clock() - GetPriorityPlanMLAStar_start) / CLOCKS_PER_SEC;
@@ -803,8 +923,8 @@ bool AgentAssigner::Run()
                     if (!idleSucc)
                     {
                         cout << "plan for idle failed!\n";
-                        cout << "idleAgent: \n";
-                        for (auto p : idleAgent)
+                        cout << "idleAgent_list: \n";
+                        for (auto p : idleAgent_list)
                         {
                             cout << p.first.first << "," << p.first.second << "-->" << p.second.first << "," << p.second.second << "\n";
                         }
@@ -813,14 +933,14 @@ bool AgentAssigner::Run()
                     }
                 }
             }
-            
+
             if (printAll || (printSome && time >= printStep))
             {
                 for (int i = 0; i < agentNum; ++i)
                     if (mainTaskForAgent[i] == -1)
                     {
                         cout << "idle track for agent " << i << " ";
-                        for (auto &loc : idleTrack[idleId[i]])
+                        for (auto &loc : idlePath_list[agentID_idleID[i]])
                         {
                             cout << loc.first << "," << loc.second << "-->";
                         }
@@ -836,15 +956,15 @@ bool AgentAssigner::Run()
         ++idleTime;
         // cout << "idletime " << idleTime<<endl;
         int stopAgentNum = 0;
-        for (int i = 0; i < agentNum; ++i)
+        for (int i = 0; i < agentNum; ++i){
             if (mainTaskForAgent[i] == -1)
             {
                 sumIdle++;
-                if (idleTrack[idleId[i]].size() > idleTime)
+                if (idlePath_list[agentID_idleID[i]].size() > idleTime)
                 {
                     if (printAll)
-                        cout << "agent " << i << " at " << idleTrack[idleId[i]][idleTime].first << "," << idleTrack[idleId[i]][idleTime].second << " working idle" << endl;
-                    resultTrack[i].push_back(make_tuple(idleTrack[idleId[i]][idleTime], -2, -1, -1));
+                        cout << "agent " << i << " at " << idlePath_list[agentID_idleID[i]][idleTime].first << "," << idlePath_list[agentID_idleID[i]][idleTime].second << " working idle" << endl;
+                    resultTrack[i].push_back(make_tuple(idlePath_list[agentID_idleID[i]][idleTime], -2, -1, -1));
                 }
                 else
                 {
@@ -879,12 +999,18 @@ bool AgentAssigner::Run()
                     cout << "agent " << i << " meet accident!" << endl;
                 }
             }
-        
+            // udpate agentCurrPath
+            if (agentCurrPath[i].size() > 0){
+                // pop the first element
+                cout << " agent " << i << " pop the first element " <<agentCurrPath[i][0].first << "," << agentCurrPath[i][0].second << endl;
+                agentCurrPath[i].erase(agentCurrPath[i].begin());
+            }
+        }
         if (agentNum > 1 && stopAgentNum == agentNum)
         {
             hasDeadLock = true;
             if (numTaskFinished() < taskNum)
-            {   
+            {
 
                 // debug  TODO del
                 // for (int i = 0 ; i < taskNum; ++i){
@@ -911,7 +1037,7 @@ bool AgentAssigner::Run()
                 // {
                 //     if (!isTaskFinished(t_id))
                 //     {
-                //         cout << "task " << t_id << " at step " << taskLoc[t_id] << " not finished" 
+                //         cout << "task " << t_id << " at step " << taskLoc[t_id] << " not finished"
                 //         << " dep.size() " << taskTrajInfo[t_id][taskLoc[t_id] + 1].deps.size()  << " deps: ";
                 //         for (auto dep : taskTrajInfo[t_id][taskLoc[t_id] + 1].deps)
                 //         {
@@ -926,7 +1052,7 @@ bool AgentAssigner::Run()
                 //     }
                 // }
                 cout << "dead lock!";
-                cout <<" curr_graph.hasCycle() " <<  curr_graph.hasCycle() << endl;
+                cout << " curr_graph.hasCycle() " << curr_graph.hasCycle() << endl;
 
                 // DirectedGraph new_graph;
                 // for (int t_id = 0; t_id < taskNum; ++t_id)
@@ -944,8 +1070,6 @@ bool AgentAssigner::Run()
                 //                 new_graph.addEdge(fromID, to_id);
                 //             }
                 //         }
-
-
 
                 //     }
                 // }
@@ -2182,12 +2306,12 @@ void AgentAssigner::roundBasedMatch(vector<vector<int>> &dis, vector<int> &match
 // increase loc of a task by one step
 void AgentAssigner::incTaskLoc(int taskId)
 {
-    cout << "inc one step for " << taskId << " from step " << taskLoc[taskId]  << " to " << taskLoc[taskId] + 1 << endl;
+    cout << "inc one step for " << taskId << " from step " << taskLoc[taskId] << " to " << taskLoc[taskId] + 1 << endl;
     int passed_vID = taskStep2id[make_tuple(taskId, taskLoc[taskId])];
     int curr_vID = taskStep2id[make_tuple(taskId, taskLoc[taskId] + 1)];
     curr_graph.removeNode(passed_vID); // remove the passed node
     auto to_nodes = curr_graph.fromTo[curr_vID];
-    for (auto to_node : to_nodes) // update type 2 edges 
+    for (auto to_node : to_nodes) // update type 2 edges
     {
         int curr_taskID = get<0>(id2taskStep[to_node]);
         if (curr_taskID == taskId)
@@ -2248,7 +2372,7 @@ bool AgentAssigner::curTaskHasDep(int taskId, int priorTask, int priorGoal, cons
         {
             if (printAll)
                 cout << "(" << taskId << "," << curTaskLoc[taskId] + 1 << ") dep (" << dep.first << "," << dep.second << ")" << endl;
-                // cout << taskId << " dep " << dep.first << endl;
+            // cout << taskId << " dep " << dep.first << endl;
             hasDep = true;
         }
     }
@@ -2266,10 +2390,10 @@ int AgentAssigner::curTaskOnlyDirectDep(int taskId, const vector<int> &curTaskLo
 {
     // return -1; // TODO del
     int depId = -1;
-    for (auto &dep : taskTrajInfo[taskId][curTaskLoc[taskId]+1].deps)
+    for (auto &dep : taskTrajInfo[taskId][curTaskLoc[taskId] + 1].deps)
     {
         if (curTaskLoc[dep.first] == dep.second)
-        {   // if dependent task current location is the same as the dep location
+        { // if dependent task current location is the same as the dep location
             // cout << taskId << " directly dep " << dep.first << endl;
             depId = dep.first;
         }
@@ -2454,36 +2578,39 @@ void AgentAssigner::printInfo(std::vector<std::vector<bool>> &map,
     return;
 }
 
-
-
-bool AgentAssigner::Switchable(int taskID, vector<int> curTaskLoc){
-
+bool AgentAssigner::Switchable(int taskID, vector<int> curTaskLoc)
+{
 
     cout << " tying to swtich for task " << taskID << " at step " << curTaskLoc[taskID] + 1 << endl;
-    if (curTaskLoc[taskID] + 1 == taskTrajInfo[taskID].size() - 1){ // all other task must pass it's end location first
+    if (curTaskLoc[taskID] + 1 == taskTrajInfo[taskID].size() - 1)
+    { // all other task must pass it's end location first
         return false;
     }
 
-    DirectedGraph copiedGraph = curr_graph;  // Uses the copy constructor
+    DirectedGraph copiedGraph = curr_graph; // Uses the copy constructor
     int ori_to_TaskID = taskID;
-    int ori_to_TaskStep = curTaskLoc[taskID] + 1 ; // try to free the next location 
+    int ori_to_TaskStep = curTaskLoc[taskID] + 1; // try to free the next location
     int ori_to_vID = taskStep2id[make_tuple(taskID, ori_to_TaskStep)];
     auto from_nodes_vID = copiedGraph.toFrom[ori_to_vID];
 
-    for (auto ori_from_vID : from_nodes_vID){
+    for (auto ori_from_vID : from_nodes_vID)
+    {
         int ori_from_TaskID = get<0>(id2taskStep[ori_from_vID]);
         int ori_from_TaskStep = get<1>(id2taskStep[ori_from_vID]);
 
-        if (ori_from_TaskID == ori_to_TaskID){ // same task skip
+        if (ori_from_TaskID == ori_to_TaskID)
+        { // same task skip
             continue;
         }
 
         cout << "precedent (ori_from_TaskID) task " << ori_from_TaskID << " at step " << ori_from_TaskStep - 1 << "( now reach step " << curTaskLoc[ori_from_TaskID] << " )" << endl;
-        if (ori_from_TaskStep <= curTaskLoc[ori_from_TaskID]){
+        if (ori_from_TaskStep <= curTaskLoc[ori_from_TaskID])
+        {
             cout << "Error : " << " ori_from_TaskStep " << ori_from_TaskStep << " curTaskLoc[ori_from_TaskID] " << curTaskLoc[ori_from_TaskID] << endl;
         }
 
-        if (ori_from_TaskStep - 1 <= curTaskLoc[ori_from_TaskID] || isTaskRunning(ori_from_TaskID) || isTaskFinished(ori_from_TaskID) || agentForTask[ori_from_TaskID] != -1 ){
+        if (ori_from_TaskStep - 1 <= curTaskLoc[ori_from_TaskID] || isTaskRunning(ori_from_TaskID) || isTaskFinished(ori_from_TaskID) || agentForTask[ori_from_TaskID] != -1)
+        {
             cout << "switch FAIL: ori_from_TaskStep - 1 " << ori_from_TaskStep - 1 << " curTaskLoc[ori_from_TaskID] " << curTaskLoc[ori_from_TaskID] << " isTaskRunning(ori_from_TaskID) " << isTaskRunning(ori_from_TaskID) << " isTaskFinished(ori_from_TaskID) " << isTaskFinished(ori_from_TaskID) << " agentForTask[ori_from_TaskID] " << agentForTask[ori_from_TaskID] << endl;
             return false;
         }
@@ -2492,12 +2619,13 @@ bool AgentAssigner::Switchable(int taskID, vector<int> curTaskLoc){
 
         copiedGraph.removeEdge(ori_from_vID, ori_to_vID);
         copiedGraph.addEdge(new_from_vertexID, new_to_vertexID);
-        if (copiedGraph.hasCycleFromNode(new_from_vertexID)){
+        if (copiedGraph.hasCycleFromNode(new_from_vertexID))
+        {
             cout << " switch FAIL : cycle detected" << endl;
             return false;
         }
-        cout << "original dependency : " <<  "( " << ori_from_TaskID << " step " << ori_from_TaskStep << " ) --> " << " ( task " << ori_to_TaskID << " step " << ori_to_TaskStep << " ) " 
-           << "can switch to " << " ( task " << ori_to_TaskID << " step " << ori_to_TaskStep + 1 << " ) --> "  << " ( task " << ori_from_TaskID << " step " << ori_from_TaskStep - 1 << " ) " << endl;
+        cout << "original dependency : " << "( " << ori_from_TaskID << " step " << ori_from_TaskStep << " ) --> " << " ( task " << ori_to_TaskID << " step " << ori_to_TaskStep << " ) "
+             << "can switch to " << " ( task " << ori_to_TaskID << " step " << ori_to_TaskStep + 1 << " ) --> " << " ( task " << ori_from_TaskID << " step " << ori_from_TaskStep - 1 << " ) " << endl;
     }
 
     curr_graph = copiedGraph;
@@ -2507,20 +2635,36 @@ bool AgentAssigner::Switchable(int taskID, vector<int> curTaskLoc){
     // udpate the taskTrajInfo
     for (auto dep : deps)
     {
-        if (dep.second < curTaskLoc[dep.first]){ // already passed the dep step
+        if (dep.second < curTaskLoc[dep.first])
+        { // already passed the dep step
             continue;
         }
         auto it = std::find(taskTrajInfo[taskID][ori_to_TaskStep].deps.begin(), taskTrajInfo[taskID][ori_to_TaskStep].deps.end(), dep);
         taskTrajInfo[taskID][ori_to_TaskStep].deps.erase(it);
         auto new_dep = make_pair(taskID, ori_to_TaskStep);
-        if (std::find(taskTrajInfo[dep.first][dep.second].deps.begin(), taskTrajInfo[dep.first][dep.second].deps.end(), new_dep) == taskTrajInfo[dep.first][dep.second].deps.end()){
+        if (std::find(taskTrajInfo[dep.first][dep.second].deps.begin(), taskTrajInfo[dep.first][dep.second].deps.end(), new_dep) == taskTrajInfo[dep.first][dep.second].deps.end())
+        {
             taskTrajInfo[dep.first][dep.second].deps.emplace_back(new_dep);
         }
     }
 
     return true;
+}
 
-
-
-
+int AgentAssigner::getFinishTime(int taskID, vector<int> &curTaskLoc)
+{
+    int finishTime;
+    for (int j = taskLoc[taskID] + 1; j <= taskTrajInfo[taskID].size() - 1; j++)
+    {
+        finishTime = j;
+        bool hasDep = false;
+        for (auto &dep : taskTrajInfo[taskID][j].deps)
+        {
+            if (curTaskLoc[dep.first] <= dep.second)
+            {
+                return finishTime - 1;
+            }
+        }
+    }
+    return finishTime;
 }

@@ -202,7 +202,11 @@ public:
 
     int failType = 0;
     std::mt19937 g;
-    bool SWITCH = true;
+    int COMPLETE = true;
+    bool SWITCH = false;
+    vector<int> taskStopStep;
+    vector<vector<pair<int, int>>> agentCurrPath; // agent current planned path agentCurrPath[agent_i][0] is the next loc that agent i will go
+    int getFinishTime(int taskID, vector<int> & curTaskLoc);
     bool balancedMatch = true;
     bool skipConflict = false;
     bool randomStart = true;
