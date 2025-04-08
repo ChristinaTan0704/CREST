@@ -203,7 +203,7 @@ public:
     int failType = 0;
     std::mt19937 g;
     int COMPLETE = true;
-    bool SWITCH = false;
+    int SWITCH = 1;
     vector<int> taskStopStep;
     vector<vector<pair<int, int>>> agentCurrPath; // agent current planned path agentCurrPath[agent_i][0] is the next loc that agent i will go
     int getFinishTime(int taskID, vector<int> & curTaskLoc);

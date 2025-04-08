@@ -22,6 +22,9 @@ int main(int argc, char** argv)
 	po::options_description desc("Allowed options");
 	desc.add_options()
 		("help", "produce help message")
+		// advanced 
+		("switch", po::value<int>()->default_value(1), "(0) non-switchable ; (1) simple switchable for one edge")
+		("complete", po::value<bool>()->default_value(true), "gaurantee completeness or not")
 
 		// init 1-robust
 		("initR", po::value<bool>()->default_value(true), " generate 1-robust initial solution or not")
@@ -154,6 +157,9 @@ int main(int argc, char** argv)
 		AgentAssigner agentAssigner(vm["map"].as<string>(), vm["agents"].as<string>(),
 			vm["agentNum"].as<int>(), vm["bal"].as<bool>(), vm["skp"].as<bool>(), vm["fut"].as<int>(), 
 			vm["usepp"].as<bool>(), vm["priorpp"].as<bool>(), vm["nocycle"].as<bool>(), vm["mlapp"].as<bool>(), cbs, g, vm["initR"].as<bool>(), vm["logAll"].as<bool>());
+		agentAssigner.SWITCH = vm["switch"].as<int>();
+		agentAssigner.complete = vm["complete"].as<bool>();
+		
 		//run
 		int f1 = agentAssigner.fail();
 		if(f1){

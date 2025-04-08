@@ -564,7 +564,7 @@ bool AgentAssigner::Run()
                 }
                 else
                 {
-                    if (SWITCH && Switchable(i, taskLoc))
+                    if (SWITCH == 1 && Switchable(i, taskLoc))
                     {
                         cout << "SUCC switch task " << i << " at time " << taskLoc[i] << endl;
                     }
