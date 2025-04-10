@@ -29,10 +29,11 @@ public:
     void BestMatch(vector<int>& result) {
 			KMBestMatch(result);
 		}
+    void KMBestMatch(vector<int>& result);
     void GreedyMatch(vector<int>& result);
 private:
     bool KMDFS(int x);
-    void KMBestMatch(vector<int>& result);
+    
 
     vector<vector<int>> w;
     vector<int> link, lx, ly, slack;
@@ -125,6 +126,7 @@ public:
     bool isTaskRunning(int taskId);
     bool isTaskFinished(int taskId);
     int numTaskFinished();
+    int numTaskRunning();
     // get current loc of an agent
 	pair<int, int>getAgentLoc(int agentId) {
         return std::get<0>(resultTrack[agentId].back());
@@ -202,8 +204,16 @@ public:
 
     int failType = 0;
     std::mt19937 g;
-    int COMPLETE = true;
+    bool COMPLETE = true;
+    bool CONTINUE = false;
+    int HUNGARIAN;
+    bool TRAJ_SIMPLIFY = true;
     int SWITCH = 1;
+    std::map<pair<int, int>, int> trajStep_Sat;
+    vector<pair<int, int>> continueAgentTask;
+    pair<int,int> getSatTime(int currTaskID);
+
+
     vector<int> taskStopStep;
     vector<vector<pair<int, int>>> agentCurrPath; // agent current planned path agentCurrPath[agent_i][0] is the next loc that agent i will go
     int getFinishTime(int taskID, vector<int> & curTaskLoc);
