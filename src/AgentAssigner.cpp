@@ -25,23 +25,6 @@ int findLastIndex(const vector<std::tuple<XY, int, int, int>> &vec)
     return -1; // Return -1 if no such index is found
 }
 
-void Matcher::GreedyMatch(vector<int> &result)
-{
-    vity = vector<bool>(ny, false);
-    result = vector<int>(nx, -1);
-    for (int i = 0; i < nx; ++i)
-    {
-        int cp = -1;
-        for (int j = 0; j < ny; ++j)
-        {
-            if (!vity[j] && (cp == -1 || w[i][j] < w[i][cp]))
-            {
-                cp = j;
-            }
-        }
-        result[i] = cp;
-    }
-}
 bool Matcher::KMDFS(int x)
 {
     vitx[x] = true;
@@ -725,43 +708,43 @@ bool AgentAssigner::Run()
         aTime += pEnd - pStart;
         pStart = std::chrono::system_clock::now();
         // check tasks having direct dep, and suspend ones not in a cycle
-        vector<int> otherRunTask, otherSuspendTask;
-        checkNonCycle(curDep, otherRunTask, otherSuspendTask);
+        // vector<int> otherRunTask, otherSuspendTask;
+        // checkNonCycle(curDep, otherRunTask, otherSuspendTask);
 
-        if (otherRunTask.size() > 0 || otherSuspendTask.size() > 0)
-        {
-            int debug = 6;
-            cout << "otherRunTask size " << otherRunTask.size() << " otherSuspendTask size " << otherSuspendTask.size() << endl;
-        }
-        for (auto i : otherSuspendTask)
-        {
-            if (curDepInfo[i] == -1)
-            {
-                if (printAll || (printSome && time >= printStep))
-                    cout << "agent " << agentForTask[i] << " other stop for task " << i << endl;
-                mainTaskForAgent[agentForTask[i]] = -1;
-                agentForTask[i] = -1;
-                hasNewSwitch = true;
-            }
-        }
-        for (auto i : otherRunTask)
-        {
-            if (curDepInfo[i] != -1)
-            {
-                int j = curDepInfo[i];
-                if (printAll || (printSome && time >= printStep))
-                    cout << "agent " << j << " other start for task " << i << endl;
-                idleTaskForAgent[j] = -1;
-                mainTaskForAgent[j] = i;
-                agentForTask[i] = j;
-                hasNewSwitch = true;
-            }
-        }
-        if (otherRunTask.size() + otherRunTask.size() > 0)
-        {
-            timeRes++;
-            sumRes += otherRunTask.size() + otherRunTask.size();
-        }
+        // if (otherRunTask.size() > 0 || otherSuspendTask.size() > 0)
+        // {
+        //     int debug = 6;
+        //     cout << "otherRunTask size " << otherRunTask.size() << " otherSuspendTask size " << otherSuspendTask.size() << endl;
+        // }
+        // for (auto i : otherSuspendTask)
+        // {
+        //     if (curDepInfo[i] == -1)
+        //     {
+        //         if (printAll || (printSome && time >= printStep))
+        //             cout << "agent " << agentForTask[i] << " other stop for task " << i << endl;
+        //         mainTaskForAgent[agentForTask[i]] = -1;
+        //         agentForTask[i] = -1;
+        //         hasNewSwitch = true;
+        //     }
+        // }
+        // for (auto i : otherRunTask)
+        // {
+        //     if (curDepInfo[i] != -1)
+        //     {
+        //         int j = curDepInfo[i];
+        //         if (printAll || (printSome && time >= printStep))
+        //             cout << "agent " << j << " other start for task " << i << endl;
+        //         idleTaskForAgent[j] = -1;
+        //         mainTaskForAgent[j] = i;
+        //         agentForTask[i] = j;
+        //         hasNewSwitch = true;
+        //     }
+        // }
+        // if (otherRunTask.size() + otherRunTask.size() > 0)
+        // {
+        //     timeRes++;
+        //     sumRes += otherRunTask.size() + otherRunTask.size();
+        // }
 
         // check for replan
         // get idle agents
@@ -820,16 +803,7 @@ bool AgentAssigner::Run()
             // add dummy path as constraint
             if (COMPLETE)
             {
-                // debug TODO debug
-                // cout << " current path " << endl;
-                // for (int f = 0; f < agentCurrPath.size(); f ++ ){
-                //     cout << " agent " << f << " path size " << agentCurrPath[f].size() << endl;
-                //     for (int j = 0; j < agentCurrPath[f].size(); ++j)
-                //     {
-                //         cout << agentCurrPath[f][j].first << ", " << agentCurrPath[f][j].second << " --> ";
-                //     }
-                //     cout << endl;
-                // }
+
                 for (int k = 0; k < idleAgentNum; ++k)
                 {
                     int idleID = idleID2agentID[k];
@@ -878,30 +852,6 @@ bool AgentAssigner::Run()
             pStart = std::chrono::system_clock::now();
             // assign task for idle agents and update idleTaskForAgent
             vector<int> estLen;
-            // find endpoints cannot stay still
-            set<XY> busyPoints;
-            for (int i = 0; i < agentNum; ++i)
-                if (mainTaskForAgent[i] == -1)
-                {
-                    if (match[i] < 0 || agentForTask[match[i]] != -1)
-                    {
-                        continue;
-                    }
-                    else
-                    {
-                        busyPoints.insert(getTaskLoc(match[i]));
-                        // cout << getTaskLoc(match[i]).first << ", " << getTaskLoc(match[i]).second << " is captured\n";
-                    }
-                }
-            for (int i = 0; i < taskTrajInfo.size(); ++i)
-            {
-                if (!isTaskRunning(i))
-                    continue;
-                for (int j = taskLoc[i]; j < taskTrajInfo[i].size(); ++j)
-                {
-                    busyPoints.insert(taskTrajInfo[i][j].loc);
-                }
-            }
             // NOTE only add the free agents to idleAgent_list; carrying agent_i's mainTaskForAgent[i]!=-1
             for (int i = 0; i < agentNum; ++i)
             {
@@ -952,10 +902,6 @@ bool AgentAssigner::Run()
                             continue;
                         }
                         int taskId = idleTaskForAgent[i];
-                        // for (int j = taskLoc[taskId] + 1; j <= taskTrajInfo[taskId].size() - 1; ++j)
-                        // {
-                        //     idleFuturePath_list[ii].push_back(taskTrajInfo[taskId][j].loc);
-                        // }
                         int finishTimeStep;
                         if (COMPLETE)
                         {
@@ -1243,7 +1189,6 @@ bool AgentAssigner::Run()
     cout << "h part time in second " << hTime.count() << endl;
     cout << "a_star time in second " << a_star_runtime << " a_star times " << a_star_time << " num_ll_node " << num_ll_node << endl;
     checkPath();
-    // if(needPrintResult)printResult();
 
     int makespan = 0;
     int sum_of_cost = 0;
@@ -2102,20 +2047,6 @@ void AgentAssigner::cntDisMatch(string matchType, vector<vector<int>> &dis, cons
         }
     }
 
-    // if (balancedMatch && !roundedMatch)
-    // {
-    //     updateDisWithSimuWait(dis);
-    //     Matcher matcher(dis);
-    //     matcher.BestMatch(match);
-    // }
-    // else if (roundedMatch)
-    // {
-    //     roundBasedMatch(dis, match, mainTaskForAgent, estFinTime, priority);
-    // }
-    // else
-    // {
-
-    // }
 
     auto t2 = std::chrono::system_clock::now();
     tt1 += t2 - t1;
@@ -2323,185 +2254,6 @@ void AgentAssigner::roundBasedMatch(vector<vector<int>> &dis, vector<int> &match
     }
 }
 
-// simulate all idle tasks start at the same time, and update dis by their wait time
-void AgentAssigner::updateDisWithSimuWait(vector<vector<int>> &dis)
-{
-    vector<int> simuLoc = taskLoc;
-    bool endSimu = false;
-    int maxTime = 40;
-    int curTime = 0;
-    vector<int> nextTask;
-    for (int i = 0; i < taskNum; ++i)
-        if (agentForTask[i] == -1 && !isTaskFinished(i))
-        {
-            nextTask.push_back(i);
-        }
-    set<int> cycleTask;
-    vector<vector<int>> taskDis(taskNum, vector<int>(taskNum, 0)); // if task[i][j]>0, then task i shold be earlier than task j for task[i][j] timestamps
-    do
-    {
-        vector<bool> hasDep(taskNum, false);
-        vector<int> dirDep(taskNum, -1);
-        vector<int> depNum(taskNum, 0);
-        for (auto i : nextTask)
-        {
-            if (simuLoc[i] >= taskTrajInfo[i].size() - 1)
-            {
-                continue;
-            }
-            for (auto &dep : taskTrajInfo[i][taskLoc[i] + 1].deps)
-                if (agentForTask[dep.first] == -1)
-                {
-                    if (simuLoc[dep.first] <= dep.second)
-                    {
-                        if (simuLoc[dep.first] == dep.second)
-                        {
-                            dirDep[i] = dep.first;
-                        }
-                        else
-                        {
-                            hasDep[i] = true;
-                            for (int j = 0; j < agentNum; ++j)
-                            {
-                                taskDis[dep.first][i] = max(taskDis[dep.first][i], dep.second - simuLoc[dep.first] + 1);
-                                // cout << dep.first << " to " << i << " add from " << taskDis[dep.first][i] << " to " << dep.second - simuLoc[dep.first] + 1 << "\n";
-                                // dis[j][i] = max(dis[j][i], dep.second - simuLoc[dep.first] + dis[j][dep.first] + 1);
-                            }
-                        }
-                        depNum[i]++;
-                    }
-                }
-        }
-        // dep num > 1 --> not considered as dir dep
-        for (int i = 0; i < taskNum; ++i)
-            if (depNum[i] != 1 && dirDep[i] != -1)
-                dirDep[i] = -1;
-        vector<int> suspends, runs;
-        vector<vector<int>> cycles = checkNonCycle(dirDep, runs, suspends);
-        for (auto i : suspends)
-        {
-            hasDep[i] = true;
-            for (int j = 0; j < agentNum; ++j)
-            {
-                taskDis[dirDep[i]][i] = max(taskDis[dirDep[i]][i], 1);
-            }
-        }
-        // delay cycles' start later
-        for (auto cycle : cycles)
-        {
-            for (auto i : cycle)
-            {
-                cycleTask.insert(i);
-            }
-        }
-
-        for (int i = 0; i < taskNum; ++i)
-            if (agentForTask[i] == -1 && !hasDep[i])
-            {
-                simuLoc[i]++;
-            }
-        for (auto i : runs)
-        {
-            simuLoc[i]++;
-        }
-        maxTime--;
-    } while (!endSimu && maxTime);
-    vector<vector<int>> edges;
-    vector<vector<int>> newEdges;
-    vector<int> clrs;
-    vector<vector<int>> revClrs;
-    edges.resize(taskNum);
-    for (int i = 0; i < taskNum; ++i)
-    {
-        for (int j = 0; j < taskNum; ++j)
-        {
-            if (taskDis[i][j] > 0)
-            {
-                // cout << i << "->"<<j << endl;
-                edges[i].push_back(j);
-            }
-        }
-    }
-    Grapher grapher(edges);
-    grapher.SCC(clrs, newEdges);
-    revClrs.resize(newEdges.size());
-    /*for (int i = 0; i < newEdges.size(); ++i) {
-        for (int j = 0; j < newEdges[i].size(); ++j) {
-            cout << i << "!" << newEdges[i][j] << endl;
-        }
-    }
-    for (int i = 0; i < clrs.size(); ++i) {
-        cout << i << "!!!" << clrs[i] << endl;
-    }
-    cout << "???";*/
-    for (int i = 0; i < taskNum; ++i)
-    {
-        revClrs[clrs[i]].push_back(i);
-    }
-    vector<int> inNum(newEdges.size(), 0); // for toposort
-    std::queue<int> q;
-    for (int i = 0; i < newEdges.size(); ++i)
-    {
-        for (int j = 0; j < newEdges[i].size(); ++j)
-        {
-            ++inNum[newEdges[i][j]];
-        }
-    }
-    for (int i = 0; i < newEdges.size(); ++i)
-    {
-        if (inNum[i] == 0)
-        {
-            q.push(i);
-        }
-    }
-    while (!q.empty())
-    {
-        int cur = q.front();
-        q.pop();
-        // add dis for cycles
-        for (auto u : revClrs[cur])
-        {
-            if (cycleTask.count(u))
-            {
-                for (int j = 0; j < agentNum; ++j)
-                {
-                    dis[j][u] = max(dis[j][u], 999);
-                }
-            }
-        }
-
-        for (auto i : newEdges[cur])
-        {
-            int curDis = 0;
-            for (auto u : revClrs[cur])
-            {
-                for (auto v : revClrs[i])
-                {
-                    curDis = max(curDis, taskDis[u][v]);
-                }
-            }
-            if (curDis > 0)
-            {
-                for (int j = 0; j < agentNum; ++j)
-                {
-                    for (auto u : revClrs[cur])
-                    {
-                        for (auto v : revClrs[i])
-                            if (dis[j][v] != -1)
-                            {
-                                dis[j][v] = max(dis[j][v], dis[j][u] + curDis);
-                            }
-                    }
-                }
-            }
-            --inNum[i];
-            if (inNum[i] == 0)
-            {
-                q.push(i);
-            }
-        }
-    }
-}
 
 // increase loc of a task by one step
 void AgentAssigner::incTaskLoc(int taskId)
