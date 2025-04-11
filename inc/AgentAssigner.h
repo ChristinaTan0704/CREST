@@ -77,7 +77,11 @@ public:
     
     ~AgentAssigner(){};
     
+    bool ori_Run();
     bool Run();
+    vector<int> taskAssignment(const vector<int> &mainTaskForAgent);
+    void planAndMove(vector<int> mainTaskForAgent);
+    vector<bool> agentIdle; // only used for option 2
     int fail();
     
     int estAgentNumNeed(vector<vector<pair<int,int>>>& cyclesLoc);
@@ -192,7 +196,7 @@ public:
     vector<int> taskLoc;
     vector<int> agentForTask;
     vector<pair<int, int>> reservedLoc;
-    set<XY> parkLoc;
+    vector<XY> parkLoc;
     bool Switchable(int taskID, vector<int> curTaskLoc);
 
     // vector<vector<pair<XY, int>>> resultTrack;
@@ -206,7 +210,7 @@ public:
     std::mt19937 g;
     bool COMPLETE = true;
     bool CONTINUE = false;
-    int HUNGARIAN;
+    int OPTION;
     bool TRAJ_SIMPLIFY = true;
     int SWITCH = 1;
     std::map<pair<int, int>, int> trajStep_Sat;

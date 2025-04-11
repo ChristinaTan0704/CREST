@@ -255,7 +255,7 @@ AgentAssigner::AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, 
         for (auto oneAgent : agent)
         {
             lowMap[oneAgent.first][oneAgent.second] = true;
-            parkLoc.insert(oneAgent);
+            parkLoc.push_back(oneAgent);
         }
     }
     // add empty shelves
@@ -496,7 +496,7 @@ AgentAssigner::AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, 
                 }
         }
     }
-
+    agentIdle = vector<bool>(agentNum, false);
     agentCurrPath = vector<vector<pair<int, int>>>(agentNum);
     taskStopStep.resize(taskNum, 0);
 
@@ -515,7 +515,7 @@ AgentAssigner::AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, 
     initTime = std::chrono::system_clock::now() - start;
 }
 
-bool AgentAssigner::Run()
+bool AgentAssigner::ori_Run()
 {
     int num_ll_node = 0;
     double a_star_runtime = 0;
@@ -1549,7 +1549,7 @@ bool AgentAssigner::checkPath()
     return true;
 }
 
-// estimate the finish time of current task for each running agent (until meeting hard constraint )
+// estimate the finish time of current task for each running agent (until meeting hard constraint) ; input mainTaskForAgent , taskTrajInfo , curTaskLoc
 void AgentAssigner::estimateFinishTime(vector<int> &res, const vector<int> &mainTaskForAgent)
 {
     vector<bool> needEst(agentNum, false);
@@ -1624,9 +1624,7 @@ void AgentAssigner::estimateFinishTime(vector<int> &res, const vector<int> &main
                 curTaskLoc[taskId]++;
             }
     }
-    /*for (int i = 0; i < res.size(); ++i)if (mainTaskForAgent[i] >= 0) {
-        cout << "est fin for agent " << i << ": " << res[i] << endl;
-    }*/
+
 }
 
 // count full distance between idle agents and tasks
@@ -1940,7 +1938,7 @@ void AgentAssigner::cntDisMatch(string matchType, vector<vector<int>> &dis, cons
     // update distance based on available tasks & agents
     int avail_agent_num;
     int avail_task_num;
-    if (HUNGARIAN == 1 || HUNGARIAN == 2)
+    if (OPTION == 1 || OPTION == 2)
     {
         vector<int> unavail_Tasks;
         int finish_num = numTaskFinished();
@@ -1948,7 +1946,7 @@ void AgentAssigner::cntDisMatch(string matchType, vector<vector<int>> &dis, cons
         cout << "cntDisMatch task : ";
         for (int i = 0; i < taskNum; ++i)
         {
-            if (isTaskFinished(i) || isTaskRunning(i) || (taskHasDep(i, -1, -1) && HUNGARIAN == 2))
+            if (isTaskFinished(i) || isTaskRunning(i) || (taskHasDep(i, -1, -1) && OPTION == 2))
             {
                 unavail_Tasks.push_back(i);
             }
@@ -1985,7 +1983,7 @@ void AgentAssigner::cntDisMatch(string matchType, vector<vector<int>> &dis, cons
         }
     }
 
-    if (HUNGARIAN == 2)
+    if (OPTION == 2)
     {
         match.resize(agentNum, -1);
         for (auto agentTask : continueAgentTask)
@@ -2029,7 +2027,7 @@ void AgentAssigner::cntDisMatch(string matchType, vector<vector<int>> &dis, cons
     {
         roundBasedMatch(dis, match, mainTaskForAgent, estFinTime, priority);
         // for the continue carrying agent task, update the match
-        if (HUNGARIAN == 1)
+        if (OPTION == 1)
         {
             for (auto agentTask : continueAgentTask)
             {
@@ -2648,4 +2646,128 @@ pair<int, int> AgentAssigner::getSatTime(int currTaskID)
         satTime = max(satTime, trajStep_Sat[make_pair(one_dep.first, one_dep.second)]);
     }
     return make_pair(satTime, satisfied);
+}
+
+
+bool AgentAssigner::Run(){
+    int sys_time = 0;
+    vector<int> agent_task_match;
+    vector<int> mainTaskForAgent(agentNum, -1);
+    while (numTaskFinished() < taskNum){
+        cout << "current sys_time : " << sys_time << "=========================" << numTaskFinished() << "/" << taskNum << endl;
+        agent_task_match = taskAssignment(mainTaskForAgent);
+
+
+    }
+
+
+}
+
+vector<int> AgentAssigner::taskAssignment(const vector<int> &mainTaskForAgent)
+{
+    vector<int> match;
+    if (OPTION == 0){
+        vector<int> priority (agentNum, 0);
+        vector<vector<int>> dis;
+        vector<int> estFinTime(agentNum, 0);
+        estimateFinishTime(estFinTime, mainTaskForAgent);
+        int longestTime = (colNum + rowNum) * 4;
+        auto t0 = std::chrono::system_clock::now();
+        cntDisWOT(dis, longestTime, mainTaskForAgent, estFinTime);
+        auto t1 = std::chrono::system_clock::now();
+        roundBasedMatch(dis, match, mainTaskForAgent, estFinTime, priority);
+
+        for (int i = 0; i < agentNum; ++i)
+        {
+            if (match[i] != -1)
+            {
+                cout << "agent " << i << " match task " << match[i] << " agent estFinTime " << estFinTime[i] << " isTaskRunning " << isTaskRunning(match[i]) << " isTaskFinished " << isTaskFinished(match[i]) << " hasDep " << taskHasDep(match[i], -1, -1) << endl;
+            }
+            else
+            {
+                cout << "agent " << i << " match task " << match[i] << endl;
+            }
+        }
+
+    }
+    return match;
+    
+}
+
+
+void AgentAssigner::planAndMove(vector<int> mainTaskForAgent){
+    vector<int> replan_agents;
+    // ======== Get the set of agents to be replanned ==========
+    if (OPTION == 0){
+        for (int i = 0; i < agentNum; ++i)
+        {
+            // only replan the carring agent
+            if (mainTaskForAgent[i] != -1 && isTaskRunning(mainTaskForAgent[i]))
+            {
+                replan_agents.push_back(i);
+            }
+        }
+    }
+    else if (OPTION == 1){
+        for (int i = 0; i < agentNum; ++i)
+        {
+            // only replan the agent that just blocked or finish current path
+            if (agentIdle[i])
+            {
+                replan_agents.push_back(i);
+            }
+        }
+    }
+
+    // =========== Replan the agents using MLA* ==============
+
+    auto rng = std::default_random_engine(0);
+    shuffle(replan_agents.begin(), replan_agents.end(), rng);
+    bool plan_succ = false;
+
+    if (OPTION == 0){
+        // build constraint table 
+        vector<pair<pair<XY, XY>, int>> constraints; // for cbs
+        for (int i = 0; i < taskTrajInfo.size(); ++i)
+        {
+            if (!isTaskRunning(i))
+                continue;
+            for (int j = taskLoc[i] + 1; j < taskTrajInfo[i].size(); ++j)
+            {
+                pair<int, int> loc = taskTrajInfo[i][j].loc;
+                constraints.push_back(make_pair(make_pair(taskTrajInfo[i][j].loc, XY(-1, -1)), j - taskLoc[i]));
+                constraints.push_back(make_pair(make_pair(taskTrajInfo[i][j - 1].loc, taskTrajInfo[i][j].loc), j - taskLoc[i]));
+                cout << " add future path vertex constraint " << taskTrajInfo[i][j].loc.first << ", " << taskTrajInfo[i][j].loc.second << " of agent " << i << " at step " << j - taskLoc[i] << endl;
+                cout << " add future path edge constraint " << taskTrajInfo[i][j - 1].loc.first << ", " << taskTrajInfo[i][j - 1].loc.second << " & " << taskTrajInfo[i][j].loc.first << ", " << taskTrajInfo[i][j].loc.second << " of agent " << i << " at step " << j - taskLoc[i] << endl;
+            }
+        }
+        for (int one_agent : replan_agents){
+            vector<pair<int, int>> pickupPath;
+            vector<pair<int, int>> dummyPath;
+            // estimate the future path
+            vector<XY> futureShelfTraj;
+            int finishTimeStep;
+            int taskId = mainTaskForAgent[one_agent];
+            finishTimeStep = getFinishTime(taskId, taskLoc);
+            taskStopStep[taskId] = finishTimeStep;
+            for (int j = taskLoc[taskId] + 1; j <= finishTimeStep; ++j)
+            {
+                futureShelfTraj.push_back(taskTrajInfo[taskId][j].loc);
+            }
+            plan_succ = cbs.SingleAgentMLAStar(lowMap, getAgentLoc(one_agent), getTaskLoc(mainTaskForAgent[one_agent]), one_agent, futureShelfTraj, parkLoc, constraints, pickupPath, dummyPath);
+
+            // add the plan path to constraints (pickupPath + futureShelfTraj + dummyPath)
+            for (int j = 0; j < pickupPath.size(); ++j)
+            {
+                pair<int, int> loc = pickupPath[j];
+                constraints.push_back(make_pair(make_pair(pickupPath[j], XY(-1, -1)), j));
+                cout << " add future path vertex constraint " << pickupPath[j].first << ", " << pickupPath[j].second << " of agent " << one_agent << " at step " << j << endl;
+            }
+            
+
+        }
+    }
+    
+
+
 }

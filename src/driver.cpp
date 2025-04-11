@@ -25,7 +25,7 @@ int main(int argc, char** argv)
 		// advanced 
 		("switch", po::value<int>()->default_value(1), "(0) non-switchable ; (1) simple switchable for one edge")
 		("complete", po::value<bool>()->default_value(true), "gaurantee completeness or not")
-		("hungarian", po::value<int>()->default_value(2), "(0) consider all agent and task pairs (1) only consider the available task and agent pairs (2) greedy match")
+		("option", po::value<int>()->default_value(2), "(0) original verion, replan free agent when state change (1) greedy match ")
 
 		// init 1-robust
 		("initR", po::value<bool>()->default_value(true), " generate 1-robust initial solution or not")
@@ -160,7 +160,7 @@ int main(int argc, char** argv)
 			vm["usepp"].as<bool>(), vm["priorpp"].as<bool>(), vm["nocycle"].as<bool>(), vm["mlapp"].as<bool>(), cbs, g, vm["initR"].as<bool>(), vm["logAll"].as<bool>());
 		agentAssigner.SWITCH = vm["switch"].as<int>();
 		agentAssigner.COMPLETE = vm["complete"].as<bool>();
-		agentAssigner.HUNGARIAN = vm["hungarian"].as<int>();
+		agentAssigner.OPTION = vm["option"].as<int>();
 		
 		//run
 		int f1 = agentAssigner.fail();

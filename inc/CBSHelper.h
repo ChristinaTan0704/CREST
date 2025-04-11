@@ -142,9 +142,11 @@ public:
 		return GetCBSSolution(map, agent, agentNum, constraints, solution, futurePath, chain_conflict);
 	}
 
-	bool hasConflict(vector<set<pair<XY, XY>>> & curC, vector<set<pair<XY, XY>>> & cmmC, XY curr, XY next, int t){
+	bool hasConflict(vector<set<pair<XY, XY>>> &curC, vector<set<pair<XY, XY>>> &cmmC, XY curr, XY next, int t)
+	{
 
-		if (curC[t].count(make_pair(curr, next))){
+		if (curC[t].count(make_pair(curr, next)))
+		{
 			cout << " conflict on " << curr.first << "," << curr.second << " " << next.first << "," << next.second << endl;
 			return true;
 		}
@@ -173,8 +175,26 @@ public:
 			cout << " vertex conflict on " << XY(-1, -1).first << "," << XY(-1, -1).second << " " << next.first << "," << next.second << endl;
 			return true;
 		}
-		
+	}
 
+	bool hasConflict(vector<set<pair<XY, XY>>> &curC, XY curr, XY next, int t)
+	{
+
+		if (curC[t].count(make_pair(curr, next)))
+		{
+			cout << " conflict on " << curr.first << "," << curr.second << " " << next.first << "," << next.second << endl;
+			return true;
+		}
+		else if (curC[t].count(make_pair(next, curr)))
+		{
+			cout << " conflict on " << next.first << "," << next.second << " " << curr.first << "," << curr.second << endl;
+			return true;
+		}
+		else if (curC[t].count(make_pair(XY(-1, -1), next)))
+		{
+			cout << " vertex conflict on " << XY(-1, -1).first << "," << XY(-1, -1).second << " " << next.first << "," << next.second << endl;
+			return true;
+		}
 	}
 
 	// round-based with priority
@@ -251,7 +271,7 @@ public:
 
 	bool GetPriorityPlanMLAStar(const vector<vector<bool>> &map,
 								const vector<pair<pair<int, int>, pair<int, int>>> &agent, const vector<int> &priority, int idleAgentNum,
-								vector<vector<XY>> &futurePath, const vector<XY> &parkLoc, const set<XY> &allParkLoc, const vector<int> &minStartTime,
+								vector<vector<XY>> &futurePath, const vector<XY> &parkLoc, const vector<XY> &allParkLoc, const vector<int> &minStartTime,
 								const vector<vector<pair<pair<XY, XY>, int>>> &constraints, vector<vector<pair<int, int>>> &solution, vector<vector<pair<int, int>>> &solutionPark)
 	{
 		expand_ll_node = 0;
@@ -279,7 +299,7 @@ public:
 		// plan path for each agent
 		for (auto seq_idx : seq)
 		{
-			// debug TODO del 
+			// debug TODO del
 			cout << " plan path for agent idx " << seq_idx << endl;
 			cout << "agent " << agent[seq_idx].first.first << "," << agent[seq_idx].first.second << "->" << agent[seq_idx].second.first << "," << agent[seq_idx].second.second << endl;
 			cout << "park " << parkLoc[seq_idx].first << "," << parkLoc[seq_idx].second << endl;
@@ -289,7 +309,7 @@ public:
 				cout << "(" << p.first << "," << p.second << ") ";
 			}
 			cout << endl;
-			// debug TODO del 
+			// debug TODO del
 
 			// prepare info
 			solution[seq_idx].clear();
@@ -299,7 +319,7 @@ public:
 				int t = c.second;
 				XY v1 = c.first.first, v2 = c.first.second;
 				if (v2.first == -1)
-				{ 	// vertex constraint
+				{ // vertex constraint
 					curC[t].insert(make_pair(XY(-1, -1), v1));
 				}
 				else
@@ -307,7 +327,7 @@ public:
 					curC[t].insert(c.first);
 				}
 			}
-			// set the parking location 
+			// set the parking location
 			for (auto loc : allParkLoc)
 			{
 				if (loc != parkLoc[seq_idx])
@@ -347,7 +367,7 @@ public:
 				expandedNodes.push_back(curNode);
 				NodeState.push_back(make_pair(curNode, 1));
 
-				if (curId >= max_node_num) // over time limit 
+				if (curId >= max_node_num) // over time limit
 				{
 					cout << "over max_node_num" << " curId " << curId << " max_node_num " << max_node_num << endl;
 					break;
@@ -398,7 +418,8 @@ public:
 							open.push(nxtNode);
 							NodeState.push_back(make_pair(nxtNode, 0));
 						}
-						else{
+						else
+						{
 							cout << " node already in closed " << nxtNode.loc.first << "," << nxtNode.loc.second << " tp " << nxtNode.tp << " g " << nxtNode.g << " h " << nxtNode.h << " hash " << nxtNode.hash << endl;
 						}
 					}
@@ -407,14 +428,14 @@ public:
 				int t = curNode.g + 1;
 				if (curNode.tp == 2)
 				{
-					t += futurePath[seq_idx].size(); 
+					t += futurePath[seq_idx].size();
 				}
 				for (int ii = 0; ii < 5; ++ii)
 				{
 					XY nxt = make_pair(cur.first + dx[ii], cur.second + dy[ii]);
 					if (nxt.first < 0 || nxt.first >= mX || nxt.second < 0 || nxt.second >= mY || curMap[nxt.first][nxt.second])
 					{
-						cout << " out of bound " << nxt.first << "," << nxt.second <<  " mX " << mX << " mY " << mY << endl;
+						cout << " out of bound " << nxt.first << "," << nxt.second << " mX " << mX << " mY " << mY << endl;
 						continue; // not reachable
 					}
 					if (hasConflict(curC, cmmC, cur, nxt, t))
@@ -438,11 +459,12 @@ public:
 						// cout << " push node curr size " << open.size() << " nxtNode " << nxtNode.loc.first << "," << nxtNode.loc.second << " tp " << nxtNode.tp << " g " << nxtNode.g << " h " << nxtNode.h << endl;
 						open.push(nxtNode);
 						NodeState.push_back(make_pair(nxtNode, 0));
-					}else{
+					}
+					else
+					{
 						cout << " node already in closed " << nxtNode.loc.first << "," << nxtNode.loc.second << " tp " << nxtNode.tp << " g " << nxtNode.g << " h " << nxtNode.h << endl;
 					}
 				}
-
 			}
 			// postprocess
 			if (sol == -1)
@@ -477,10 +499,12 @@ public:
 				cout << "expand situation " << endl;
 				for (auto item : NodeState)
 				{
-					if (item.second == 1){
+					if (item.second == 1)
+					{
 						cout << " pop node ";
 					}
-					else{
+					else
+					{
 						cout << " push node ";
 					}
 					item.first.print();
@@ -490,11 +514,9 @@ public:
 				int parkID = 0;
 				for (auto one_park : allParkLoc)
 				{
-					cout << "park " << parkID  << " (" << one_park.first << "," << one_park.second << ") ";
+					cout << "park " << parkID << " (" << one_park.first << "," << one_park.second << ") ";
 					parkID++;
 				}
-
-
 
 				return false;
 			}
@@ -564,10 +586,279 @@ public:
 		return true;
 	}
 
+
+	 
+
+	// NOTE: SingleAgentMLAStar align timestep = 0 at the replan agent's current location
+	// update pickupPath , dummyPath ; if pickupPath.size() == 0 mean it continue carrying the shelf 
+	// return true when solution found, otherwise false
+	bool SingleAgentMLAStar(const vector<vector<bool>> &map,
+							const pair<int, int> start_loc, pair<int, int> first_goal_loc, int agent_id,
+							vector<XY> &futureShelfTraj, const vector<XY> &allParkLoc, const vector<pair<pair<XY, XY>, int>> &constraint, vector<pair<int, int>> &pickupPath, vector<pair<int, int>> &dummyPath)
+	{
+		expand_ll_node = 0;
+		int mX = map.size(), mY = map[0].size();
+		int maxLen = (mX + mY) * 4;
+		pickupPath = vector<pair<int, int>>(0);
+		dummyPath = vector<pair<int, int>>(0);
+
+		vector<vector<bool>> curMap = map;
+		int dx[5] = {1, -1, 0, 0, 0};
+		int dy[5] = {0, 0, 1, -1, 0};
+		// plan path for each agent
+		if (printAll)
+		{
+			cout << " plan path for agent idx " << agent_id << endl;
+			cout << " agent start loc : " << start_loc.first << "," << start_loc.second << "->" << first_goal_loc.first << "," << first_goal_loc.second << " park " << allParkLoc[agent_id].first << "," << allParkLoc[agent_id].second << endl;
+			cout << "future path ";
+			for (auto p : futureShelfTraj)
+			{
+				cout << "(" << p.first << "," << p.second << ") ";
+			}
+			cout << endl;
+		}
+
+		// prepare info
+		pickupPath.clear();
+		vector<set<pair<XY, XY>>> curC(maxLen);
+		for (auto c : constraint)
+		{
+			int t = c.second;
+			XY v1 = c.first.first, v2 = c.first.second;
+			if (v2.first == -1)
+			{ 	
+				// vertex constraint
+				curC[t].insert(make_pair(XY(-1, -1), v1));
+			}
+			else
+			{
+				curC[t].insert(c.first);
+			}
+		}
+		// set the parking location
+		for (auto loc : allParkLoc)
+		{
+			if (loc != allParkLoc[agent_id])
+			{
+				curMap[loc.first][loc.second] = true;
+			}
+			else
+			{
+				curMap[loc.first][loc.second] = false;
+			}
+		}
+
+		int minT = 0;
+		std::priority_queue<AInfo> open;
+		set<std::tuple<int, int, int, int>> closed;
+		std::vector<AInfo> expandedNodes;
+		vector<std::pair<AInfo, int>> NodeState; // for debug 
+		XY futureStart = futureShelfTraj[0];
+		XY futureEnd = *futureShelfTraj.rbegin();
+		int hPark = calH(futureEnd, allParkLoc[agent_id]);
+		open.push(AInfo(calH(start_loc, first_goal_loc) + hPark, 0, start_loc, 1, -1));
+		int sol = -1;
+		std::map<unsigned long long, AInfo> hash2Node;
+		// multi-label A* search
+		int max_node_num = mX * mX * mY * mY;
+		while (!open.empty())
+		{
+			expand_ll_node++;
+			AInfo curNode = open.top();
+			AInfo nxtNode = curNode;
+			int curId = expandedNodes.size();
+			nxtNode.fa = curId;
+			open.pop();
+			closed.insert(make_tuple(curNode.loc.first, curNode.loc.second, curNode.tp, curNode.g));
+			expandedNodes.push_back(curNode);
+			NodeState.push_back(make_pair(curNode, 1));
+
+			if (curId >= max_node_num) // over time limit
+			{
+				cout << "over max_node_num" << " curId " << curId << " max_node_num " << max_node_num << endl;
+				break;
+			}
+			if (curNode.g + futureShelfTraj.size() >= maxLen)
+			{
+				cout << "over curNode.g + futureShelfTraj.size()" << " curNode.g " << curNode.g << " futureShelfTraj.size() " << futureShelfTraj.size() << endl;
+				continue;
+			}
+			if (curNode.tp == 2 && curNode.loc == allParkLoc[agent_id])
+			{
+				sol = curId;
+				break;
+			}
+			// check if can contioue on the trajectory
+			if (curNode.tp == 1 && curNode.loc == first_goal_loc && curNode.g >= minT)
+			{
+				bool hasConf = false;
+				int t = curNode.g + 1;
+				if (futureShelfTraj.size() > 0)
+				{
+
+					hasConf = hasConflict(curC, curNode.loc, futureStart, t);
+					for (int j = 0; j < futureShelfTraj.size() - 1; ++j)
+					{
+						++t;
+
+						hasConf = hasConflict(curC, futureShelfTraj[j], futureShelfTraj[j + 1], t);
+					}
+				}
+				if (!hasConf)
+				{
+					printf("get into stage 2\n");
+					nxtNode.tp = 2;
+					nxtNode.loc = futureEnd;
+					nxtNode.genHash(curNode.hash);
+					if (!closed.count(make_tuple(nxtNode.loc.first, nxtNode.loc.second, nxtNode.tp, nxtNode.g)))
+					{
+						cout << " push node curr size " << open.size() << " nxtNode " << nxtNode.loc.first << "," << nxtNode.loc.second << " tp " << nxtNode.tp << " g " << nxtNode.g << " h " << nxtNode.h << " hash " << nxtNode.hash << endl;
+						open.push(nxtNode);
+						NodeState.push_back(make_pair(nxtNode, 0));
+					}
+					else
+					{
+						cout << " node already in closed " << nxtNode.loc.first << "," << nxtNode.loc.second << " tp " << nxtNode.tp << " g " << nxtNode.g << " h " << nxtNode.h << " hash " << nxtNode.hash << endl;
+					}
+				}
+			}
+			const XY &cur = curNode.loc;
+			int t = curNode.g + 1;
+			if (curNode.tp == 2)
+			{
+				t += futureShelfTraj.size();
+			}
+			for (int ii = 0; ii < 5; ++ii)
+			{
+				XY nxt = make_pair(cur.first + dx[ii], cur.second + dy[ii]);
+				if (nxt.first < 0 || nxt.first >= mX || nxt.second < 0 || nxt.second >= mY || curMap[nxt.first][nxt.second])
+				{
+					cout << " out of bound " << nxt.first << "," << nxt.second << " mX " << mX << " mY " << mY << endl;
+					continue; // not reachable
+				}
+				if (hasConflict(curC, cur, nxt, t))
+				{
+					continue; // meet constraint
+				}
+				nxtNode.g = curNode.g + 1;
+				if (curNode.tp == 1)
+				{
+					nxtNode.h = calH(nxt, first_goal_loc) + hPark;
+				}
+				else
+				{
+					nxtNode.h = calH(nxt, allParkLoc[agent_id]);
+				}
+				nxtNode.loc = nxt;
+				nxtNode.tp = curNode.tp;
+				nxtNode.genHash(curNode.hash);
+				if (!closed.count(make_tuple(nxtNode.loc.first, nxtNode.loc.second, nxtNode.tp, nxtNode.g)))
+				{
+					// cout << " push node curr size " << open.size() << " nxtNode " << nxtNode.loc.first << "," << nxtNode.loc.second << " tp " << nxtNode.tp << " g " << nxtNode.g << " h " << nxtNode.h << endl;
+					open.push(nxtNode);
+					NodeState.push_back(make_pair(nxtNode, 0));
+				}
+				else
+				{
+					cout << " node already in closed " << nxtNode.loc.first << "," << nxtNode.loc.second << " tp " << nxtNode.tp << " g " << nxtNode.g << " h " << nxtNode.h << endl;
+				}
+			}
+		}
+		// postprocess
+		if (sol == -1)
+		{ // not reachable
+			cout << " fail to find path for agent " << agent_id << endl;
+			for (auto c : constraint)
+			{
+				int t = c.second;
+				XY v1 = c.first.first, v2 = c.first.second;
+				printf("cs %d, %d ; %d, %d t %d\n", v1.first, v1.second, v2.first, v2.second, t);
+			}
+
+			printf("expanded %d\n", expandedNodes.size());
+			for (auto node : expandedNodes)
+			{
+				node.print();
+			}
+
+			cout << "expand situation " << endl;
+			for (auto item : NodeState)
+			{
+				if (item.second == 1)
+				{
+					cout << " pop node ";
+				}
+				else
+				{
+					cout << " push node ";
+				}
+				item.first.print();
+			}
+
+			cout << " parking " << endl;
+			int parkID = 0;
+			for (auto one_park : allParkLoc)
+			{
+				cout << "park " << parkID << " (" << one_park.first << "," << one_park.second << ") ";
+				parkID++;
+			}
+
+			return false;
+		}
+		vector<XY> curSol, curParkSol;
+		while (expandedNodes[sol].tp == 2)
+		{
+			curParkSol.push_back(expandedNodes[sol].loc);
+			sol = expandedNodes[sol].fa;
+		}
+		std::reverse(curParkSol.begin(), curParkSol.end());
+		dummyPath = curParkSol;
+		while (1)
+		{
+			curSol.push_back(expandedNodes[sol].loc);
+			if (expandedNodes[sol].fa == -1)
+			{
+				break;
+			}
+			sol = expandedNodes[sol].fa;
+		};
+		std::reverse(curSol.begin(), curSol.end());
+		pickupPath = curSol;
+		// remove the last item in pickupPath (repeat with future path)
+		pickupPath.pop_back(); 
+
+		cout << "curSol " << agent_id << " ";
+		for (auto p : curSol)
+		{
+			cout << "(" << p.first << "," << p.second << ") ";
+		}
+		cout << endl;
+		cout << "futureShelfTraj " << agent_id << " ";
+		for (auto p : futureShelfTraj)
+		{
+			cout << "(" << p.first << "," << p.second << ") ";
+		}
+		cout << endl;
+		cout << "curParkSol " << agent_id << " ";
+		for (auto p : curParkSol)
+		{
+			cout << "(" << p.first << "," << p.second << ") ";
+		}
+		cout << endl;
+
+		if (pickupPath[0] != start_loc || *curSol.rbegin() != first_goal_loc)
+		{
+			printf("check failed!!!!!!\n");
+		}
+
+		return true;
+	}
+
+	// return true if the path is found
 	bool GetPriorityPlan(const vector<vector<bool>> &map,
 						 const vector<pair<pair<int, int>, pair<int, int>>> &agent, const vector<int> &priority, int agentNum,
 						 const vector<vector<XY>> &futurePath,
-						 const vector<vector<pair<pair<XY, XY>, int>>> &constraints, vector<vector<pair<int, int>>> &solution)
+						 const vector<vector<pair<pair<XY, XY>, int>>> &constraints, vector<vector<pair<int, int>>> &solution, bool & continue)
 	{
 		// cout << "start" << endl;
 		int mX = map.size(), mY = map[0].size();
@@ -792,4 +1083,5 @@ private:
 	heuristics_type h_hat;
 	high_level_solver_type s;
 	double subopt;
+	bool printAll = true;
 };
