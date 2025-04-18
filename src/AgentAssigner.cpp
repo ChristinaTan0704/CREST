@@ -17,7 +17,7 @@ int findLastIndex(const vector<std::tuple<XY, int, int, int>> &vec)
 {
     for (int i = vec.size() - 1; i >= 0; --i)
     {
-        if (std::get<1>(vec[i]) != -1)
+        if (std::get<1>(vec[i]) >= 0)
         {
             return i;
         }
@@ -1384,6 +1384,17 @@ vector<int> AgentAssigner::TaskAssignment()
 
     if ((avail_agents.size() <= 0 || avail_tasks.size() <= 0) && (numTaskFinished() < taskNum)){
         cout << "Error : no available agents or tasks! " << "avail_agents : " << avail_agents.size() << " avail_tasks : " << avail_tasks.size() << endl;
+        if (avail_tasks.size() <= 0){
+            for (int i = 0; i < taskNum; ++i){
+                if (!isTaskFinished(i)){ // only check unfinished tasks
+                    cout << "## task " << i << " is not finished" << endl;
+                    cout << "task at step " << taskLoc[i] << " / " << taskTrajInfo[i].size() - 1 << endl;
+                    for (auto dep : taskTrajInfo[i][taskLoc[i]].deps){
+                        cout << "task " << i << " has dep " << dep.first << " at step " << dep.second << endl;
+                    }
+                }
+            }
+        }
         exit(1);
     }
 
@@ -1396,9 +1407,28 @@ vector<int> AgentAssigner::TaskAssignment()
             if (task_avail_time[task_j] == INT_MAX){
                 cout << "Error : task " << task_j << " is not available" << endl;
             }
+            if (task_avail_time[task_j] > sys_time){
+                cout << "Error : task " << task_j << " is available at time " << task_avail_time[task_j] << " > sys_time " << sys_time << endl;
+            }
             dis[agent_i][task_j] = max(dis_ij + agent_avail_time[agent_i], task_avail_time[task_j]);
         }
     }
+
+    // use estimate finished time for carrying agents
+    for (int agent_i = 0; agent_i < agentNum; ++agent_i){
+        if (avail_agents.find(agent_i) == avail_agents.end()){
+            for (auto task_j : avail_tasks){
+                auto agent_loc = agent_prePaths[agent_i][agentCarryLen[agent_i] - 1];
+                int dis_ij = abs(agent_loc.first - getTaskLoc(task_j).first) + abs(agent_loc.second - getTaskLoc(task_j).second);
+                if (task_avail_time[task_j] == INT_MAX){
+                    cout << "Error : task " << task_j << " is not available" << endl;
+                }
+                dis[agent_i][task_j] = max(dis_ij + agentCarryLen[agent_i], task_avail_time[task_j]);
+            }
+        }
+    }
+
+
 
     // match agents to tasks
     if (OPTION == 0){
@@ -1424,14 +1454,19 @@ vector<int> AgentAssigner::TaskAssignment()
     }
 
     if (print_debug){
-        cout << "## agent_task_match : " << endl;
-        for (auto i : avail_agents){
+        cout << "## matching result : " << endl;
+        for (int i = 0; i < agent_task_match.size(); ++i){
             cout << "agent " << i << " match to task " << agent_task_match[i] << endl;
         }
 
         cout << "Overall assignment : " << endl;
         for (int i = 0; i < agent_assignTask.size(); ++i){
-            cout << "agent " << i << " match to task " << agent_assignTask[i] << endl;
+            if (avail_agents.find(i) != avail_agents.end()){
+                cout << "avail agent " << i << " match to task " << agent_assignTask[i] << endl;
+            }
+            else{
+                cout << "carrying agent " << i << " match to task " << agent_task_match[i] << " -- now carrying task " << agent_assignTask[i] << endl;
+            }
         }
         cout << endl;
         
@@ -1520,6 +1555,10 @@ void AgentAssigner::PlanPaths(vector<int> & agent_task_match){
                 cout << "agent " << one_agent << " continue carrying the same task " << taskID << " at step " << taskLoc[taskID] << endl;
                 full_path.erase(full_path.begin()); 
                 agentCarryLen[one_agent] -= 1 ;
+            }
+            else if (print_debug){
+                cout << "agent " << one_agent << " not continue carrying the same task " << taskID << " at step " << taskLoc[taskID] << endl;
+                cout << " taskID " << taskID << " pickupPath.size() " << pickupPath.size() << " last_task_step " << last_task_step.first << " " << last_task_step.second << " VS. taskID " << taskID << " " << taskLoc[taskID] << endl;
             }
             if (print_debug){
                 cout << "agent " << one_agent << " pickupPath : ";
@@ -1643,11 +1682,11 @@ bool AgentAssigner::SingleAgentPlanPath(int agentID, int taskID, vector<XY> & pi
         for (int j = 0; j < agent_prePaths[i].size(); ++j)
         {
             pair<int, int> loc = agent_prePaths[i][j];
-            constraints.push_back(make_pair(make_pair(agent_prePaths[i][j], XY(-1, -1)), j));
-            // cout << " add vertex constraint " << agent_prePaths[i][j].first << ", " << agent_prePaths[i][j].second << " of agent " << i << " at step " << j << endl;
+            constraints.push_back(make_pair(make_pair(agent_prePaths[i][j], XY(-1, -1)), j+1));
+            cout << " add vertex constraint " << agent_prePaths[i][j].first << ", " << agent_prePaths[i][j].second << " of agent " << i << " at step " << j << endl;
             if (j >= 1){
-                constraints.push_back(make_pair(make_pair(agent_prePaths[i][j - 1], agent_prePaths[i][j]), j));
-                // cout << " add edge constraint " << agent_prePaths[i][j - 1].first << ", " << agent_prePaths[i][j - 1].second << " & " << agent_prePaths[i][j].first << ", " << agent_prePaths[i][j].second << " of agent " << i << " at step " << j << endl;
+                constraints.push_back(make_pair(make_pair(agent_prePaths[i][j - 1], agent_prePaths[i][j]), j+1));
+                cout << " add edge constraint " << agent_prePaths[i][j - 1].first << ", " << agent_prePaths[i][j - 1].second << " & " << agent_prePaths[i][j].first << ", " << agent_prePaths[i][j].second << " of agent " << i << " at step " << j << endl;
             }
         }
     }
@@ -1671,10 +1710,12 @@ int AgentAssigner::MoveAgents(){
 
     int active_to_free_step = INT_MAX;
     for (int i = 0; i < agentNum; i ++){
-        if (agent_assignTask[i] != -1 && agentPickupLen[i] == 0 && agentCarryLen[i] > 0){ // carrying task
+        if (agentCarryLen[i] > 0){ // carrying task
             active_to_free_step = min(active_to_free_step, agentPickupLen[i] + agentCarryLen[i]);
             if (print_debug){
-                cout << "Getting move_timestep --- agent " << i << " carry len : " << agentCarryLen[i] << " active to free step : " << active_to_free_step << endl;
+                cout << "Getting move_timestep --- agent " << i << " pick up len : " << agentPickupLen[i] <<
+                 " carry len : " << agentCarryLen[i] << " sum : " << agentPickupLen[i] + agentCarryLen[i] <<
+                " active to free step : " << active_to_free_step << endl;
             }
         }
     }
@@ -1732,9 +1773,8 @@ int AgentAssigner::MoveAgents(){
             }
             agent_carrying[agent_i] = true;
             int taskID = agent_assignTask[agent_i] ;
-            resultTrack[agent_i].push_back(make_tuple(agent_Paths[agent_i][curr_t], taskID, taskID, taskLoc[taskID]));
             cout << agent_Paths[agent_i][curr_t].first << ", " << agent_Paths[agent_i][curr_t].second << " --> ";
-            if (taskID != -1 && taskID == get<1>(resultTrack[agent_i][resultTrack[agent_i].size() - 2])){ // resultTrack[agent_i].size() - 1 is the current loation, it should be the same as the previous location
+            if (taskID != -1 && taskID == get<1>(resultTrack[agent_i][resultTrack[agent_i].size() - 1])){ // resultTrack[agent_i].size() - 1 is the previous location (current location to be pushed below )
                 // previous state is either taskID or -1 / -2 ; if previous state is different task or idle agent current location is the shelf pickup location
                 incTaskLoc(taskID);
                 if (trajStep_Sat[make_pair(taskID, taskLoc[taskID])] != INT_MAX){ // INT_MAX mean the location has not been visited yet
@@ -1745,6 +1785,7 @@ int AgentAssigner::MoveAgents(){
                     cout << "Update trajStep_Sat " << taskID << " , " << taskLoc[taskID] << " : " << trajStep_Sat[make_pair(taskID, taskLoc[taskID])] << endl;
                 }
             }
+            resultTrack[agent_i].push_back(make_tuple(agent_Paths[agent_i][curr_t], taskID, taskID, taskLoc[taskID]));
 
             curr_t ++;
         }
@@ -1867,7 +1908,7 @@ int AgentAssigner::MoveAgents(){
 void AgentAssigner::printTraj(){
     for (int i = 0; i < resultTrack.size(); ++i)
     {
-        cout << "result path for agent " << i << " (length " << resultTrack[i].size() << ") : ";
+        cout << "result path for agent " << i << " (length " << findLastIndex(resultTrack[i]) << " / " << resultTrack[i].size() << ") : ";
         int sys_t = 0;
         for (auto &loc : resultTrack[i])
         {

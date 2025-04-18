@@ -858,7 +858,6 @@ public:
 		std::reverse(curSol.begin(), curSol.end());
 		curSol;
 		
-		// remove the last item which repeat with future path
 		if (!to_park_only) 
 		{
 			pickupPath = curSol;
