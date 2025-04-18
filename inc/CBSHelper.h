@@ -468,7 +468,7 @@ public:
 			}
 			// postprocess
 			if (sol == -1)
-			{ // not reachable
+			{ 	// not reachable
 				cout << " fail to find path for agent " << seq_idx << endl;
 				for (auto c : constraints[seq_idx])
 				{
@@ -586,15 +586,12 @@ public:
 		return true;
 	}
 
-
-	 
-
 	// NOTE: SingleAgentMLAStar align timestep = 0 at the replan agent's current location
-	// update pickupPath , dummyPath ; if pickupPath.size() == 0 mean it continue carrying the shelf 
+	// update pickupPath , dummyPath ; if pickupPath.size() == 0 mean it continue carrying the shelf
 	// return true when solution found, otherwise false
 	bool SingleAgentMLAStar(const vector<vector<bool>> &map,
 							const pair<int, int> start_loc, pair<int, int> first_goal_loc, int agent_id,
-							vector<XY> &futureShelfTraj, const vector<XY> &allParkLoc, const vector<pair<pair<XY, XY>, int>> &constraint, vector<pair<int, int>> &pickupPath, vector<pair<int, int>> &dummyPath)
+							vector<XY> &futureShelfTraj, const vector<XY> &allParkLoc, const vector<pair<pair<XY, XY>, int>> &constraint, vector<XY> &pickupPath, vector<XY> &dummyPath)
 	{
 		expand_ll_node = 0;
 		int mX = map.size(), mY = map[0].size();
@@ -626,7 +623,7 @@ public:
 			int t = c.second;
 			XY v1 = c.first.first, v2 = c.first.second;
 			if (v2.first == -1)
-			{ 	
+			{
 				// vertex constraint
 				curC[t].insert(make_pair(XY(-1, -1), v1));
 			}
@@ -652,11 +649,38 @@ public:
 		std::priority_queue<AInfo> open;
 		set<std::tuple<int, int, int, int>> closed;
 		std::vector<AInfo> expandedNodes;
-		vector<std::pair<AInfo, int>> NodeState; // for debug 
-		XY futureStart = futureShelfTraj[0];
-		XY futureEnd = *futureShelfTraj.rbegin();
+		vector<std::pair<AInfo, int>> NodeState; // for debug
+		bool to_park_only = false;
+		if (futureShelfTraj.size() == 0)
+		{
+			to_park_only = true;
+		}
+		else
+		{
+			to_park_only = false;
+		}
+		XY futureStart;
+		XY futureEnd;
+		if (!to_park_only)
+		{
+			futureStart = futureShelfTraj[0];
+			futureEnd = *futureShelfTraj.rbegin();
+		}
+		else
+		{
+			futureStart = first_goal_loc;
+			futureEnd = first_goal_loc;
+		}
 		int hPark = calH(futureEnd, allParkLoc[agent_id]);
-		open.push(AInfo(calH(start_loc, first_goal_loc) + hPark, 0, start_loc, 1, -1));
+		
+		if (!to_park_only)
+		{
+			open.push(AInfo(calH(start_loc, first_goal_loc) + hPark, 0, start_loc, 1, -1));
+		}
+		else
+		{
+			open.push(AInfo(calH(start_loc, first_goal_loc) + hPark, 0, start_loc, 2, -1));
+		}
 		int sol = -1;
 		std::map<unsigned long long, AInfo> hash2Node;
 		// multi-label A* search
@@ -805,15 +829,24 @@ public:
 
 			return false;
 		}
+
 		vector<XY> curSol, curParkSol;
-		while (expandedNodes[sol].tp == 2)
+		// get dummyPath
+		while (expandedNodes[sol].tp == 2 && sol != -1)
 		{
 			curParkSol.push_back(expandedNodes[sol].loc);
 			sol = expandedNodes[sol].fa;
 		}
 		std::reverse(curParkSol.begin(), curParkSol.end());
+		if (!to_park_only && curParkSol.size() > 0)
+		{
+			// remove the first item which repeat with future path
+			curParkSol.erase(curParkSol.begin()); // Remove first element
+		}
 		dummyPath = curParkSol;
-		while (1)
+
+		// get pickupPath
+		while (1 && !to_park_only)
 		{
 			curSol.push_back(expandedNodes[sol].loc);
 			if (expandedNodes[sol].fa == -1)
@@ -823,9 +856,20 @@ public:
 			sol = expandedNodes[sol].fa;
 		};
 		std::reverse(curSol.begin(), curSol.end());
-		pickupPath = curSol;
-		// remove the last item in pickupPath (repeat with future path)
-		pickupPath.pop_back(); 
+		curSol;
+		
+		// remove the last item which repeat with future path
+		if (!to_park_only) 
+		{
+			pickupPath = curSol;
+			pickupPath.erase(pickupPath.begin()); // Remove first element which repeat with agent current location
+			if (pickupPath .size() > 0)
+				// remove the last item which repeat with future path; pickupPath could be empty if the next step is the shelf
+				pickupPath.pop_back(); // Remove last element
+		}else{
+			pickupPath.clear();
+			dummyPath.erase(dummyPath.begin()); // Remove first element which repeat with agent current location
+		}
 
 		cout << "curSol " << agent_id << " ";
 		for (auto p : curSol)
@@ -846,10 +890,21 @@ public:
 		}
 		cout << endl;
 
-		if (pickupPath[0] != start_loc || *curSol.rbegin() != first_goal_loc)
+		if (!to_park_only && (curSol[0] != start_loc || *curSol.rbegin() != first_goal_loc))
 		{
 			printf("check failed!!!!!!\n");
+			auto last_pair = *curSol.rbegin(); // Dereference reverse iterator
+			cout << "curSol[0] " << curSol[0].first << "," << curSol[0].second << " start_loc " << start_loc.first << "," << start_loc.second << " *curSol.rbegin()  " << last_pair.first << "," << last_pair.second << " first_goal_loc " << first_goal_loc.first << "," << first_goal_loc.second << endl;
 		}
+		else if (to_park_only && (curParkSol[0] != start_loc || *curParkSol.rbegin() != first_goal_loc))
+		{
+			printf("check failed!!!!!!\n");
+			auto last_pair = *curParkSol.rbegin(); // Dereference reverse iterator
+			cout << "curParkSol[0] " << curParkSol[0].first << "," << curParkSol[0].second << " start_loc " << start_loc.first << "," << start_loc.second << " *dummyPath.rbegin()  " << last_pair.first << "," << last_pair.second << " first_goal_loc " << first_goal_loc.first << "," << first_goal_loc.second << endl;
+		}
+
+		curSol.clear();
+		curParkSol.clear();
 
 		return true;
 	}
@@ -858,7 +913,7 @@ public:
 	bool GetPriorityPlan(const vector<vector<bool>> &map,
 						 const vector<pair<pair<int, int>, pair<int, int>>> &agent, const vector<int> &priority, int agentNum,
 						 const vector<vector<XY>> &futurePath,
-						 const vector<vector<pair<pair<XY, XY>, int>>> &constraints, vector<vector<pair<int, int>>> &solution, bool & continue)
+						 const vector<vector<pair<pair<XY, XY>, int>>> &constraints, vector<vector<pair<int, int>>> &solution)
 	{
 		// cout << "start" << endl;
 		int mX = map.size(), mY = map[0].size();

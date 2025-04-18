@@ -30,7 +30,6 @@ public:
 			KMBestMatch(result);
 		}
     void KMBestMatch(vector<int>& result);
-    void GreedyMatch(vector<int>& result);
 private:
     bool KMDFS(int x);
     
@@ -79,7 +78,7 @@ public:
     
     bool ori_Run();
     bool Run();
-    vector<int> taskAssignment(const vector<int> &mainTaskForAgent);
+    
     void planAndMove(vector<int> mainTaskForAgent);
     vector<bool> agentIdle; // only used for option 2
     int fail();
@@ -114,6 +113,7 @@ public:
     void roundBasedMatch(vector<vector<int>>& dis, vector<int>& match, const vector<int>& mainTaskForAgent,
         const vector<int>& estFinTime, vector<int>& priority);
 
+
 	// get current loc of a task
 	pair<int, int>getTaskLoc(int taskId) {
 		return taskTrajInfo[taskId][taskLoc[taskId]].loc;
@@ -136,8 +136,8 @@ public:
         return std::get<0>(resultTrack[agentId].back());
 	}
 
-    bool taskHasDep(int taskId, int priorTask, int priorGoal);
-    bool curTaskHasDep(int taskId, int priorTask, int priorGoal, const vector<int>& curTaskLoc);
+    bool taskHasDep(int taskId);
+    bool curTaskHasDep(int taskId, const vector<int>& curTaskLoc);
     int taskOnlyDirectDep(int taskId);
     int curTaskOnlyDirectDep(int taskId, const vector<int>& curTaskLoc);
     // bool runCBS(std::vector<std::vector<bool>> _map, std::vector<std::pair<std::pair<int, int>, std::pair<int, int>>> _agent,
@@ -190,7 +190,6 @@ public:
     std::vector<std::pair<std::pair<int, int>, std::pair<int, int>>> rawTask;
     std::vector<std::vector<bool>> lowMap;
     
-    vector<int> taskIndex;
     vector<vector<PointInfo>> taskTrajInfo;
     vector<pair<int, int>> agent;
     vector<int> taskLoc;
@@ -208,14 +207,10 @@ public:
 
     int failType = 0;
     std::mt19937 g;
-    bool COMPLETE = true;
-    bool CONTINUE = false;
-    int OPTION;
-    bool TRAJ_SIMPLIFY = true;
-    int SWITCH = 1;
-    std::map<pair<int, int>, int> trajStep_Sat;
+
+    
     vector<pair<int, int>> continueAgentTask;
-    pair<int,int> getSatTime(int currTaskID);
+    
 
 
     vector<int> taskStopStep;
@@ -247,5 +242,38 @@ public:
     std::map<int, std::tuple<int, int>> id2taskStep;
     DirectedGraph curr_graph;
 
+    bool COMPLETE = true;
+    bool CONTINUE = false;
+    int OPTION;
+    bool TRAJ_SIMPLIFY = true;
+    int SWITCH = 1;
+    int PRIORITY = 0;
+    bool SIMLATION = false ; 
+    bool REPLAN_ALL = true;  // replan for all agents that's not carring shelves 
+    bool print_debug = true;
+    int sys_time = 0;
+
+    // shelf assignement
+    set<int> avail_agents;
+    set<int> avail_tasks;
+    set<int> idle_agents;
+    vector<int> agent_avail_time;
+    vector<int> task_avail_time;
+    vector<int> agent_assignTask;
+    std::map<pair<int, int>, int> trajStep_Sat;
+    vector<vector<XY>> agent_prePaths; // store the previous planned agent paths to save time for re-plan 
+    vector<vector<XY>> agent_Paths; // store the agent paths starting from current timestep 
+    vector<int> agentPickupLen; // store the path length of the pickup path
+    vector<int> agentCarryLen; // store the path length of the carrying path
+    vector<int> agentDummyLen; // store the path length of the dummy path
+
+    int getSatTime(int currTaskID);
+    vector<int> GreedyAssign(vector<vector<int>> dis);
+    vector<int> GetPriority();
+    vector<int> TaskAssignment();
+    void PlanPaths(vector<int> & agent_task_match);
+    int MoveAgents();
+    bool SingleAgentPlanPath(int agentID, int taskID, vector<XY> & pickupPath, vector<XY> & futureShelfTraj, vector<XY> & dummyPath);
+    void printTraj();
 
 };

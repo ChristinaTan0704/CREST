@@ -25,7 +25,7 @@ int main(int argc, char** argv)
 		// advanced 
 		("switch", po::value<int>()->default_value(1), "(0) non-switchable ; (1) simple switchable for one edge")
 		("complete", po::value<bool>()->default_value(true), "gaurantee completeness or not")
-		("option", po::value<int>()->default_value(2), "(0) original verion, replan free agent when state change (1) greedy match ")
+		("option", po::value<int>()->default_value(0), "(0) original verion, replan free agent when state change (1) greedy match ")
 
 		// init 1-robust
 		("initR", po::value<bool>()->default_value(true), " generate 1-robust initial solution or not")
