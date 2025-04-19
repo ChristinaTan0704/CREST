@@ -1416,7 +1416,8 @@ vector<int> AgentAssigner::TaskAssignment()
             if (task_avail_time[task_j] > sys_time){
                 cout << "Error : task " << task_j << " is available at time " << task_avail_time[task_j] << " > sys_time " << sys_time << endl;
             }
-            dis[agent_i][task_j] = max(dis_ij + agent_avail_time[agent_i], task_avail_time[task_j]);
+            // dis[agent_i][task_j] = max(dis_ij + agent_avail_time[agent_i], task_avail_time[task_j]);
+            dis[agent_i][task_j] = dis_ij;
         }
     }
 
@@ -1429,7 +1430,8 @@ vector<int> AgentAssigner::TaskAssignment()
                 if (task_avail_time[task_j] == INT_MAX){
                     cout << "Error : task " << task_j << " is not available" << endl;
                 }
-                dis[agent_i][task_j] = max(dis_ij + agentCarryLen[agent_i], task_avail_time[task_j]);
+                // dis[agent_i][task_j] = max(dis_ij + agentCarryLen[agent_i], task_avail_time[task_j]);
+                dis[agent_i][task_j] = dis_ij + agentCarryLen[agent_i];
             }
             cout << "agent " << agent_i << " is carrying task " << agent_assignTask[agent_i] << " agentCarryLen "  << agentCarryLen[agent_i] << endl;
         }
@@ -1461,7 +1463,7 @@ vector<int> AgentAssigner::TaskAssignment()
     }
 
     if (print_debug){
-        cout << "## matching result : " << endl;
+        cout << "## matching result : ( sys_time " << sys_time << " )" << endl;
         for (int i = 0; i < agent_task_match.size(); ++i){
             cout << "agent " << i << " match to task " << agent_task_match[i] << endl;
         }
@@ -1517,7 +1519,7 @@ vector<int> AgentAssigner::GreedyAssign(vector<vector<int>> dis){
                 dis[min_agent][k] = -1;
             }
             match[min_agent] = min_task;
-            cout << "greedy round " << i << " match agent " << min_agent << " to task " << min_task << " isTaskRunning " << isTaskRunning(min_task) << " isTaskFinished " << isTaskFinished(min_task) << " hasDep " << taskHasDep(min_task) << endl;
+            cout << "greedy round " << i << " match agent " << min_agent << " to task " << min_task << " isTaskFinished " << isTaskFinished(min_task) << " hasDep " << taskHasDep(min_task) << endl;
        
         }
     }
@@ -1913,7 +1915,7 @@ int AgentAssigner::MoveAgents(){
 
     // get avail_tasks
     for (int task_i = 0; task_i < taskNum; task_i ++){
-        if (isTaskFinished(task_i) || task_avail_time[task_i] == INT_MAX || taskHasDep(task_i) ){
+        if (isTaskFinished(task_i) || taskHasDep(task_i) ){ // || task_avail_time[task_i] == INT_MAX 
             unavail_tasks.insert(task_i);
         }
     }

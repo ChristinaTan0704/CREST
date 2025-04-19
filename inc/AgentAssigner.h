@@ -250,7 +250,7 @@ public:
     int PRIORITY = 0;
     bool SIMLATION = false ; 
     bool REPLAN_ALL = true;  // replan for all agents that's not carring shelves 
-    bool print_debug = true;
+    bool print_debug = false;
     int sys_time = 0;
 
     // shelf assignement
