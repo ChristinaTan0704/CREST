@@ -1704,28 +1704,48 @@ bool AgentAssigner::SingleAgentPlanPath(int agentID, int taskID, vector<XY> & pi
 
 int AgentAssigner::MoveAgents(){
     // get the move_timestep for all agents
+    // int free_to_active_step = INT_MAX;
+    // for (int i = 0; i < agentNum; i ++){
+    //     if ((agent_assignTask[i] != -1 &&  agentPickupLen[i] > 0) || (agent_assignTask[i] != -1 && get<1>(resultTrack[i].back()) != agent_assignTask[i])){ // pick up task
+    //         free_to_active_step = min(free_to_active_step, agentPickupLen[i] + 1); // agentPickupLen[i] + 1 to include the first location of the shelf
+    //         if (print_debug){
+    //             cout << "Getting move_timestep --- agent " << i << " pickup len : " << agentPickupLen[i] + 1 << " free_to_active_step : " << free_to_active_step << endl;
+    //         }
+    //     }
+        
+    // }
+
+    // int active_to_free_step = INT_MAX;
+    // for (int i = 0; i < agentNum; i ++){
+    //     if (agentCarryLen[i] > 0){ // carrying task
+    //         active_to_free_step = min(active_to_free_step, agentPickupLen[i] + agentCarryLen[i]);
+    //         if (print_debug){
+    //             cout << "Getting move_timestep --- agent " << i << " pick up len : " << agentPickupLen[i] <<  " carry len : " << agentCarryLen[i] << " sum : " << agentPickupLen[i] + agentCarryLen[i] << " active_to_free_step : " << active_to_free_step << endl;
+    //         }
+    //     }
+    // }
+
     int free_to_active_step = INT_MAX;
-    for (int i = 0; i < agentNum; i ++){
-        if (agent_assignTask[i] != -1 &&  agentPickupLen[i] > 0){ // pick up task
+    for (int i : avail_agents){
+        if (agent_assignTask[i] != -1){
             free_to_active_step = min(free_to_active_step, agentPickupLen[i] + 1); // agentPickupLen[i] + 1 to include the first location of the shelf
             if (print_debug){
-                cout << "Getting move_timestep --- agent " << i << " pickup len : " << agentPickupLen[i] + 1 << " free_to_active_step : " << free_to_active_step << endl;
+                cout << "Getting move_timestep --- free agent " << i << " len : " << agentPickupLen[i] + 1 << " free_to_active_step : " << free_to_active_step << endl;
             }
         }
-        
     }
 
     int active_to_free_step = INT_MAX;
     for (int i = 0; i < agentNum; i ++){
-        if (agentCarryLen[i] > 0){ // carrying task
-            active_to_free_step = min(active_to_free_step, agentPickupLen[i] + agentCarryLen[i]);
+        if (avail_agents.find(i) == avail_agents.end() && agent_assignTask[i] != -1){ // carrying task
+            active_to_free_step = min(active_to_free_step, agentCarryLen[i]);
             if (print_debug){
-                cout << "Getting move_timestep --- agent " << i << " pick up len : " << agentPickupLen[i] <<  " carry len : " << agentCarryLen[i] << " sum : " << agentPickupLen[i] + agentCarryLen[i] << " active_to_free_step : " << active_to_free_step << endl;
+                cout << "Getting move_timestep --- carrying agent " << i <<  " carry len : " << agentCarryLen[i] << " active_to_free_step : " << active_to_free_step << endl;
             }
         }
     }
 
-    int move_timestep;
+    int move_timestep = 1;
     if (active_to_free_step != INT_MAX || free_to_active_step != INT_MAX){
         move_timestep = min(active_to_free_step, free_to_active_step);
         // move_timestep = active_to_free_step;
