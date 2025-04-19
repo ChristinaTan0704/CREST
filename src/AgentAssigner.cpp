@@ -1323,7 +1323,7 @@ bool AgentAssigner::Run(){
 
     vector<int> agent_task_match;
     while (numTaskFinished() < taskNum){
-        cout << "current sys_time : " << sys_time << "=========================" << numTaskFinished() << "/" << taskNum << endl;
+        cout << "current sys_time : " << sys_time + 1 << "=========================" << numTaskFinished() << "/" << taskNum << endl;
         if (print_debug){
             for (int i = 0; i < taskNum; ++i){
                 if (isTaskFinished(i)){
@@ -1383,19 +1383,25 @@ vector<int> AgentAssigner::TaskAssignment()
     }
 
     if ((avail_agents.size() <= 0 || avail_tasks.size() <= 0) && (numTaskFinished() < taskNum)){
-        cout << "Error : no available agents or tasks! " << "avail_agents : " << avail_agents.size() << " avail_tasks : " << avail_tasks.size() << endl;
+        cout << "Warning : no available agents or tasks! " << "avail_agents : " << avail_agents.size() << " avail_tasks : " << avail_tasks.size() << endl;
+        cout << "agent_assignTask : " << endl;
+        for (int i = 0; i < agent_assignTask.size(); ++i){
+            cout << "agent " << i << " assigned to task " << agent_assignTask[i] << endl;
+        }
         if (avail_tasks.size() <= 0){
             for (int i = 0; i < taskNum; ++i){
                 if (!isTaskFinished(i)){ // only check unfinished tasks
-                    cout << "## task " << i << " is not finished" << endl;
-                    cout << "task at step " << taskLoc[i] << " / " << taskTrajInfo[i].size() - 1 << endl;
+                    cout << "## task " << i << " is not finished" << endl; 
+                    cout << "task at step " << taskLoc[i] << " / " << taskTrajInfo[i].size() - 1 << " taskHasDep " << taskHasDep(i) << "  task_avail_time[task_i] " << task_avail_time[i] << endl;
                     for (auto dep : taskTrajInfo[i][taskLoc[i]].deps){
-                        cout << "task " << i << " has dep " << dep.first << " at step " << dep.second << endl;
+                        if (dep.second < taskLoc[dep.first]){
+                            cout << "task " << i << " has dep " << dep.first << " at step " << dep.second << " ( now step " << taskLoc[dep.first]  << endl;
+                        }
                     }
                 }
             }
         }
-        exit(1);
+        // exit(1);
     }
 
     vector<int> agent_task_match (agentNum, -1);
@@ -1425,6 +1431,7 @@ vector<int> AgentAssigner::TaskAssignment()
                 }
                 dis[agent_i][task_j] = max(dis_ij + agentCarryLen[agent_i], task_avail_time[task_j]);
             }
+            cout << "agent " << agent_i << " is carrying task " << agent_assignTask[agent_i] << " agentCarryLen "  << agentCarryLen[agent_i] << endl;
         }
     }
 
@@ -1683,10 +1690,10 @@ bool AgentAssigner::SingleAgentPlanPath(int agentID, int taskID, vector<XY> & pi
         {
             pair<int, int> loc = agent_prePaths[i][j];
             constraints.push_back(make_pair(make_pair(agent_prePaths[i][j], XY(-1, -1)), j+1));
-            cout << " add vertex constraint " << agent_prePaths[i][j].first << ", " << agent_prePaths[i][j].second << " of agent " << i << " at step " << j << endl;
+            // cout << " add vertex constraint " << agent_prePaths[i][j].first << ", " << agent_prePaths[i][j].second << " of agent " << i << " at step " << j << endl;
             if (j >= 1){
                 constraints.push_back(make_pair(make_pair(agent_prePaths[i][j - 1], agent_prePaths[i][j]), j+1));
-                cout << " add edge constraint " << agent_prePaths[i][j - 1].first << ", " << agent_prePaths[i][j - 1].second << " & " << agent_prePaths[i][j].first << ", " << agent_prePaths[i][j].second << " of agent " << i << " at step " << j << endl;
+                // cout << " add edge constraint " << agent_prePaths[i][j - 1].first << ", " << agent_prePaths[i][j - 1].second << " & " << agent_prePaths[i][j].first << ", " << agent_prePaths[i][j].second << " of agent " << i << " at step " << j << endl;
             }
         }
     }
@@ -1697,39 +1704,38 @@ bool AgentAssigner::SingleAgentPlanPath(int agentID, int taskID, vector<XY> & pi
 
 int AgentAssigner::MoveAgents(){
     // get the move_timestep for all agents
-    // int free_to_active_step = INT_MAX;
-    // for (int i = 0; i < agentNum; i ++){
-    //     if (agent_assignTask[i] != -1 &&  agentPickupLen[i] > 0){ // pick up task
-    //         free_to_active_step = min(free_to_active_step, agentPickupLen[i] + 1); // agentPickupLen[i] + 1 to include the first location of the shelf
-    //         if (print_debug){
-    //             cout << "Getting move_timestep --- agent " << i << " pickup len : " << agentPickupLen[i] + 1 << " active to free step : " << free_to_active_step << endl;
-    //         }
-    //     }
+    int free_to_active_step = INT_MAX;
+    for (int i = 0; i < agentNum; i ++){
+        if (agent_assignTask[i] != -1 &&  agentPickupLen[i] > 0){ // pick up task
+            free_to_active_step = min(free_to_active_step, agentPickupLen[i] + 1); // agentPickupLen[i] + 1 to include the first location of the shelf
+            if (print_debug){
+                cout << "Getting move_timestep --- agent " << i << " pickup len : " << agentPickupLen[i] + 1 << " free_to_active_step : " << free_to_active_step << endl;
+            }
+        }
         
-    // }
+    }
 
     int active_to_free_step = INT_MAX;
     for (int i = 0; i < agentNum; i ++){
         if (agentCarryLen[i] > 0){ // carrying task
             active_to_free_step = min(active_to_free_step, agentPickupLen[i] + agentCarryLen[i]);
             if (print_debug){
-                cout << "Getting move_timestep --- agent " << i << " pick up len : " << agentPickupLen[i] <<
-                 " carry len : " << agentCarryLen[i] << " sum : " << agentPickupLen[i] + agentCarryLen[i] <<
-                " active to free step : " << active_to_free_step << endl;
+                cout << "Getting move_timestep --- agent " << i << " pick up len : " << agentPickupLen[i] <<  " carry len : " << agentCarryLen[i] << " sum : " << agentPickupLen[i] + agentCarryLen[i] << " active_to_free_step : " << active_to_free_step << endl;
             }
         }
     }
 
     int move_timestep;
-    if (active_to_free_step != INT_MAX){
-        move_timestep = active_to_free_step;
+    if (active_to_free_step != INT_MAX || free_to_active_step != INT_MAX){
+        move_timestep = min(active_to_free_step, free_to_active_step);
+        // move_timestep = active_to_free_step;
     }
     else{
         cout << "all moving along dummy path" << endl;
         move_timestep = 1;
     }
     
-    cout << "agent can move for " << move_timestep << " steps"  << " active_to_free_step : " << active_to_free_step << endl;
+    cout << "agent can move for " << move_timestep << " steps"  << " active_to_free_step : " << active_to_free_step << " free_to_active_step : " << free_to_active_step << endl;
     vector<bool> agent_carrying (agentNum, false);
     // update agent_prePaths and agent_Paths for idle agents 
     for (int one_idle : idle_agents){
@@ -1830,10 +1836,7 @@ int AgentAssigner::MoveAgents(){
             cout << "agent " << agent_i  << " new pickup len : " << agentPickupLen[agent_i] << " carry len : " << agentCarryLen[agent_i] << " dummy len : " << agentDummyLen[agent_i] << " move_timestep : " << move_timestep << endl;
         }
 
-        if (agentCarryLen[agent_i] == 0){
-            agent_assignTask[agent_i] = -1;
-            agent_carrying[agent_i] = false; // it just finished carrying the shelf
-        }
+
 
 
         if (print_debug) cout << "agent " << agent_i << " move_timestep : " << move_timestep << " agent_Paths[agent_i].size() : " << agent_Paths[agent_i].size() << " agent_prePaths[agent_i].size() : " << agent_prePaths[agent_i].size() << endl;
@@ -1853,13 +1856,14 @@ int AgentAssigner::MoveAgents(){
     }
 
 
+
     // update avail_agents ; avail_tasks ; agent_Paths
     avail_agents.clear();
     avail_tasks.clear();
     set<int> unavail_tasks;
     if (REPLAN_ALL){
         for (int agent_i = 0; agent_i < agentNum; agent_i ++){
-            if (!agent_carrying[agent_i] || agentCarryLen[agent_i] == 0){ // agent is not carrying it's free
+            if (get<1>(resultTrack[agent_i].back()) < 0 || agentCarryLen[agent_i] == 0){ // agent is not carrying OR finish carrying
                 avail_agents.insert(agent_i);
                 agent_Paths[agent_i].clear();
             }else{
