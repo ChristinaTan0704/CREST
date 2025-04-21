@@ -196,7 +196,7 @@ public:
     vector<int> agentForTask;
     vector<pair<int, int>> reservedLoc;
     vector<XY> parkLoc;
-    bool Switchable(int taskID, vector<int> curTaskLoc);
+    bool Switchable(int taskID);
 
     // vector<vector<pair<XY, int>>> resultTrack;
     vector<vector<tuple<XY, int, int, int>>> resultTrack;

@@ -325,7 +325,6 @@ AgentAssigner::AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, 
                     colNum, vector<pair<int, int>>(0))); // save when one agent pass a location(vetex) in this solution
     // save path
     solutionIndex.clear();
-    int vertexID = 0;
     taskLoc = vector<int>(rawSolution.size(), 0);
 
     std::map<tuple<int, int>, tuple<int, int>> oriTaskStep2simpTaskStep;
@@ -389,16 +388,15 @@ AgentAssigner::AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, 
 
         for (int j = 0; j < rawSolution[i].size(); ++j)
         {
-            taskStep2id[make_tuple(i, j)] = vertexID;
-            id2taskStep[vertexID] = make_tuple(i, j);
-            cout << "vertexID " << vertexID << " task " << i << " step " << j << " loc " << " [ " << rawSolution[i][j].first << ", " << rawSolution[i][j].second << " ] " << endl;
-            vertexID += 1;
             taskTrajInfo[i][j].loc = rawSolution[i][j];
             int x = rawSolution[i][j].first;
             int y = rawSolution[i][j].second;
             sameLoc[x][y].push_back(make_pair(-j, i));
         }
     }
+
+
+
 
     taskNum = taskTrajInfo.size();
     sumConf = 0;
@@ -456,6 +454,19 @@ AgentAssigner::AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, 
         for (int j = 1; j < taskTrajInfo[i].size(); ++j)
         {
             trajStep_Sat[make_pair(i, j)] = INT_MAX;
+        }
+    }
+
+    // initilize graph vertexID
+    int vertexID = 0;
+    for (int i = 0; i < simp_rawSolution.size(); ++i)
+    {
+        for (int j = 0; j < simp_rawSolution[i].size(); ++j)
+        {
+            taskStep2id[make_tuple(i, j)] = vertexID;
+            id2taskStep[vertexID] = make_tuple(i, j);
+            cout << "vertexID " << vertexID << " task " << i << " step " << j << " loc " << " [ " << simp_rawSolution[i][j].first << ", " << simp_rawSolution[i][j].second << " ] " << endl;
+            vertexID += 1;
         }
     }
 
@@ -1208,20 +1219,32 @@ void AgentAssigner::printInfo(std::vector<std::vector<bool>> &map,
     return;
 }
 
-bool AgentAssigner::Switchable(int taskID, vector<int> curTaskLoc)
+bool AgentAssigner::Switchable(int taskID)
 {
-
-    cout << " tying to swtich for task " << taskID << " at step " << curTaskLoc[taskID] + 1 << endl;
-    if (curTaskLoc[taskID] + 1 == taskTrajInfo[taskID].size() - 1)
+    cout << endl;
+    cout << "## tying to swtich for task " << taskID << " at step " << taskLoc[taskID] + 1 << endl;
+    if (taskLoc[taskID] + 1 == taskTrajInfo[taskID].size() - 1)
     { // all other task must pass it's end location first
         return false;
     }
 
     DirectedGraph copiedGraph = curr_graph; // Uses the copy constructor
     int ori_to_TaskID = taskID;
-    int ori_to_TaskStep = curTaskLoc[taskID] + 1; // try to free the next location
+    int ori_to_TaskStep = taskLoc[taskID] + 1; // try to free the next location
     int ori_to_vID = taskStep2id[make_tuple(taskID, ori_to_TaskStep)];
     auto from_nodes_vID = copiedGraph.toFrom[ori_to_vID];
+
+    // get the set of carrying tasks
+    vector<int> carrying_tasks;
+    if (print_debug) cout <<  "carrying tasks : ";
+    for (int i = 0; i < agentNum; i++){
+        if (get<2>(resultTrack[i].back()) != -1)
+        {
+            carrying_tasks.push_back(get<2>(resultTrack[i].back()));
+            if (print_debug) cout << get<2>(resultTrack[i].back()) << " ";
+        }
+    }
+    if (print_debug) cout << endl;
 
     for (auto ori_from_vID : from_nodes_vID)
     {
@@ -1233,17 +1256,18 @@ bool AgentAssigner::Switchable(int taskID, vector<int> curTaskLoc)
             continue;
         }
 
-        cout << "precedent (ori_from_TaskID) task " << ori_from_TaskID << " at step " << ori_from_TaskStep - 1 << "( now reach step " << curTaskLoc[ori_from_TaskID] << " )" << endl;
-        if (ori_from_TaskStep <= curTaskLoc[ori_from_TaskID])
+        cout << "precedent (ori_from_TaskID) task " << ori_from_TaskID << " at step " << ori_from_TaskStep - 1 << "( now reach step " << taskLoc[ori_from_TaskID] << " )" << endl;
+        if (ori_from_TaskStep <= taskLoc[ori_from_TaskID])
         {
-            cout << "Error : " << " ori_from_TaskStep " << ori_from_TaskStep << " curTaskLoc[ori_from_TaskID] " << curTaskLoc[ori_from_TaskID] << endl;
+            cout << "Error : " << " ori_from_TaskStep " << ori_from_TaskStep << " taskLoc[ori_from_TaskID] " << taskLoc[ori_from_TaskID] << endl;
         }
 
-        if (ori_from_TaskStep - 1 <= curTaskLoc[ori_from_TaskID] || isTaskRunning(ori_from_TaskID) || isTaskFinished(ori_from_TaskID) || agentForTask[ori_from_TaskID] != -1)
-        {
-            cout << "switch FAIL: ori_from_TaskStep - 1 " << ori_from_TaskStep - 1 << " curTaskLoc[ori_from_TaskID] " << curTaskLoc[ori_from_TaskID] << " isTaskRunning(ori_from_TaskID) " << isTaskRunning(ori_from_TaskID) << " isTaskFinished(ori_from_TaskID) " << isTaskFinished(ori_from_TaskID) << " agentForTask[ori_from_TaskID] " << agentForTask[ori_from_TaskID] << endl;
+        if (ori_from_TaskStep - 1 <= taskLoc[ori_from_TaskID] || isTaskFinished(ori_from_TaskID) || find(carrying_tasks.begin(), carrying_tasks.end(), ori_from_TaskID) != carrying_tasks.end())
+        {   // already passed the dep step OR finished OR carrying
+            cout << "switch FAIL: ori_from_TaskStep - 1 " << ori_from_TaskStep - 1 << " taskLoc[ori_from_TaskID] " << taskLoc[ori_from_TaskID] << " isTaskFinished(ori_from_TaskID) " << isTaskFinished(ori_from_TaskID) << endl;
             return false;
         }
+
         int new_from_vertexID = taskStep2id[make_tuple(ori_to_TaskID, ori_to_TaskStep + 1)];
         int new_to_vertexID = taskStep2id[make_tuple(ori_from_TaskID, ori_from_TaskStep - 1)];
 
@@ -1265,7 +1289,7 @@ bool AgentAssigner::Switchable(int taskID, vector<int> curTaskLoc)
     // udpate the taskTrajInfo
     for (auto dep : deps)
     {
-        if (dep.second < curTaskLoc[dep.first])
+        if (dep.second < taskLoc[dep.first])
         { // already passed the dep step
             continue;
         }
@@ -1276,6 +1300,15 @@ bool AgentAssigner::Switchable(int taskID, vector<int> curTaskLoc)
         {
             taskTrajInfo[dep.first][dep.second].deps.emplace_back(new_dep);
         }
+    }
+
+    // update task_avail_time
+    for (int i = 0; i < taskNum; ++i)
+    {
+        if (isTaskFinished(i)){
+            continue;
+        }
+        task_avail_time[i] = getSatTime(i);
     }
 
     return true;
@@ -1464,8 +1497,21 @@ vector<int> AgentAssigner::TaskAssignment()
                 }
             }
         }
-        // exit(1);
     }
+
+    vector<int> matched_agent;
+    if (SWITCH == 1){
+        for (int agent_i : avail_agents){
+            int last_task = get<2>(resultTrack[agent_i].back());
+            if (last_task != -1 && !isTaskFinished(last_task) && taskHasDep(last_task) && Switchable(last_task)){
+                cout << "SUCC : agent " << agent_i << " switch task " << last_task << endl;
+                agent_assignTask[agent_i] = last_task;
+                matched_agent.push_back(agent_i);
+            }
+        }
+
+    }
+
 
     vector<int> agent_task_match (agentNum, -1);
     vector<vector<int>> dis = vector<vector<int>>(agentNum, vector<int>(taskNum, -1));
@@ -1479,8 +1525,6 @@ vector<int> AgentAssigner::TaskAssignment()
             if (task_avail_time[task_j] > sys_time){
                 cout << "Warning : task " << task_j << " is available at time " << task_avail_time[task_j] << " > sys_time " << sys_time << endl;
             }
-            // dis[agent_i][task_j] = max(dis_ij + agent_avail_time[agent_i], task_avail_time[task_j]);
-            // dis[agent_i][task_j] = dis_ij;
             if (ADV_EST){
                 dis[agent_i][task_j] = max(dis_ij, task_avail_time[task_j] - sys_time);
             }else{
@@ -1512,6 +1556,22 @@ vector<int> AgentAssigner::TaskAssignment()
         }
     }
 
+    // set distance to -1 for matched_agent
+    if (matched_agent.size() > 0){
+        cout << "switchable matched agent : ";
+        for (int one_matched_agent : matched_agent){
+            cout << one_matched_agent << " ";
+            for (int j = 0; j < taskNum; ++j) // matched agent from switchable don't need to match agent 
+            {
+                dis[one_matched_agent][j] = -1;
+            }
+            for (int k = 0; k < agentNum; ++k) //  matched task from switchable don't need to match agent 
+            {
+                dis[k][agent_assignTask[one_matched_agent]] = -1;
+            }
+        }
+        cout << endl;
+    }
 
 
     // match agents to tasks
@@ -1521,6 +1581,13 @@ vector<int> AgentAssigner::TaskAssignment()
     }
     else if (OPTION == 1){
         agent_task_match = GreedyAssign(dis);
+    }
+
+    // update agent_task_match with agent_task_match for switchable 
+    if (matched_agent.size() > 0){
+        for (int one_matched_agent : matched_agent){
+            agent_task_match[one_matched_agent] = agent_assignTask[one_matched_agent];
+        }
     }
 
     // update idle_agents 
