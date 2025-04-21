@@ -215,7 +215,6 @@ public:
 
     vector<int> taskStopStep;
     vector<vector<pair<int, int>>> agentCurrPath; // agent current planned path agentCurrPath[agent_i][0] is the next loc that agent i will go
-    int getFinishTime(int taskID, vector<int> & curTaskLoc);
     bool balancedMatch = true;
     bool skipConflict = false;
     bool randomStart = true;
@@ -248,10 +247,11 @@ public:
     bool TRAJ_SIMPLIFY = true;
     int SWITCH = 1;
     int PRIORITY = 0;
-    bool SIMLATION = false ; 
+    bool ADV_EST = false ; 
     bool REPLAN_ALL = true;  // replan for all agents that's not carring shelves 
     bool print_debug = false;
     int sys_time = 0;
+    int edge_constraint = 0;
 
     // shelf assignement
     set<int> avail_agents;
@@ -275,5 +275,10 @@ public:
     int MoveAgents();
     bool SingleAgentPlanPath(int agentID, int taskID, vector<XY> & pickupPath, vector<XY> & futureShelfTraj, vector<XY> & dummyPath);
     void printTraj();
+    int getFinishTime(int taskID, vector<int> & curTaskLoc);
+    int getFinishTimeAdv(int agentID, int taskID, vector<int> & curTaskLoc);
+    int getTaskLocAvailTime(int taskID, int step);
+
+
 
 };

@@ -30,6 +30,15 @@ struct AInfo
 	{
 		hash = loc.first * 1091ull + loc.second * 1093ull + g * 1097ull + tp * 1109ull;
 	}
+	// Define operator< for priority_queue
+	// bool operator<(const AInfo& other) const {
+	// 	if ((g + h) != (other.g + other.h)){
+	// 		return (g + h) > (other.g + other.h); // Lower f = higher priority
+	// 	}
+	// 	else{
+	// 		return g < other.g; // Higher g = higher priority
+	// 	}
+	// }
 };
 bool operator<(const AInfo &l, const AInfo &r);
 int calH(const XY &l, const XY &r);
@@ -352,11 +361,12 @@ public:
 			int sol = -1;
 			std::map<unsigned long long, AInfo> hash2Node;
 			// multi-label A* search
-			int max_node_num = mX * mX * mY * mY;
+			int max_node_num = 10000 ; // mX * mX * mY * mY
+			bool print_debug = true;
 			while (!open.empty())
 			{
 				AInfo curNode = open.top();
-				// cout << " curNode " << curNode.loc.first << "," << curNode.loc.second << " tp " << curNode.tp << " g " << curNode.g << " h " << curNode.h << endl;
+				if (print_debug) cout << " curNode " << curNode.loc.first << "," << curNode.loc.second << " tp " << curNode.tp << " g " << curNode.g << " h " << curNode.h << endl;
 				expand_ll_node++;
 				AInfo nxtNode = curNode;
 				int curId = expandedNodes.size();
@@ -414,7 +424,7 @@ public:
 						nxtNode.genHash(curNode.hash);
 						if (!closed.count(make_tuple(nxtNode.loc.first, nxtNode.loc.second, nxtNode.tp, nxtNode.g)))
 						{
-							cout << " push node curr size " << open.size() << " nxtNode " << nxtNode.loc.first << "," << nxtNode.loc.second << " tp " << nxtNode.tp << " g " << nxtNode.g << " h " << nxtNode.h << " hash " << nxtNode.hash << endl;
+							if (print_debug) cout << " push node curr size " << open.size() << " nxtNode " << nxtNode.loc.first << "," << nxtNode.loc.second << " tp " << nxtNode.tp << " g " << nxtNode.g << " h " << nxtNode.h << " hash " << nxtNode.hash << endl;
 							open.push(nxtNode);
 							NodeState.push_back(make_pair(nxtNode, 0));
 						}
@@ -440,6 +450,7 @@ public:
 					}
 					if (hasConflict(curC, cmmC, cur, nxt, t))
 					{
+						if (print_debug) cout << " conflict on " << cur.first << "," << cur.second << " " << nxt.first << "," << nxt.second << endl;
 						continue; // meet constraint
 					}
 					nxtNode.g = curNode.g + 1;
@@ -456,13 +467,13 @@ public:
 					nxtNode.genHash(curNode.hash);
 					if (!closed.count(make_tuple(nxtNode.loc.first, nxtNode.loc.second, nxtNode.tp, nxtNode.g)))
 					{
-						// cout << " push node curr size " << open.size() << " nxtNode " << nxtNode.loc.first << "," << nxtNode.loc.second << " tp " << nxtNode.tp << " g " << nxtNode.g << " h " << nxtNode.h << endl;
+						if (print_debug) cout << " push node curr size " << open.size() << " nxtNode " << nxtNode.loc.first << "," << nxtNode.loc.second << " tp " << nxtNode.tp << " g " << nxtNode.g << " h " << nxtNode.h << endl;
 						open.push(nxtNode);
 						NodeState.push_back(make_pair(nxtNode, 0));
 					}
 					else
 					{
-						cout << " node already in closed " << nxtNode.loc.first << "," << nxtNode.loc.second << " tp " << nxtNode.tp << " g " << nxtNode.g << " h " << nxtNode.h << endl;
+						if (print_debug) cout << " node already in closed " << nxtNode.loc.first << "," << nxtNode.loc.second << " tp " << nxtNode.tp << " g " << nxtNode.g << " h " << nxtNode.h << endl;
 					}
 				}
 			}
@@ -591,13 +602,14 @@ public:
 	// return true when solution found, otherwise false
 	bool SingleAgentMLAStar(const vector<vector<bool>> &map,
 							const pair<int, int> start_loc, pair<int, int> first_goal_loc, int agent_id,
-							vector<XY> &futureShelfTraj, const vector<XY> &allParkLoc, const vector<pair<pair<XY, XY>, int>> &constraint, vector<XY> &pickupPath, vector<XY> &dummyPath)
+							vector<XY> &futureShelfTraj, const vector<XY> &allParkLoc, const vector<pair<pair<XY, XY>, int>> &constraint, vector<XY> &pickupPath, vector<XY> &dummyPath, int minT)
 	{
 		expand_ll_node = 0;
 		int mX = map.size(), mY = map[0].size();
 		int maxLen = (mX + mY) * 4;
 		pickupPath = vector<pair<int, int>>(0);
 		dummyPath = vector<pair<int, int>>(0);
+		bool print_debug = false;
 
 		vector<vector<bool>> curMap = map;
 		int dx[5] = {1, -1, 0, 0, 0};
@@ -645,7 +657,7 @@ public:
 			}
 		}
 
-		int minT = 0;
+		
 		std::priority_queue<AInfo> open;
 		set<std::tuple<int, int, int, int>> closed;
 		std::vector<AInfo> expandedNodes;
@@ -672,6 +684,9 @@ public:
 			futureEnd = first_goal_loc;
 		}
 		int hPark = calH(futureEnd, allParkLoc[agent_id]);
+		// if (hPark < minT){ // g = 0 at first
+		// 	hPark = minT;
+		// }
 		
 		if (!to_park_only)
 		{
@@ -689,6 +704,7 @@ public:
 		{
 			expand_ll_node++;
 			AInfo curNode = open.top();
+			if (print_debug) cout << " curNode " << curNode.loc.first << "," << curNode.loc.second << " tp " << curNode.tp << " g " << curNode.g << " h " << curNode.h << endl;
 			AInfo nxtNode = curNode;
 			int curId = expandedNodes.size();
 			nxtNode.fa = curId;
@@ -719,7 +735,6 @@ public:
 				int t = curNode.g + 1;
 				if (futureShelfTraj.size() > 0)
 				{
-
 					hasConf = hasConflict(curC, curNode.loc, futureStart, t);
 					for (int j = 0; j < futureShelfTraj.size() - 1; ++j)
 					{
@@ -736,13 +751,13 @@ public:
 					nxtNode.genHash(curNode.hash);
 					if (!closed.count(make_tuple(nxtNode.loc.first, nxtNode.loc.second, nxtNode.tp, nxtNode.g)))
 					{
-						cout << " push node curr size " << open.size() << " nxtNode " << nxtNode.loc.first << "," << nxtNode.loc.second << " tp " << nxtNode.tp << " g " << nxtNode.g << " h " << nxtNode.h << " hash " << nxtNode.hash << endl;
+						if (print_debug) cout << " push node curr size " << open.size() << " nxtNode " << nxtNode.loc.first << "," << nxtNode.loc.second << " tp " << nxtNode.tp << " g " << nxtNode.g << " h " << nxtNode.h << " hash " << nxtNode.hash << endl;
 						open.push(nxtNode);
 						NodeState.push_back(make_pair(nxtNode, 0));
 					}
 					else
 					{
-						cout << " node already in closed " << nxtNode.loc.first << "," << nxtNode.loc.second << " tp " << nxtNode.tp << " g " << nxtNode.g << " h " << nxtNode.h << " hash " << nxtNode.hash << endl;
+						if (print_debug) cout << " node already in closed " << nxtNode.loc.first << "," << nxtNode.loc.second << " tp " << nxtNode.tp << " g " << nxtNode.g << " h " << nxtNode.h << " hash " << nxtNode.hash << endl;
 					}
 				}
 			}
@@ -762,12 +777,14 @@ public:
 				}
 				if (hasConflict(curC, cur, nxt, t))
 				{
+					if (print_debug) cout << " conflict on cur " << cur.first << "," << cur.second << " nxt" << nxt.first << "," << nxt.second << endl;
 					continue; // meet constraint
 				}
 				nxtNode.g = curNode.g + 1;
 				if (curNode.tp == 1)
 				{
 					nxtNode.h = calH(nxt, first_goal_loc) + hPark;
+					
 				}
 				else
 				{
@@ -778,7 +795,7 @@ public:
 				nxtNode.genHash(curNode.hash);
 				if (!closed.count(make_tuple(nxtNode.loc.first, nxtNode.loc.second, nxtNode.tp, nxtNode.g)))
 				{
-					// cout << " push node curr size " << open.size() << " nxtNode " << nxtNode.loc.first << "," << nxtNode.loc.second << " tp " << nxtNode.tp << " g " << nxtNode.g << " h " << nxtNode.h << endl;
+					if (print_debug) cout << " push node curr size " << open.size() << " nxtNode " << nxtNode.loc.first << "," << nxtNode.loc.second << " tp " << nxtNode.tp << " g " << nxtNode.g << " h " << nxtNode.h << endl;
 					open.push(nxtNode);
 					NodeState.push_back(make_pair(nxtNode, 0));
 				}

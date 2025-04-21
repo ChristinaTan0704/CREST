@@ -26,7 +26,11 @@ int main(int argc, char** argv)
 		("switch", po::value<int>()->default_value(1), "(0) non-switchable ; (1) simple switchable for one edge")
 		("complete", po::value<bool>()->default_value(true), "gaurantee completeness or not")
 		("option", po::value<int>()->default_value(0), "(0) original verion, replan free agent when state change (1) greedy match ")
-		("debug", po::value<bool>()->default_value(false), "gaurantee completeness or not")
+		("debug", po::value<bool>()->default_value(true), "gaurantee completeness or not")
+		("replan_all", po::value<bool>()->default_value(false), "replan all free agent or replan only the finsihed / blocked agents")
+		("adv_est", po::value<bool>()->default_value(true), "")
+
+		
 
 		// init 1-robust
 		("initR", po::value<bool>()->default_value(true), " generate 1-robust initial solution or not")
@@ -163,7 +167,9 @@ int main(int argc, char** argv)
 		agentAssigner.COMPLETE = vm["complete"].as<bool>();
 		agentAssigner.OPTION = vm["option"].as<int>();
 		agentAssigner.print_debug = vm["debug"].as<bool>();
-		
+		agentAssigner.REPLAN_ALL= vm["replan_all"].as<bool>();
+		agentAssigner.ADV_EST = vm["adv_est"].as<bool>();
+
 		//run
 		int f1 = agentAssigner.fail();
 		if(f1){
