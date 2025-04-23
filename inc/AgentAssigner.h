@@ -197,6 +197,8 @@ public:
     vector<pair<int, int>> reservedLoc;
     vector<XY> parkLoc;
     bool Switchable(int taskID);
+    int pickup_offset = 1;
+    int release_offset = 1;
 
     // vector<vector<pair<XY, int>>> resultTrack;
     vector<vector<tuple<XY, int, int, int>>> resultTrack;
@@ -278,7 +280,8 @@ public:
     int getFinishTime(int taskID, vector<int> & curTaskLoc);
     int getFinishTimeAdv(int agentID, int taskID, vector<int> & curTaskLoc);
     int getTaskLocAvailTime(int taskID, int step);
-
+    vector<bool> agentRelease;
+    vector<pair<pair<XY, XY>, int>> build_constraint_table(int agent_start_time, int agentID);
 
 
 };
