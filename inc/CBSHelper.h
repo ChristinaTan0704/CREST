@@ -10,6 +10,7 @@ typedef pair<int, int> XY;
 struct PointInfo
 {								 // describe the loc and dependency relationship of one point during a path
 	vector<pair<int, int>> deps; //<dependent agent id a, a's time
+	// vector<pair<int, int>> childs; //<childs agent id a, a's time
 	pair<int, int> loc;			 // current point loc
 };
 struct AInfo
@@ -602,14 +603,14 @@ public:
 	// return true when solution found, otherwise false
 	bool SingleAgentMLAStar(const vector<vector<bool>> &map,
 							const pair<int, int> start_loc, pair<int, int> first_goal_loc, int agent_id,
-							vector<XY> &futureShelfTraj, const vector<XY> &allParkLoc, const vector<pair<pair<XY, XY>, int>> &constraint, vector<XY> &pickupPath, vector<XY> &dummyPath, int minT)
+							vector<XY> &futureShelfTraj, const vector<XY> &allParkLoc, const vector<pair<pair<XY, XY>, int>> &constraint, vector<XY> &pickupPath, vector<XY> &dummyPath, int minT, int agent_start_time)
 	{
 		expand_ll_node = 0;
 		int mX = map.size(), mY = map[0].size();
 		int maxLen = (mX + mY) * 4;
 		pickupPath = vector<pair<int, int>>(0);
 		dummyPath = vector<pair<int, int>>(0);
-		bool print_debug = false;
+		bool print_debug = true;
 
 		vector<vector<bool>> curMap = map;
 		int dx[5] = {1, -1, 0, 0, 0};
@@ -618,7 +619,7 @@ public:
 		if (printAll)
 		{
 			cout << " plan path for agent idx " << agent_id << endl;
-			cout << " agent start loc : " << start_loc.first << "," << start_loc.second << "->" << first_goal_loc.first << "," << first_goal_loc.second << " park " << allParkLoc[agent_id].first << "," << allParkLoc[agent_id].second << endl;
+			cout << " agent start loc : " << start_loc.first << "," << start_loc.second << "->" << first_goal_loc.first << "," << first_goal_loc.second << " park " << allParkLoc[agent_id].first << "," << allParkLoc[agent_id].second << " agent_start_time " << agent_start_time << endl;
 			cout << "future path ";
 			for (auto p : futureShelfTraj)
 			{
@@ -684,17 +685,14 @@ public:
 			futureEnd = first_goal_loc;
 		}
 		int hPark = calH(futureEnd, allParkLoc[agent_id]);
-		// if (hPark < minT){ // g = 0 at first
-		// 	hPark = minT;
-		// }
 		
 		if (!to_park_only)
 		{
-			open.push(AInfo(calH(start_loc, first_goal_loc) + hPark, 0, start_loc, 1, -1));
+			open.push(AInfo(calH(start_loc, first_goal_loc) + hPark, agent_start_time, start_loc, 1, -1));
 		}
 		else
 		{
-			open.push(AInfo(calH(start_loc, first_goal_loc) + hPark, 0, start_loc, 2, -1));
+			open.push(AInfo(calH(start_loc, first_goal_loc) + hPark, agent_start_time, start_loc, 2, -1));
 		}
 		int sol = -1;
 		std::map<unsigned long long, AInfo> hash2Node;
@@ -739,7 +737,6 @@ public:
 					for (int j = 0; j < futureShelfTraj.size() - 1; ++j)
 					{
 						++t;
-
 						hasConf = hasConflict(curC, futureShelfTraj[j], futureShelfTraj[j + 1], t);
 					}
 				}
@@ -847,11 +844,11 @@ public:
 			return false;
 		}
 
-		vector<XY> curSol, curParkSol;
+		vector<pair<XY, int>> curSol, curParkSol;
 		// get dummyPath
 		while (expandedNodes[sol].tp == 2 && sol != -1)
 		{
-			curParkSol.push_back(expandedNodes[sol].loc);
+			curParkSol.push_back(make_pair(expandedNodes[sol].loc, expandedNodes[sol].g));
 			sol = expandedNodes[sol].fa;
 		}
 		std::reverse(curParkSol.begin(), curParkSol.end());
@@ -860,12 +857,14 @@ public:
 			// remove the first item which repeat with future path
 			curParkSol.erase(curParkSol.begin()); // Remove first element
 		}
-		dummyPath = curParkSol;
+		for (const auto& entry : curParkSol) {
+			dummyPath.push_back({entry.first.first, entry.first.second});
+		}
 
 		// get pickupPath
 		while (1 && !to_park_only)
 		{
-			curSol.push_back(expandedNodes[sol].loc);
+			curSol.push_back(make_pair(expandedNodes[sol].loc, expandedNodes[sol].g));
 			if (expandedNodes[sol].fa == -1)
 			{
 				break;
@@ -877,7 +876,9 @@ public:
 		
 		if (!to_park_only) 
 		{
-			pickupPath = curSol;
+			for (const auto& entry : curSol) {
+				pickupPath.push_back({entry.first.first, entry.first.second});
+			}
 			pickupPath.erase(pickupPath.begin()); // Remove first element which repeat with agent current location
 			if (pickupPath .size() > 0)
 				// remove the last item which repeat with future path; pickupPath could be empty if the next step is the shelf
@@ -890,7 +891,7 @@ public:
 		cout << "curSol " << agent_id << " ";
 		for (auto p : curSol)
 		{
-			cout << "(" << p.first << "," << p.second << ") ";
+			cout << "(" << p.first.first << "," << p.first.second << " t " << p.second << ") ";
 		}
 		cout << endl;
 		cout << "futureShelfTraj " << agent_id << " ";
@@ -902,21 +903,21 @@ public:
 		cout << "curParkSol " << agent_id << " ";
 		for (auto p : curParkSol)
 		{
-			cout << "(" << p.first << "," << p.second << ") ";
+			cout << "(" << p.first.first << "," << p.first.second << " t " << p.second << ") ";
 		}
 		cout << endl;
 
-		if (!to_park_only && (curSol[0] != start_loc || *curSol.rbegin() != first_goal_loc))
+		if (!to_park_only && (curSol[0].first != start_loc || (*curSol.rbegin()).first != first_goal_loc))
 		{
 			printf("check failed!!!!!!\n");
-			auto last_pair = *curSol.rbegin(); // Dereference reverse iterator
-			cout << "curSol[0] " << curSol[0].first << "," << curSol[0].second << " start_loc " << start_loc.first << "," << start_loc.second << " *curSol.rbegin()  " << last_pair.first << "," << last_pair.second << " first_goal_loc " << first_goal_loc.first << "," << first_goal_loc.second << endl;
+			auto last_pair = (*curSol.rbegin()).first; // Dereference reverse iterator
+			cout << "curSol[0] " << curSol[0].first.first << "," << curSol[0].second << " start_loc " << start_loc.first << "," << start_loc.second << " *curSol.rbegin()  " << last_pair.first << "," << last_pair.second << " first_goal_loc " << first_goal_loc.first << "," << first_goal_loc.second << endl;
 		}
-		else if (to_park_only && (curParkSol[0] != start_loc || *curParkSol.rbegin() != first_goal_loc))
+		else if (to_park_only && (curParkSol[0].first != start_loc || (*curParkSol.rbegin()).first != first_goal_loc))
 		{
 			printf("check failed!!!!!!\n");
-			auto last_pair = *curParkSol.rbegin(); // Dereference reverse iterator
-			cout << "curParkSol[0] " << curParkSol[0].first << "," << curParkSol[0].second << " start_loc " << start_loc.first << "," << start_loc.second << " *dummyPath.rbegin()  " << last_pair.first << "," << last_pair.second << " first_goal_loc " << first_goal_loc.first << "," << first_goal_loc.second << endl;
+			auto last_pair = (*curParkSol.rbegin()).first; // Dereference reverse iterator
+			cout << "curParkSol[0] " << curParkSol[0].first.first << "," << curParkSol[0].first.second << " start_loc " << start_loc.first << "," << start_loc.second << " *dummyPath.rbegin()  " << last_pair.first << "," << last_pair.second << " first_goal_loc " << first_goal_loc.first << "," << first_goal_loc.second << endl;
 		}
 
 		curSol.clear();

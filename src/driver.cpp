@@ -23,7 +23,7 @@ int main(int argc, char** argv)
 	desc.add_options()
 		("help", "produce help message")
 		// advanced 
-		("switch", po::value<int>()->default_value(1), "(0) non-switchable ; (1) simple switchable for one edge")
+		("switch", po::value<int>()->default_value(2), "(0) non-switchable ; (1) simple switchable for one edge (2) advanced switchable by breaking cycle")
 		("complete", po::value<bool>()->default_value(true), "gaurantee completeness or not")
 		("option", po::value<int>()->default_value(0), "(0) original verion, replan free agent when state change (1) greedy match ")
 		("debug", po::value<bool>()->default_value(true), "gaurantee completeness or not")
