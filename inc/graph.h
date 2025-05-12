@@ -312,11 +312,18 @@ public:
     vector<vector<int>> getCycleInGraph(int start)
     {
         vector<vector<int>> cycles;
-        unordered_map<int, bool> visited;
-        unordered_map<int, bool> recursionStack;
+        unordered_set<int> visited;
+        unordered_set<int> recursionStack;
         vector<int> currentPath;
 
-        getCycleUtil(start, visited, recursionStack, currentPath, cycles);
+        // Only start from the specified node
+        if (fromTo.find(start) != fromTo.end() || toFrom.find(start) != toFrom.end())
+        {
+            getCycleInGraphUtil(start, visited, recursionStack, currentPath, cycles);
+        }
+
+        // Remove duplicate cycles that are just rotations of each other
+        removeDuplicateCycles(cycles);
 
         return cycles;
     }
@@ -554,5 +561,44 @@ private:
         }
 
         cycles = uniqueCycles;
+    }
+    // Utility function to find cycles starting from a specific node
+    void getCycleInGraphUtil(int node, unordered_set<int> &visited,
+                             unordered_set<int> &recursionStack,
+                             vector<int> &currentPath,
+                             vector<vector<int>> &cycles)
+    {
+        // Mark the current node as visited and add to recursion stack
+        visited.insert(node);
+        recursionStack.insert(node);
+        currentPath.push_back(node);
+
+        // Recur for all neighbors
+        if (fromTo.find(node) != fromTo.end())
+        {
+            for (int neighbor : fromTo[node])
+            {
+                if (visited.find(neighbor) == visited.end())
+                {
+                    getCycleInGraphUtil(neighbor, visited, recursionStack, currentPath, cycles);
+                }
+                else if (recursionStack.find(neighbor) != recursionStack.end())
+                {
+                    // Found a cycle
+                    vector<int> cycle;
+                    // Find the start of the cycle in currentPath
+                    auto it = find(currentPath.begin(), currentPath.end(), neighbor);
+                    if (it != currentPath.end())
+                    {
+                        cycle.assign(it, currentPath.end());
+                        cycles.push_back(cycle);
+                    }
+                }
+            }
+        }
+
+        // Backtrack: remove node from recursion stack and current path
+        recursionStack.erase(node);
+        currentPath.pop_back();
     }
 };

@@ -1292,6 +1292,18 @@ bool AgentAssigner::SwitchVertex(DirectedGraph & copiedGraph, vector<int> & cycl
             else if (cycles.size() == 1){ // get the cycle and try to break it later on 
                 cycle = cycles[0];
 
+                if (print_debug){ // TODO delete this 
+                    auto debug_cycles = copiedGraph.getAllCycles();
+                    cout << "debug_cycles size : " << debug_cycles.size() << endl;
+                    for (auto one_cycle : debug_cycles){
+                        cout << "debug cycle : ";
+                        for (auto node : one_cycle){
+                            cout << node << " ";
+                        }
+                        cout << endl;
+                    }
+                }
+
                 cout << " found the first cycle : ";
                 for (auto node : cycle){
                     cout << node << " ";
@@ -1361,17 +1373,24 @@ bool AgentAssigner::AdvSwitchable(DirectedGraph graph, int taskID, int taskStep,
         return true;
     }
     else if (succ && cycle.size() > 1){ // try to break the cycle 
-        cout << "### AdvSwitchable: one cycle detected, try to break " << endl;
+        cout << "### AdvSwitchable: one cycle detected, try to break edges " << endl;
         for (int idx = 1; idx < cycle.size() - 1; ++idx){ // start from 1 to skip the newly added edge 
             int fromNode = cycle[idx];
             int toNode = cycle[idx + 1];
             if (find(created_edges.begin(), created_edges.end(), make_pair(fromNode, toNode)) != created_edges.end()){
-                cout << "AdvSwitchable: edge already created, skip " << endl;
+                cout << "AdvSwitchable: edge " << fromNode << " to " << toNode << " already created, skip" << endl;
                 continue;
             }
-            int to_taskID = get<0>(id2taskStep[cycle[idx]]);
-            int to_taskStep = get<1>(id2taskStep[cycle[idx]]);
-            created_edges.push_back(make_pair(to_taskID, to_taskStep));
+            int to_taskID = get<0>(id2taskStep[toNode]);
+            int to_taskStep = get<1>(id2taskStep[toNode]);
+            int from_taskID = get<0>(id2taskStep[fromNode]);
+            if (to_taskID == from_taskID){
+                cout << "AdvSwitchable: edge " << fromNode << " to " << toNode << " is type 1 edge, skip" << endl;
+                continue;
+            }
+            if (print_debug) cout << "AdvSwitchable: try to break cycle from edge " << fromNode << " to " << toNode << " ( to node task     " << get<0>(id2taskStep[toNode]) << " step " << get<1>(id2taskStep[toNode]) << " )" << endl;
+
+            created_edges.push_back(make_pair(fromNode, toNode));
             if (depth < switch_depth_threshold){
                 // TODO add a break point here to check if the recursion is reasonable
                 bool succ = AdvSwitchable(graph, to_taskID, to_taskStep, depth + 1, updated_task_step, created_edges);
@@ -1459,7 +1478,7 @@ bool AgentAssigner::SwitchableMain(int taskID, int taskStep)
 
             if (print_debug){
                 if (curr_graph.hasCycle()){
-                    cout << "DOUBLE CHECK ERROR !! : AdvSwitchable Finish: cycle detected" << endl;
+                    cout << "DOUBLE CHECK Error !! : AdvSwitchable Finish: cycle detected" << endl;
                     auto cycles = curr_graph.getAllCycles();
                     for (auto one_cycle : cycles){
                         cout << "cycle : ";
@@ -2098,7 +2117,7 @@ bool AgentAssigner::SingleAgentPlanPath(int agentID, int taskID)
         exit(1);
     }
 
-    if (!succ || (AGENT_STATE == 1 && pickupPath.size() > 0)) // path not found ERROR
+    if (!succ || (AGENT_STATE == 1 && pickupPath.size() > 0)) // path not found Error
     { // if can't find continuos path release the shelf first then pickup the shelf again
         succ = false;
         cout << "Warning : can not carrying the same task at continoue timestep " << "agentID " << agentID << " taskID " << taskID << " pickupPath.size() " << pickupPath.size() << endl;
@@ -2171,7 +2190,7 @@ bool AgentAssigner::SingleAgentPlanPath(int agentID, int taskID)
         { // AGENT_STATE == 1; continue carrying the same task
             if (pickupPath.size() > 0)
             {
-                cout << " ERROR : carrying agent has a pick up path! AGENT_STATE " << AGENT_STATE << " agentID " << agentID << " taskID " << taskID << " pickupPath.size() " << pickupPath.size() << endl;
+                cout << " Error : carrying agent has a pick up path! AGENT_STATE " << AGENT_STATE << " agentID " << agentID << " taskID " << taskID << " pickupPath.size() " << pickupPath.size() << endl;
                 exit(1);
             }
             agent_Paths[agentID].resize(agent_Paths[agentID].size() - agentDummyLen[agentID]);
@@ -2774,7 +2793,7 @@ bool AgentAssigner::BasicSwitchable(int taskID, int taskStep){
         if (print_debug){
             if (!copiedGraph.hasCycleFromNode(new_from_vertexID) && copiedGraph.hasCycle()){
                 vector<vector<int>> debug_cycles = copiedGraph.getAllCycles();
-                cout << " ERROR inconsistent : cycle detected in the graph " << endl;
+                cout << " Error inconsistent : cycle detected in the graph " << endl;
                 for (auto one_debug_cycle : debug_cycles){
                     cout << "cycle : " ;
                     for (auto one_debug_node : one_debug_cycle){
