@@ -396,8 +396,8 @@ public:
     bool AdvSwitchable(DirectedGraph copiedGraph, int taskID, int taskStep, int depth, vector<pair<int, int>>  & updated_task_step, vector<pair<int, int>>  &  created_edges); // switch taskID AT taskStep
     bool SwitchVertex(DirectedGraph & copiedGraph, vector<int> & cycle,  int taskID, int taskStep);
     int switch_depth_threshold = 5;
-    int pickup_offset = 0;
-    int release_offset = 0;
+    int pickup_offset = 1;
+    int release_offset = 1;
 
     // vector<vector<pair<XY, int>>> resultTrack;
     vector<vector<tuple<XY, int, int, int>>> resultTrack;

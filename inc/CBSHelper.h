@@ -610,7 +610,7 @@ public:
 		int maxLen = (mX + mY) * 4;
 		pickupPath = vector<pair<int, int>>(0);
 		dummyPath = vector<pair<int, int>>(0);
-		bool print_debug = true;
+		bool print_debug = false;
 
 		vector<vector<bool>> curMap = map;
 		int dx[5] = {1, -1, 0, 0, 0};
@@ -736,8 +736,10 @@ public:
 					hasConf = hasConflict(curC, curNode.loc, futureStart, t);
 					for (int j = 0; j < futureShelfTraj.size() - 1; ++j)
 					{
-						++t;
+						
 						hasConf = hasConflict(curC, futureShelfTraj[j], futureShelfTraj[j + 1], t);
+						if (print_debug) cout << " check conflict on " << " futureShelfTraj" << futureShelfTraj[j].first << "," << futureShelfTraj[j].second <<  " --> " << futureShelfTraj[j + 1].first << "," << futureShelfTraj[j + 1].second << " t " << t << " hasConf " << hasConf << endl;
+						++t;
 					}
 				}
 				if (!hasConf)
