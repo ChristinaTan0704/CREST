@@ -1276,6 +1276,10 @@ bool AgentAssigner::SwitchVertex(DirectedGraph &copiedGraph, vector<int> &cycle,
         bool next_step_reachable = (nextStepSatTime != INT_MAX && (nextStepSatTime <= (sys_time + agentPickupLen[to_carrying_agent] + agentCarryLen[to_carrying_agent] - release_offset) + 2));
         if (passed || assigned || isTaskFinished(ori_from_TaskID))
         {
+            if (SWITCH == 2){
+                cout << "switch FAIL : passed " << passed << " assigned " << assigned << " isTaskFinished(ori_from_TaskID) " << isTaskFinished(ori_from_TaskID) << endl;
+                return false;
+            }
             if (assigned && !passed && next_step_reachable)
             {
 
@@ -1521,7 +1525,7 @@ bool AgentAssigner::SwitchableMain(int taskID, int taskStep)
     {
         return false;
     }
-    else if (SWITCH == 2)
+    else if (SWITCH == 2 || SWITCH == 3)
     {
         vector<pair<int, int>> updated_task_step;
         vector<pair<int, int>> newly_created_edges;

@@ -28,6 +28,7 @@ int main(int argc, char** argv)
 		("debug", po::value<bool>()->default_value(true), "gaurantee completeness or not")
 		("replan_all", po::value<bool>()->default_value(false), "replan all free agent or replan only the finsihed / blocked agents")
 		("adv_est", po::value<bool>()->default_value(true), "")
+		("overhead", po::value<int>()->default_value(0), "overhead for pickup and release")
 
 		
 
@@ -73,67 +74,67 @@ int main(int argc, char** argv)
 		;
 	po::variables_map vm;
 	po::store(po::parse_command_line(argc, argv, desc), vm);
+
+
+
+	// // TODO Del
+	// DirectedGraph graph;
+
+    // // Add edges based on the given lines
+    // graph.addEdge(153, 221);
+    // graph.addEdge(153, 39);
+    // graph.addEdge(153, 154);
+
+    // graph.addEdge(221, 598);
+    // graph.addEdge(221, 512);
+    // graph.addEdge(221, 222);
+
+    // graph.addEdge(598, 671);
+    // graph.addEdge(598, 500);
+    // graph.addEdge(598, 37);
+    // graph.addEdge(598, 599);
+
+    // graph.addEdge(671, 222);
+    // graph.addEdge(671, 501);
+    // graph.addEdge(671, 151);
+    // graph.addEdge(671, 424);
+    // graph.addEdge(671, 38);
+    // graph.addEdge(671, 672);
+
+    // graph.addEdge(222, 39);
+    // graph.addEdge(222, 223);
+
+    // graph.addEdge(223, 501);
+    // graph.addEdge(223, 424);
+    // graph.addEdge(223, 151);
+    // graph.addEdge(223, 38);
+    // graph.addEdge(223, 224);
+
+    // graph.addEdge(151, 808);
+    // graph.addEdge(151, 423);
+    // graph.addEdge(151, 152);
+
+    // graph.addEdge(152, 501);
+    // graph.addEdge(152, 424);
+    // graph.addEdge(152, 38);
+    // graph.addEdge(152, 153);
+
+    // // Get all cycles
+    // std::vector<std::vector<int>> cycles = graph.getCycleInGraph(153);
+
+    // // Print all cycles
+    // std::cout << "Detected cycles:\n";
+    // for (const auto &cycle : cycles) {
+    //     for (size_t i = 0; i < cycle.size(); ++i) {
+    //         std::cout << cycle[i];
+    //         if (i < cycle.size() - 1) std::cout << " -> ";
+    //     }
+    //     std::cout << std::endl;
+    // }
+	// exit(1);
+	// // TODO del
+
 	
-	/*
-	// TODO del
-    DirectedGraph graph;
-
-    // Add edges based on the given lines
-    graph.addEdge(153, 221);
-    graph.addEdge(153, 39);
-    graph.addEdge(153, 154);
-
-    graph.addEdge(221, 598);
-    graph.addEdge(221, 512);
-    graph.addEdge(221, 222);
-
-    graph.addEdge(598, 671);
-    graph.addEdge(598, 500);
-    graph.addEdge(598, 37);
-    graph.addEdge(598, 599);
-
-    graph.addEdge(671, 222);
-    graph.addEdge(671, 501);
-    graph.addEdge(671, 151);
-    graph.addEdge(671, 424);
-    graph.addEdge(671, 38);
-    graph.addEdge(671, 672);
-
-    graph.addEdge(222, 39);
-    graph.addEdge(222, 223);
-
-    graph.addEdge(223, 501);
-    graph.addEdge(223, 424);
-    graph.addEdge(223, 151);
-    graph.addEdge(223, 38);
-    graph.addEdge(223, 224);
-
-    graph.addEdge(151, 808);
-    graph.addEdge(151, 423);
-    graph.addEdge(151, 152);
-
-    graph.addEdge(152, 501);
-    graph.addEdge(152, 424);
-    graph.addEdge(152, 38);
-    graph.addEdge(152, 153);
-
-    // Get all cycles
-    std::vector<std::vector<int>> cycles = graph.getCycleInGraph(153);
-
-    // Print all cycles
-    std::cout << "Detected cycles:\n";
-    for (const auto &cycle : cycles) {
-        for (size_t i = 0; i < cycle.size(); ++i) {
-            std::cout << cycle[i];
-            if (i < cycle.size() - 1) std::cout << " -> ";
-        }
-        std::cout << std::endl;
-    }
-
-
-	exit(1); // TODO del
-	*/
-
 	if (vm.count("help")) {
 		cout << desc << endl;
 		return 1;
@@ -228,6 +229,8 @@ int main(int argc, char** argv)
 		agentAssigner.print_debug = vm["debug"].as<bool>();
 		agentAssigner.REPLAN_ALL= vm["replan_all"].as<bool>();
 		agentAssigner.ADV_EST = vm["adv_est"].as<bool>();
+		agentAssigner.pickup_offset = vm["overhead"].as<int>();
+		agentAssigner.release_offset = vm["overhead"].as<int>();
 
 		//run
 		int f1 = agentAssigner.fail();

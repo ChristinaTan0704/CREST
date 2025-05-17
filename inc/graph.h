@@ -309,19 +309,76 @@ public:
         }
     }
 
-    std::vector<std::vector<int>> getCycleInGraph(int start)
-    {
+    std::vector<std::vector<int>> getCycleInGraph(int start) {
         std::vector<std::vector<int>> cycles;
-        std::unordered_set<int> visited;
         std::vector<int> path;
-
-        getCycleInGraphExhaustiveUtil(start, visited, path, cycles, start);
-
-        // Remove duplicate cycles that are just rotations of each other
+        std::unordered_map<int, bool> blocked;
+        std::unordered_map<int, std::unordered_set<int>> B;
+    
+        // Unblock helper
+        auto unblock = [&](int u,
+                           std::unordered_map<int, bool> &blocked,
+                           std::unordered_map<int, std::unordered_set<int>> &B) {
+            std::stack<int> s;
+            s.push(u);
+            while (!s.empty()) {
+                int node = s.top();
+                s.pop();
+                if (blocked[node]) {
+                    blocked[node] = false;
+                    for (int w : B[node]) {
+                        s.push(w);
+                    }
+                    B[node].clear();
+                }
+            }
+        };
+    
+        // Main recursive function
+        std::function<bool(int)> circuit;
+        circuit = [&](int v) -> bool {
+            bool foundCycle = false;
+            path.push_back(v);
+            blocked[v] = true;
+    
+            for (int w : fromTo[v]) {
+                if (w == start) {
+                    path.push_back(start);
+                    cycles.push_back(path);
+                    path.pop_back();
+                    foundCycle = true;
+                } else if (!blocked[w]) {
+                    if (circuit(w)) {
+                        foundCycle = true;
+                    }
+                }
+            }
+    
+            if (foundCycle) {
+                unblock(v, blocked, B);
+            } else {
+                for (int w : fromTo[v]) {
+                    B[w].insert(v);
+                }
+            }
+    
+            path.pop_back();
+            return foundCycle;
+        };
+    
+        // Initialize and run
+        if (fromTo.find(start) != fromTo.end()) {
+            for (const auto &pair : fromTo) {
+                blocked[pair.first] = false;
+                B[pair.first].clear();
+            }
+            circuit(start);
+        }
+    
         removeDuplicateCycles(cycles);
-
         return cycles;
     }
+    
 
     void getCycleUtil(int node, unordered_set<int> &visited,
                       unordered_set<int> &recursionStack,
