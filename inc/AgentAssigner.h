@@ -392,7 +392,7 @@ public:
     vector<pair<int, int>> reservedLoc;
     vector<XY> parkLoc;
     bool SwitchableMain(int taskID, int taskStep); // switch taskID AT taskStep
-    bool BasicSwitchable(int taskID, int taskStep); // switch taskID AT taskStep
+    bool BasicSwitchable(DirectedGraph copiedGraph, int taskID, int taskStep); // switch taskID AT taskStep
     bool AdvSwitchable(DirectedGraph copiedGraph, int taskID, int taskStep, int depth, vector<pair<int, int>>  & updated_task_step, vector<pair<int, int>>  &  created_edges); // switch taskID AT taskStep
     bool SwitchVertex(DirectedGraph & copiedGraph, vector<int> & cycle,  int taskID, int taskStep);
     int switch_depth_threshold = 5;
@@ -411,9 +411,6 @@ public:
 
     
     vector<pair<int, int>> continueAgentTask;
-    
-
-
     vector<int> taskStopStep;
     bool balancedMatch = true;
     bool skipConflict = false;
@@ -462,10 +459,12 @@ public:
     vector<int> agent_avail_time;
     vector<int> task_avail_time;
     vector<int> agent_assignTask;
+    std::map<int, int> task_carryAgent;
     std::map<pair<int, int>, int> trajStep_Sat;
     std::map<pair<int, int>, int> trajStep_Avail;
     vector<vector<XY>> agent_prePaths; // store the previous planned agent paths to save time for re-plan 
     vector<vector<XY>> agent_Paths; // store the agent paths starting from current timestep 
+    vector<vector<int>> agentCarryingStep; // store the shelf carrying step of each agent
     vector<int> agentPickupLen; // store the path length of the pickup path
     vector<int> agentCarryLen; // store the path length of the carrying path
     vector<int> agentDummyLen; // store the path length of the dummy path
@@ -482,6 +481,7 @@ public:
     int getFinishTime(int taskID, vector<int> & curTaskLoc);
     std::pair<int, int> getFinishTimeAdv(int agentID, int taskID, vector<int> & curTaskLoc);
     int getTaskLocAvailTime(int taskID, int step);
+    int getTaskLocDepSatTime(int taskID, int step);
     vector<bool> agentRelease;
     vector<pair<pair<XY, XY>, int>> build_constraint_table(int agent_start_time, int agentID);
     bool AgentContinueCarrying(int agentID, int taskID);

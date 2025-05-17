@@ -309,18 +309,13 @@ public:
         }
     }
 
-    vector<vector<int>> getCycleInGraph(int start)
+    std::vector<std::vector<int>> getCycleInGraph(int start)
     {
-        vector<vector<int>> cycles;
-        unordered_set<int> visited;
-        unordered_set<int> recursionStack;
-        vector<int> currentPath;
+        std::vector<std::vector<int>> cycles;
+        std::unordered_set<int> visited;
+        std::vector<int> path;
 
-        // Only start from the specified node
-        if (fromTo.find(start) != fromTo.end() || toFrom.find(start) != toFrom.end())
-        {
-            getCycleInGraphUtil(start, visited, recursionStack, currentPath, cycles);
-        }
+        getCycleInGraphExhaustiveUtil(start, visited, path, cycles, start);
 
         // Remove duplicate cycles that are just rotations of each other
         removeDuplicateCycles(cycles);
@@ -367,21 +362,19 @@ public:
         currentPath.pop_back();
     }
 
-    // Get all cycles in the graph
     vector<vector<int>> getAllCycles()
     {
         vector<vector<int>> allCycles;
-        unordered_set<int> visited;
-        unordered_set<int> recursionStack;
-        vector<int> currentPath;
+        unordered_map<int, int> visited;
+        vector<int> path;
 
         // We need to check all nodes in case the graph is disconnected
         for (const auto &pair : fromTo)
         {
             int node = pair.first;
-            if (visited.find(node) == visited.end())
-            {
-                getAllCyclesUtil(node, visited, recursionStack, currentPath, allCycles);
+            if (visited[node] != 2)
+            { // 0 = unvisited, 1 = on stack, 2 = finished
+                getAllCyclesExhaustiveUtil(node, visited, path, allCycles);
             }
         }
 
@@ -389,9 +382,9 @@ public:
         for (const auto &pair : toFrom)
         {
             int node = pair.first;
-            if (fromTo.find(node) == fromTo.end() && visited.find(node) == visited.end())
+            if (fromTo.find(node) == fromTo.end() && visited[node] != 2)
             {
-                getAllCyclesUtil(node, visited, recursionStack, currentPath, allCycles);
+                getAllCyclesExhaustiveUtil(node, visited, path, allCycles);
             }
         }
 
@@ -600,5 +593,72 @@ private:
         // Backtrack: remove node from recursion stack and current path
         recursionStack.erase(node);
         currentPath.pop_back();
+    }
+
+    void getAllCyclesExhaustiveUtil(int node,
+                                    unordered_map<int, int> &visited,
+                                    vector<int> &path,
+                                    vector<vector<int>> &allCycles)
+    {
+        if (visited[node] == 1)
+        {
+            // Found a cycle
+            auto it = find(path.begin(), path.end(), node);
+            if (it != path.end())
+            {
+                vector<int> cycle(it, path.end());
+                allCycles.push_back(cycle);
+            }
+            return;
+        }
+
+        if (visited[node] == 2)
+        {
+            return;
+        }
+
+        // Mark node as being on current path
+        visited[node] = 1;
+        path.push_back(node);
+
+        // Recur for all neighbors
+        if (fromTo.find(node) != fromTo.end())
+        {
+            for (int neighbor : fromTo[node])
+            {
+                getAllCyclesExhaustiveUtil(neighbor, visited, path, allCycles);
+            }
+        }
+
+        // Backtrack - mark as finished and remove from path
+        visited[node] = 2;
+        path.pop_back();
+    }
+
+    void getCycleInGraphExhaustiveUtil(int node,
+                                       std::unordered_set<int> &visited,
+                                       std::vector<int> &path,
+                                       std::vector<std::vector<int>> &cycles,
+                                       int start)
+    {
+        path.push_back(node);
+        visited.insert(node);
+
+        for (int neighbor : fromTo[node])
+        {
+            if (neighbor == start)
+            {
+                std::vector<int> cycle = path;
+                cycle.push_back(start);
+                cycles.push_back(cycle);
+            }
+            else if (visited.find(neighbor) == visited.end())
+            {
+                getCycleInGraphExhaustiveUtil(neighbor, visited, path, cycles, start);
+            }
+        }
+
+        visited.erase(node);
+        path.pop_back();
     }
 };

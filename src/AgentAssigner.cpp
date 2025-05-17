@@ -380,10 +380,6 @@ AgentAssigner::AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, 
         solutionIndex.push_back(i);
         sumPath += rawSolution[i].size();
         taskTrajInfo[i].resize(rawSolution[i].size());
-        if (rawSolution[i].size() == 0)
-        {
-            int debug = 5;
-        }
 
         for (int j = 0; j < rawSolution[i].size(); ++j)
         {
@@ -414,12 +410,11 @@ AgentAssigner::AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, 
                         int pointRTime = -sameLoc[i][j][r].first;
                         if (pointLID != pointRID)
                         {
-                            
+
                             taskTrajInfo[pointLID][pointLTime].deps.emplace_back(make_pair(pointRID, pointRTime));
                             // taskTrajInfo[pointRID][pointRTime].childs.emplace_back(make_pair(pointLID, pointLTime));
                             if (TRAJ_SIMPLIFY)
                             {
-
 
                                 auto simp_pointL = oriTaskStep2simpTaskStep[make_pair(pointLID, pointLTime)];
                                 auto simp_pointR = oriTaskStep2simpTaskStep[make_pair(pointRID, pointRTime)];
@@ -427,7 +422,7 @@ AgentAssigner::AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, 
                                 if (find(simp_taskTrajInfo[get<0>(simp_pointL)][get<1>(simp_pointL)].deps.begin(), simp_taskTrajInfo[get<0>(simp_pointL)][get<1>(simp_pointL)].deps.end(), make_pair(get<0>(simp_pointR), get<1>(simp_pointR))) != simp_taskTrajInfo[get<0>(simp_pointL)][get<1>(simp_pointL)].deps.end())
                                 {
                                     cout << "Already added dep " << get<0>(simp_pointL) << " at time " << get<1>(simp_pointL) << " to " << get<0>(simp_pointR) << " at time " << get<1>(simp_pointR) << endl;
-                                    continue; 
+                                    continue;
                                 }
                                 simp_taskTrajInfo[get<0>(simp_pointL)][get<1>(simp_pointL)].deps.emplace_back(make_pair(get<0>(simp_pointR), get<1>(simp_pointR)));
                                 // simp_taskTrajInfo[get<0>(simp_pointR)][get<1>(simp_pointR)].childs.emplace_back(make_pair(get<0>(simp_pointL), get<1>(simp_pointL)));
@@ -546,6 +541,7 @@ AgentAssigner::AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, 
     agentDummyLen.resize(agentNum, 0);
     agent_Paths.resize(agentNum);
     agent_prePaths.resize(agentNum);
+    agentCarryingStep.resize(agentNum);
     agentRelease.resize(agentNum, false);
     taskPlannedStep.resize(taskNum, 0);
     for (int i = 0; i < agentNum; ++i)
@@ -943,24 +939,27 @@ void AgentAssigner::incTaskLoc(int taskId)
     int passed_vID = taskStep2id[make_tuple(taskId, taskLoc[taskId])];
     int curr_vID = taskStep2id[make_tuple(taskId, taskLoc[taskId] + 1)];
     curr_graph.removeNode(passed_vID); // remove the passed node
-    if (print_debug) cout << " remove node of task " << taskId << " step " << taskLoc[taskId] << endl;
+    if (print_debug)
+        cout << " remove node of task " << taskId << " step " << taskLoc[taskId] << endl;
 
     auto to_nodes = curr_graph.fromTo[curr_vID];
     for (auto to_node : to_nodes) // update type 2 edges
     {
         int curr_taskID = get<0>(id2taskStep[to_node]);
-        if (curr_taskID == taskId) continue;
+        if (curr_taskID == taskId)
+            continue;
         curr_graph.removeEdge(curr_vID, to_node);
-        if (print_debug) cout << " remove edge  curr_vID  " << curr_vID << " to_node " << to_node << endl;
+        if (print_debug)
+            cout << " remove edge  curr_vID  " << curr_vID << " to_node " << to_node << endl;
     }
-
 
     taskLoc[taskId]++;
 
-    if (taskLoc[taskId] == taskTrajInfo[taskId].size() - 1) 
+    if (taskLoc[taskId] == taskTrajInfo[taskId].size() - 1)
     {
-        curr_graph.removeNode(curr_vID); // remove the last vertex 
-        if (print_debug) cout << " remove last node of task " << taskId << " step " << taskLoc[taskId] << endl;
+        curr_graph.removeNode(curr_vID); // remove the last vertex
+        if (print_debug)
+            cout << " remove last node of task " << taskId << " step " << taskLoc[taskId] << endl;
     }
 }
 
@@ -1228,43 +1227,97 @@ void AgentAssigner::printInfo(std::vector<std::vector<bool>> &map,
     return;
 }
 
-// returns true if there's no cycle or only one cycle 
-bool AgentAssigner::SwitchVertex(DirectedGraph & copiedGraph, vector<int> & cycle,  int taskID, int taskStep){
+// returns true if there's no cycle or only one cycle
+bool AgentAssigner::SwitchVertex(DirectedGraph &copiedGraph, vector<int> &cycle, int taskID, int taskStep)
+{
 
     int ori_to_TaskID = taskID;
     int ori_to_TaskStep = taskStep; // try to free the next location
     int ori_to_vID = taskStep2id[make_tuple(taskID, ori_to_TaskStep)];
-    cout << "switch vertex " << ori_to_vID  << " for task " << taskID << " at step " << taskStep << endl;
+    cout << "switch vertex " << ori_to_vID << " for task " << taskID << " at step " << taskStep << endl;
     auto from_nodes_vID = copiedGraph.toFrom[ori_to_vID];
     bool succ = true;
     int num_of_cycle = 0;
     int num_type1_edge = 0;
 
-
-    
     for (auto ori_from_vID : from_nodes_vID)
     {
-        if (print_debug) cout << "from node " << ori_from_vID << endl; // TODO debug del
+        if (print_debug)
+            cout << "from node " << ori_from_vID << endl; // TODO debug del
         int ori_from_TaskID = get<0>(id2taskStep[ori_from_vID]);
         int ori_from_TaskStep = get<1>(id2taskStep[ori_from_vID]);
 
         if (ori_from_TaskID == ori_to_TaskID)
-        {   // same task skip type-1 edge
-            num_type1_edge ++ ;
+        { // same task skip type-1 edge
+            num_type1_edge++;
             continue;
         }
 
         cout << "new precedent (ori_from_TaskID) task " << ori_from_TaskID << " at step " << ori_from_TaskStep - 1 << "( now reach step " << taskLoc[ori_from_TaskID] << " )" << endl;
-        if (ori_from_TaskStep <= taskLoc[ori_from_TaskID]) // when from task reach ori_from_TaskStep; the  type-2 edge should be removed 
+        if (ori_from_TaskStep <= taskLoc[ori_from_TaskID]) // when from task reach ori_from_TaskStep; the  type-2 edge should be removed
         {
             cout << "Error : " << " ori_from_TaskStep " << ori_from_TaskStep << " taskLoc[ori_from_TaskID] " << taskLoc[ori_from_TaskID] << endl;
         }
 
         // already passed the dep step OR finished OR is currently assigned to other agent
-        if (ori_from_TaskStep - 1 <= taskLoc[ori_from_TaskID] || isTaskFinished(ori_from_TaskID) || find(agent_assignTask.begin(), agent_assignTask.end(), ori_from_TaskID) != agent_assignTask.end())
+        // if (ori_from_TaskStep - 1 <= taskLoc[ori_from_TaskID] || isTaskFinished(ori_from_TaskID) || find(agent_assignTask.begin(), agent_assignTask.end(), ori_from_TaskID) != agent_assignTask.end())
+        // {
+        //     cout << "switch FAIL: ori_from_TaskStep - 1 " << ori_from_TaskStep - 1  << " planned step " << taskPlannedStep[ori_from_TaskID] << " taskLoc[ori_from_TaskID] " << taskLoc[ori_from_TaskID] << " isTaskFinished(ori_from_TaskID) " << isTaskFinished(ori_from_TaskID) <<  " assigned " << (find(agent_assignTask.begin(), agent_assignTask.end(), ori_from_TaskID) != agent_assignTask.end()) << " passed " << (ori_from_TaskStep - 1 <= taskLoc[ori_from_TaskID] ) <<  " blockEnd " << (ori_from_TaskStep - 1 == taskPlannedStep[ori_from_TaskID]) << endl;
+        //     return false;
+        // }
+
+        // already passed the dep step OR finished OR is currently assigned to other agent
+        int from_carrying_agent = task_carryAgent[ori_from_TaskID];
+        int to_carrying_agent = task_carryAgent[ori_to_TaskID];
+        bool passed = (ori_from_TaskStep - 1 <= taskPlannedStep[ori_from_TaskID]);
+        bool assigned = (find(agent_assignTask.begin(), agent_assignTask.end(), ori_from_TaskID) != agent_assignTask.end());
+        int nextStepSatTime = getTaskLocDepSatTime(ori_to_TaskID, ori_to_TaskStep + 1); // ori_to_TaskStep + 1 is the new_fromStep
+        // shelf ori_to_TaskID should be able to reach step "ori_to_TaskStep + 1" before the that step become availbale (after or At nextStepSatTime)
+        bool next_step_reachable = (nextStepSatTime != INT_MAX && (nextStepSatTime <= (sys_time + agentPickupLen[to_carrying_agent] + agentCarryLen[to_carrying_agent] - release_offset) + 2));
+        if (passed || assigned || isTaskFinished(ori_from_TaskID))
         {
-            cout << "switch FAIL: ori_from_TaskStep - 1 " << ori_from_TaskStep - 1 << " taskLoc[ori_from_TaskID] " << taskLoc[ori_from_TaskID] << " isTaskFinished(ori_from_TaskID) " << isTaskFinished(ori_from_TaskID) <<  " assinged " << (find(agent_assignTask.begin(), agent_assignTask.end(), ori_from_TaskID) != agent_assignTask.end()) << " passed " << (ori_from_TaskStep - 1 <= taskLoc[ori_from_TaskID] ) <<  endl;
-            return false;
+            if (assigned && !passed && next_step_reachable)
+            {
+
+                int newToTaskTime; // the earlist time that ori_from_TaskID will reach "ori_from_TaskStep - 1"
+                // remain_step from task current step to the next step
+                int remain_step = ori_from_TaskStep - 1 - taskPlannedStep[ori_from_TaskID];
+                if (agentCarryLen[from_carrying_agent] > 0)
+                {
+                    // if carrying
+                    newToTaskTime = agentPickupLen[from_carrying_agent] + agentCarryLen[from_carrying_agent] + remain_step;
+                }
+                else
+                {
+                    newToTaskTime = simpleH(getAgentLoc(from_carrying_agent).first, getAgentLoc(from_carrying_agent).second, taskTrajInfo[ori_from_TaskID][taskLoc[ori_from_TaskID]].loc.first, taskTrajInfo[ori_from_TaskID][taskLoc[ori_from_TaskID]].loc.second) + remain_step;
+                }
+
+                int newFromTaskTime = agentPickupLen[to_carrying_agent] + agentCarryLen[to_carrying_agent] + 2 - release_offset; // + 1 is the next
+                if (newFromTaskTime > newToTaskTime)                                                                             // the newFromTask should passed no later than the newToTask reach the constrained step
+                {
+                    cout << "switch FAIL: ori_from_TaskStep - 1 " << ori_from_TaskStep - 1 << " planned step " << taskPlannedStep[ori_from_TaskID] << " taskLoc[ori_from_TaskID] " << taskLoc[ori_from_TaskID] << " isTaskFinished(ori_from_TaskID) " << isTaskFinished(ori_from_TaskID) << " assigned " << assigned << " passed " << passed << " blockEnd " << (ori_from_TaskStep - 1 == taskPlannedStep[ori_from_TaskID]) << " next_step_reachable " << next_step_reachable << endl;
+                    return false;
+                }
+
+                if (print_debug)
+                {
+                    cout << "switch OK: ori_from_TaskStep - 1 " << ori_from_TaskStep - 1 << " planned step " << taskPlannedStep[ori_from_TaskID] << " taskLoc[ori_from_TaskID] " << taskLoc[ori_from_TaskID] << " isTaskFinished(ori_from_TaskID) " << isTaskFinished(ori_from_TaskID) << " assigned " << assigned << " passed " << passed << " blockEnd " << (ori_from_TaskStep - 1 == taskPlannedStep[ori_from_TaskID]) << " next_step_reachable " << next_step_reachable << " newToTaskTime " << newToTaskTime << " newFromTaskTime " << newFromTaskTime << " nextStepSatTime " << nextStepSatTime << " sys_time " << sys_time << " agentPickupLen[to_carrying_agent] " << agentPickupLen[to_carrying_agent] << " agentCarryLen[to_carrying_agent] " << agentCarryLen[to_carrying_agent] << endl;
+                }
+            }
+            else if (passed)
+            {
+                bool overWait = 0; // TODO update this to the task wait time
+                if (assigned && passed)
+                {
+                    cout << "switch FAIL debug : ori_from_TaskStep - 1 " << ori_from_TaskStep - 1 << " planned step " << taskPlannedStep[ori_from_TaskID] << " taskLoc[ori_from_TaskID] " << taskLoc[ori_from_TaskID] << " isTaskFinished(ori_from_TaskID) " << isTaskFinished(ori_from_TaskID) << " assigned " << assigned << " passed " << passed << " blockEnd " << (ori_from_TaskStep - 1 == taskPlannedStep[ori_from_TaskID]) << " next_step_reachable " << next_step_reachable << "trajStep_Sat " << trajStep_Sat[make_pair(ori_from_TaskID, ori_from_TaskStep)] << " sys_time " << sys_time << " agentPickupLen[to_carrying_agent] " << agentPickupLen[to_carrying_agent] << " agentCarryLen[to_carrying_agent] " << agentCarryLen[to_carrying_agent] << " ( trajStep_Sat > system + agentPickupLen + agentCarryLen ) " << (trajStep_Sat[make_pair(ori_from_TaskID, ori_from_TaskStep)] > sys_time + agentPickupLen[to_carrying_agent] + agentCarryLen[to_carrying_agent]) << endl;
+                }
+                else
+                {
+                    cout << "switch FAIL: ori_from_TaskStep - 1 " << ori_from_TaskStep - 1 << " planned step " << taskPlannedStep[ori_from_TaskID] << " taskLoc[ori_from_TaskID] " << taskLoc[ori_from_TaskID] << " isTaskFinished(ori_from_TaskID) " << isTaskFinished(ori_from_TaskID) << " assigned " << assigned << " passed " << passed << " blockEnd " << (ori_from_TaskStep - 1 == taskPlannedStep[ori_from_TaskID]) << " next_step_reachable " << next_step_reachable << endl;
+                }
+
+                return false;
+            }
         }
 
         int new_from_vertexID = taskStep2id[make_tuple(ori_to_TaskID, ori_to_TaskStep + one_robust_offset)];
@@ -1276,12 +1329,16 @@ bool AgentAssigner::SwitchVertex(DirectedGraph & copiedGraph, vector<int> & cycl
         if (hasCylce && num_of_cycle == 0)
         {
             auto cycles = copiedGraph.getCycleInGraph(new_from_vertexID);
-            if (cycles.size() > 1){
+            if (cycles.size() > 1)
+            {
                 cout << " switch FAIL : more than one cycle detected : " << cycles.size() << endl;
-                if (print_debug){
-                    for (auto one_cycle : cycles){
+                if (print_debug)
+                {
+                    for (auto one_cycle : cycles)
+                    {
                         cout << "cycle : ";
-                        for (auto node : one_cycle){
+                        for (auto node : one_cycle)
+                        {
                             cout << node << " ";
                         }
                         cout << endl;
@@ -1289,15 +1346,19 @@ bool AgentAssigner::SwitchVertex(DirectedGraph & copiedGraph, vector<int> & cycl
                 }
                 return false;
             }
-            else if (cycles.size() == 1){ // get the cycle and try to break it later on 
+            else if (cycles.size() == 1)
+            { // get the cycle and try to break it later on
                 cycle = cycles[0];
 
-                if (print_debug){ // TODO delete this 
+                if (print_debug)
+                { // TODO delete this
                     auto debug_cycles = copiedGraph.getAllCycles();
                     cout << "debug_cycles size : " << debug_cycles.size() << endl;
-                    for (auto one_cycle : debug_cycles){
+                    for (auto one_cycle : debug_cycles)
+                    {
                         cout << "debug cycle : ";
-                        for (auto node : one_cycle){
+                        for (auto node : one_cycle)
+                        {
                             cout << node << " ";
                         }
                         cout << endl;
@@ -1305,103 +1366,138 @@ bool AgentAssigner::SwitchVertex(DirectedGraph & copiedGraph, vector<int> & cycl
                 }
 
                 cout << " found the first cycle : ";
-                for (auto node : cycle){
+                for (auto node : cycle)
+                {
                     cout << node << " ";
                 }
                 cout << endl;
 
-                if (cycle.size() <= 2){
+
+                if (cycle.size() <= 2)
+                {
                     cout << " Warning : cycle size is less than 2 : " << cycle.size() << endl;
-                    cycle.push_back(cycle[0]) ; // add the first node to the end of the cycle
-                    if (print_debug){
+                    cycle.push_back(cycle[0]); // add the first node to the end of the cycle
+                    if (print_debug)
+                    {
                         cout << " add the first node to the end of the cycle : ";
-                        for (auto node : cycle){
+                        for (auto node : cycle)
+                        {
                             cout << node << " ";
                         }
                         cout << endl;
                     }
                 }
             }
-            num_of_cycle ++; 
+            num_of_cycle++;
         }
-        else if (hasCylce && num_of_cycle >= 1){
+        else if (hasCylce && num_of_cycle >= 1)
+        {
             cout << " switch FAIL : another cycle detected" << endl;
             return false;
         }
+
         cout << "original dependency : " << "( " << ori_from_TaskID << " step " << ori_from_TaskStep << " ) --> " << " ( task " << ori_to_TaskID << " step " << ori_to_TaskStep << " ) "
              << "can switch to " << " ( task " << ori_to_TaskID << " step " << ori_to_TaskStep + 1 << " ) --> " << " ( task " << ori_from_TaskID << " step " << ori_from_TaskStep - 1 << " ) " << endl;
+
     }
 
-
-    if (from_nodes_vID.size() == num_type1_edge){
+    if (from_nodes_vID.size() == num_type1_edge)
+    {
         cout << "switch FAIL : no type 2 edge" << endl;
         return false;
     }
 
-    return succ; 
-
+    return succ;
 }
 
-
-bool AgentAssigner::AdvSwitchable(DirectedGraph graph, int taskID, int taskStep, int depth, vector<pair<int, int>>  & updated_task_step,  vector<pair<int, int>>  &  created_edges)
+bool AgentAssigner::AdvSwitchable(DirectedGraph graph, int taskID, int taskStep, int depth, vector<pair<int, int>> &updated_task_step, vector<pair<int, int>> &created_edges)
 {
-    
+
     cout << "AdvSwitchable : tying to swtich for task " << taskID << " at step " << taskStep << " depth " << depth << endl;
 
-    if (print_debug){
+    if (print_debug)
+    {
         cout << "## Analysis ---- depth " << depth << " : tying to swtich for task " << taskID << " at step " << taskStep << " num_dep " << taskTrajInfo[taskID][taskStep].deps.size() << endl;
         // get some information for switchbale analysis
         int num_task_remaining_deps = 0;
-        for (int i = taskLoc[taskID] + 1; i < taskTrajInfo[taskID].size(); ++i){
-            if (taskTrajInfo[taskID][i].deps.size() > 0){
+        for (int i = taskLoc[taskID] + 1; i < taskTrajInfo[taskID].size(); ++i)
+        {
+            if (taskTrajInfo[taskID][i].deps.size() > 0)
+            {
                 num_task_remaining_deps += taskTrajInfo[taskID][i].deps.size();
             }
-        } 
-        cout << " num_task_remaining_deps " << num_task_remaining_deps ;
-        cout << " currStep_deps : "; 
-        for (auto one_dep : taskTrajInfo[taskID][taskStep].deps){
+        }
+        cout << " num_task_remaining_deps " << num_task_remaining_deps;
+        cout << " currStep_deps : ";
+        for (auto one_dep : taskTrajInfo[taskID][taskStep].deps)
+        {
             cout << "( " << one_dep.first << " " << one_dep.second << " curr " << taskLoc[one_dep.first] << " / " << taskTrajInfo[one_dep.first].size() - 1 << " ) ; ";
         }
     }
 
     if (taskStep == taskTrajInfo[taskID].size() - 1)
     { // all other task must pass it's end location first
-        if (print_debug) cout << "AdvSwitchable: task " << taskID << " at step " << taskStep << " is finished" << endl;
+        if (print_debug)
+            cout << "AdvSwitchable: task " << taskID << " at step " << taskStep << " is finished" << endl;
         return false;
     }
 
     vector<int> cycle;
     updated_task_step.push_back(make_pair(taskID, taskStep));
-    if (print_debug) cout << "updated_task_step size is " << updated_task_step.size() << " push_back taskID " << taskID << " taskStep " << taskStep << endl;
-    bool succ = SwitchVertex(graph, cycle, taskID, taskStep); // returns true if there's no cycle OR only one cycle 
-    if (succ && cycle.size() == 0){
-        if (print_debug) cout << "SUCC SWITCH: no cycle detected ~ depth " << depth << endl;
-        curr_graph = graph; // NOTE : update the current graph 
+    if (print_debug)
+        cout << "updated_task_step size is " << updated_task_step.size() << " push_back taskID " << taskID << " taskStep " << taskStep << endl;
+    bool succ = SwitchVertex(graph, cycle, taskID, taskStep); // returns true if there's no cycle OR only one cycle
+    if (succ && cycle.size() == 0)
+    {
+        cout << "SUCC SWITCH: no cycle detected ~ depth " << depth << endl;
+        if (print_debug)
+        {
+            auto debug_cycles = graph.getAllCycles();
+            cout << "debug_cycles size : " << debug_cycles.size() << endl;
+            for (auto one_cycle : debug_cycles)
+            {
+                cout << "debug cycle : ";
+                for (auto node : one_cycle)
+                {
+                    cout << node << " ";
+                }
+                cout << endl;
+            }
+            cout << "debug has cycle : " << graph.hasCycle() << endl;
+        }
+        curr_graph = graph; // NOTE : update the current graph
         return true;
     }
-    else if (succ && cycle.size() > 1){ // try to break the cycle 
+    else if (succ && cycle.size() > 1)
+    { // try to break the cycle
         cout << "### AdvSwitchable: one cycle detected, try to break edges " << endl;
-        for (int idx = 1; idx < cycle.size() - 1; ++idx){ // start from 1 to skip the newly added edge 
+        for (int idx = 1; idx < cycle.size() - 1; ++idx)
+        { // start from 1 to skip the newly added edge
             int fromNode = cycle[idx];
             int toNode = cycle[idx + 1];
-            if (find(created_edges.begin(), created_edges.end(), make_pair(fromNode, toNode)) != created_edges.end()){
+            if (find(created_edges.begin(), created_edges.end(), make_pair(fromNode, toNode)) != created_edges.end())
+            {
                 cout << "AdvSwitchable: edge " << fromNode << " to " << toNode << " already created, skip" << endl;
                 continue;
             }
             int to_taskID = get<0>(id2taskStep[toNode]);
             int to_taskStep = get<1>(id2taskStep[toNode]);
             int from_taskID = get<0>(id2taskStep[fromNode]);
-            if (to_taskID == from_taskID){
+            if (to_taskID == from_taskID)
+            {
                 cout << "AdvSwitchable: edge " << fromNode << " to " << toNode << " is type 1 edge, skip" << endl;
                 continue;
             }
-            if (print_debug) cout << "AdvSwitchable: try to break cycle from edge " << fromNode << " to " << toNode << " ( to node task     " << get<0>(id2taskStep[toNode]) << " step " << get<1>(id2taskStep[toNode]) << " )" << endl;
+            if (print_debug)
+                cout << "AdvSwitchable: try to break cycle from edge " << fromNode << " to " << toNode << " ( to node task     " << get<0>(id2taskStep[toNode]) << " step " << get<1>(id2taskStep[toNode]) << " )" << endl;
 
             created_edges.push_back(make_pair(fromNode, toNode));
-            if (depth < switch_depth_threshold){
+            if (depth < switch_depth_threshold)
+            {
                 // TODO add a break point here to check if the recursion is reasonable
                 bool succ = AdvSwitchable(graph, to_taskID, to_taskStep, depth + 1, updated_task_step, created_edges);
-                if (succ){
+                if (succ)
+                {
                     return true;
                 }
             }
@@ -1409,40 +1505,45 @@ bool AgentAssigner::AdvSwitchable(DirectedGraph graph, int taskID, int taskStep,
         }
     }
 
-    if (print_debug) cout << "pop updated_task_step " << updated_task_step.size() << " taskID " << get<0>(updated_task_step.back()) << " taskStep " << get<1>(updated_task_step.back()) << endl;
+    if (print_debug)
+        cout << "pop updated_task_step " << updated_task_step.size() << " taskID " << get<0>(updated_task_step.back()) << " taskStep " << get<1>(updated_task_step.back()) << endl;
     updated_task_step.pop_back();
 
-    return false; 
+    return false;
 }
-
 
 bool AgentAssigner::SwitchableMain(int taskID, int taskStep)
 {
 
-    if (print_debug) cout << "########## SWITCH " << SWITCH << " ########## " << endl;
+    cout << "########## SWITCH " << SWITCH << " ########## " << endl;
 
-    if (SWITCH != 1 && SWITCH != 2) // switchable not enabled 
+    if (SWITCH != 1 && SWITCH != 2) // switchable not enabled
     {
         return false;
     }
     else if (SWITCH == 2)
     {
-        vector<pair<int, int>> updated_task_step; 
+        vector<pair<int, int>> updated_task_step;
         vector<pair<int, int>> newly_created_edges;
         bool succ = AdvSwitchable(curr_graph, taskID, taskStep, 0, updated_task_step, newly_created_edges);
-        if (!succ){
+        if (!succ)
+        {
             cout << "AdvSwitchable Finish: non-switchable" << endl;
             return false;
         }
-        else{
-            if (print_debug){
+        else
+        {
+            if (print_debug)
+            {
                 cout << "update dep based on updated_task_step, current size : " << updated_task_step.size() << endl;
-                for (auto one_task_step : updated_task_step){
+                for (auto one_task_step : updated_task_step)
+                {
                     cout << "taskID " << one_task_step.first << " taskStep " << one_task_step.second << endl;
                 }
             }
 
-            for (auto one_task_step : updated_task_step){
+            for (auto one_task_step : updated_task_step)
+            {
                 int one_taskID = one_task_step.first;
                 int ori_to_TaskStep = one_task_step.second;
                 auto deps = taskTrajInfo[one_taskID][ori_to_TaskStep].deps;
@@ -1457,16 +1558,17 @@ bool AgentAssigner::SwitchableMain(int taskID, int taskStep)
                     // remove dep from current one_taskID
                     auto it = std::find(taskTrajInfo[one_taskID][ori_to_TaskStep].deps.begin(), taskTrajInfo[one_taskID][ori_to_TaskStep].deps.end(), dep);
                     taskTrajInfo[one_taskID][ori_to_TaskStep].deps.erase(it);
-            
+
                     auto new_dep = make_pair(one_taskID, ori_to_TaskStep);
                     if (std::find(taskTrajInfo[dep.first][dep.second].deps.begin(), taskTrajInfo[dep.first][dep.second].deps.end(), new_dep) == taskTrajInfo[dep.first][dep.second].deps.end())
                     {
                         // add dep to original dep
                         taskTrajInfo[dep.first][dep.second].deps.emplace_back(new_dep);
                     }
-                    if (print_debug){
+                    if (print_debug)
+                    {
                         cout << "remove dep from task " << one_taskID << " step " << ori_to_TaskStep << " original dep task " << dep.first << " step " << dep.second << endl;
-                        cout << "add dep from task " << dep.first << " step " << dep.second << " current dep task " << one_taskID << " step " << ori_to_TaskStep  << endl;
+                        cout << "add dep from task " << dep.first << " step " << dep.second << " current dep task " << one_taskID << " step " << ori_to_TaskStep << endl;
                     }
                 }
             }
@@ -1483,19 +1585,24 @@ bool AgentAssigner::SwitchableMain(int taskID, int taskStep)
                     cout << "task_avail_time[" << i << "] = " << task_avail_time[i] << endl;
             }
 
-            if (print_debug){
-                if (curr_graph.hasCycle()){
+            if (print_debug)
+            {
+                if (curr_graph.hasCycle())
+                {
                     cout << "DOUBLE CHECK Error !! : AdvSwitchable Finish: cycle detected" << endl;
                     auto cycles = curr_graph.getAllCycles();
-                    for (auto one_cycle : cycles){
+                    for (auto one_cycle : cycles)
+                    {
                         cout << "cycle : ";
-                        for (auto node : one_cycle){
+                        for (auto node : one_cycle)
+                        {
                             cout << node << " ";
                         }
                         cout << endl;
                     }
                 }
-                else{
+                else
+                {
                     cout << "DOUBLE CHECK VALID : AdvSwitchable Finish: no cycle detected" << endl;
                 }
             }
@@ -1503,10 +1610,10 @@ bool AgentAssigner::SwitchableMain(int taskID, int taskStep)
             return true;
         }
     }
-    else if (SWITCH == 1){
-        return BasicSwitchable(taskID, taskStep);
+    else if (SWITCH == 1)
+    {
+        return BasicSwitchable(curr_graph, taskID, taskStep);
     }
-
 }
 
 int AgentAssigner::getFinishTime(int taskID, vector<int> &curTaskLoc)
@@ -1530,10 +1637,8 @@ int AgentAssigner::getFinishTime(int taskID, vector<int> &curTaskLoc)
 std::pair<int, int> AgentAssigner::getFinishTimeAdv(int agentID, int taskID, vector<int> &curTaskLoc)
 {
 
-
     int finishTime;
     int task_wait_time = 0;
-    
 
     if (agentCarryLen[agentID] > 0) // continue carrying the task
     {
@@ -1546,15 +1651,15 @@ std::pair<int, int> AgentAssigner::getFinishTimeAdv(int agentID, int taskID, vec
             finishTime = j;
             step_avail_time = max(pre_available_time + 1, getTaskLocAvailTime(taskID, j));
             task_wait_time = max(task_wait_time, step_avail_time - agent_start_time - (j - taskPlannedStep[taskID]));
-            if (print_debug) cout << " task_wait_time " << task_wait_time << " ( " << " step_avail_time " << step_avail_time << " agent_start_time " << agent_start_time << " j " << j << " taskPlannedStep[taskID] " << taskPlannedStep[taskID] << " ) " << endl;
+            if (print_debug)
+                cout << " task_wait_time " << task_wait_time << " ( " << " step_avail_time " << step_avail_time << " agent_start_time " << agent_start_time << " j " << j << " taskPlannedStep[taskID] " << taskPlannedStep[taskID] << " ) " << endl;
             if (step_avail_time == INT_MAX || (task_wait_time > 0 && task_wait_time - release_offset - pickup_offset >= 0))
             { // at the timestep that agent and try to reach another shelf
                 if (print_debug)
-                    cout << "stop adding future steps : " << " step_avail_time " << step_avail_time << " sys_time " << sys_time << " task_wait_time " << task_wait_time  << " pre_task_wait " << pre_task_wait << endl;
+                    cout << "stop adding future steps : " << " step_avail_time " << step_avail_time << " sys_time " << sys_time << " task_wait_time " << task_wait_time << " pre_task_wait " << pre_task_wait << endl;
                 return {max(finishTime - 1, taskLoc[taskID] + 1), pre_task_wait};
             }
             pre_task_wait = task_wait_time;
-            
         }
     }
     else // switch to the new task
@@ -1569,7 +1674,8 @@ std::pair<int, int> AgentAssigner::getFinishTimeAdv(int agentID, int taskID, vec
             bool hasDep = false;
             step_avail_time = max(pre_available_time + 1, getTaskLocAvailTime(taskID, j));
             pre_available_time = step_avail_time;
-            if (print_debug)  cout << "task " << taskID << " at step " << j << " has step_avail_time " << step_avail_time << " ( avail_time " << getTaskLocAvailTime(taskID, j) << " sys_time " << sys_time << " ) dis " << dis << " j " << j << " dis + j - taskLoc[taskID] " << dis + j - taskLoc[taskID] << " pre_available_time " << pre_available_time << " ) " << endl;
+            if (print_debug)
+                cout << "task " << taskID << " at step " << j << " has step_avail_time " << step_avail_time << " ( avail_time " << getTaskLocAvailTime(taskID, j) << " sys_time " << sys_time << " ) dis " << dis << " j " << j << " dis + j - taskLoc[taskID] " << dis + j - taskLoc[taskID] << " pre_available_time " << pre_available_time << " ) " << endl;
             // (1) not reachable (2) if the relative time larger than the time needed to reach the next step
             if (step_avail_time == INT_MAX || step_avail_time > sys_time + dis + pickup_offset + j - taskLoc[taskID])
             {
@@ -1607,11 +1713,12 @@ int AgentAssigner::getSatTime(int currTaskID)
             cout << " one_dep.first " << one_dep.first << " one_dep.second + 1 " << one_dep.second + 1 << " trajStep_Sat " << trajStep_Sat[make_pair(one_dep.first, one_dep.second + 1)] << " ( now dep " << one_dep.first << " is at step " << taskLoc[one_dep.first] << " ) ";
 
         satTime = max(satTime, getDepSatTime(one_dep.first, one_dep.second));
-        if (print_debug) cout << " satTime " << satTime << endl;
-        if (satTime == INT_MAX){
+        if (print_debug)
+            cout << " satTime " << satTime << endl;
+        if (satTime == INT_MAX)
+        {
             return INT_MAX;
         }
-        
     }
     if (print_debug)
         cout << endl;
@@ -1831,6 +1938,7 @@ void AgentAssigner::TaskAssignment()
         else
         {
             agent_assignTask[i] = agent_task_match[i];
+            task_carryAgent[agent_task_match[i]] = i;
         }
     }
 
@@ -1912,6 +2020,8 @@ vector<int> AgentAssigner::GetPriority()
 
 void AgentAssigner::PlanPaths()
 {
+
+
     UpdatableAgentHeap heap;
     vector<int> heap_agents;
     for (int agent_id = 0; agent_id < agentNum; ++agent_id)
@@ -1936,7 +2046,6 @@ void AgentAssigner::PlanPaths()
     }
 
     // plan paths for non-idle agent (agent that has a task)
-    vector<vector<XY>> copy_agent_Paths = agent_Paths; // store the agent paths starting from current timestep
     set<int> finished_agents;
     while (heap.top().movable != false)
     {
@@ -1953,7 +2062,8 @@ void AgentAssigner::PlanPaths()
         {
             heap.update({agentID, replan_agent.time, false});
             finished_agents.insert(agentID);
-            if (print_debug)  cout << "BREAK : " << "agent " << agentID << " is carrying task  " << agent_assignTask[agentID] << " to the end " << taskPlannedStep[taskID] << " / " << taskTrajInfo[taskID].size() - 1 << endl;
+            if (print_debug)
+                cout << "BREAK : " << "agent " << agentID << " is carrying task  " << agent_assignTask[agentID] << " to the end " << taskPlannedStep[taskID] << " / " << taskTrajInfo[taskID].size() - 1 << endl;
             continue;
         }
 
@@ -1961,17 +2071,18 @@ void AgentAssigner::PlanPaths()
         int next_step_earlist_reach_time = (int)(sys_time + agent_Paths[agentID].size() - agentDummyLen[agentID] - release_offset + 1);
 
         // IF end point can continue ; end time should available at the time arrived at that location ; "pickup_offset + release_offset" is beucase allowing the task to hold and wait, if it's (pickup_offset + release_offset) timestep we can already relase and pickup a nearby task
-        if (print_debug){
+        if (print_debug)
+        {
             cout << "CONTINUE CHECK : agentID " << agentID << " taskID " << taskID << " taskPlannedStep[taskID] " << taskPlannedStep[taskID] << endl;
-            cout << "next_step_avail_time " << next_step_avail_time << " next_step_earlist_reach_time " << next_step_earlist_reach_time << "( taskID " << taskID << " sys_time " << sys_time << " agent_Paths[agentID].size()" << agent_Paths[agentID].size() << " agentDummyLen " << agentDummyLen[agentID] << " agentCarryLen "  << agentCarryLen[agentID] << " release_offset " << release_offset << " )" << endl;
+            cout << "next_step_avail_time " << next_step_avail_time << " next_step_earlist_reach_time " << next_step_earlist_reach_time << "( taskID " << taskID << " sys_time " << sys_time << " agent_Paths[agentID].size()" << agent_Paths[agentID].size() << " agentDummyLen " << agentDummyLen[agentID] << " agentCarryLen " << agentCarryLen[agentID] << " release_offset " << release_offset << " )" << endl;
         }
 
-        // TODO add more condition here 
-      
+        // TODO add more condition here
 
-        if (( agentCarryLen[agentID] > 0 &&  next_step_avail_time <= next_step_earlist_reach_time ) || ( avail_agents.find(agentID) != avail_agents.end() && agentCarryLen[agentID] == 0 )) // if end point is available OR it's the task assigned to a free agent 
+        if ((agentCarryLen[agentID] > 0 && next_step_avail_time <= next_step_earlist_reach_time) || (avail_agents.find(agentID) != avail_agents.end() && agentCarryLen[agentID] == 0)) // if end point is available OR it's the task assigned to a free agent
         {
-            if (print_debug) cout << " TRY  CONTINUE ON END POINT avail " << (avail_agents.find(agentID) != avail_agents.end()) << endl;
+            if (print_debug)
+                cout << " TRY  CONTINUE ON END POINT avail " << (avail_agents.find(agentID) != avail_agents.end()) << endl;
             int succ = SingleAgentPlanPath(agentID, taskID);
             if (succ)
             {
@@ -1985,9 +2096,10 @@ void AgentAssigner::PlanPaths()
             }
         }
         // If end point is blocked
-        else if ( agentCarryLen[agentID] > 0 && (next_step_avail_time == INT_MAX) && SwitchableMain(taskID, taskPlannedStep[taskID] + 1))
+        else if (agentCarryLen[agentID] > 0 && (next_step_avail_time == INT_MAX) && SwitchableMain(taskID, taskPlannedStep[taskID] + 1))
         {
-            if (print_debug) cout << " TRY  CONTINUE ON SWITCHED POINT " << endl;
+            if (print_debug)
+                cout << " TRY  CONTINUE ON SWITCHED POINT " << endl;
             int succ = SingleAgentPlanPath(agentID, taskID);
             if (succ)
             {
@@ -2046,7 +2158,7 @@ bool AgentAssigner::SingleAgentPlanPath(int agentID, int taskID)
     XY first_goal_loc;
     int trajFinsihTime = 0;
     int carrying_task_wait_time = 0;
-    if (taskID != -1) 
+    if (taskID != -1)
     {
         auto info = getFinishTimeAdv(agentID, taskID, taskLoc);
         if (print_debug)
@@ -2065,6 +2177,16 @@ bool AgentAssigner::SingleAgentPlanPath(int agentID, int taskID)
         else
         {
             first_goal_loc = taskTrajInfo[taskID][taskPlannedStep[taskID]].loc;
+        }
+
+        if (print_debug) { // TODO del
+            cout << "Init : futureShelfTraj : ";
+            for (auto &loc : futureShelfTraj)
+            {
+                cout << loc.first << "," << loc.second << "-->";
+            }
+            cout << endl;
+
         }
     }
     else
@@ -2100,16 +2222,20 @@ bool AgentAssigner::SingleAgentPlanPath(int agentID, int taskID)
         succ = cbs.SingleAgentMLAStar(lowMap, agent_curr_loc, first_goal_loc, agentID, futureShelfTraj, parkLoc, constraints, pickupPath, dummyPath, task_earlist_start_time_norm, agent_start_time_norm);
     }
     else if (AGENT_STATE == 1 && carrying_task_wait_time < 2)
-    { // continue carrying the same task
-        int task_earlist_start_time_norm = agent_start_time_norm; // for carrying task it just start from the agent start time step 
+    {                                                             // continue carrying the same task
+        int task_earlist_start_time_norm = agent_start_time_norm; // for carrying task it just start from the agent start time step
         // future trajectory = holding (for task_earlist_start_time_norm) + shelf + release
         for (int i = 0; i < carrying_task_wait_time; i++)
         {
+            if (print_debug)
+                cout << "futureShelfTraj instert carrying_task_wait_time : " << taskTrajInfo[taskID][taskPlannedStep[taskID]].loc.first << "," << taskTrajInfo[taskID][taskPlannedStep[taskID]].loc.second << endl;
             futureShelfTraj.insert(futureShelfTraj.begin(), taskTrajInfo[taskID][taskPlannedStep[taskID]].loc);
             futureTraj_time.insert(futureTraj_time.begin(), make_pair(taskTrajInfo[taskID][taskPlannedStep[taskID]].loc, taskPlannedStep[taskID]));
         }
         for (int i = 0; i < release_offset; i++)
         {
+            if (print_debug)
+                cout << "futureShelfTraj push_back release_offset : " << taskTrajInfo[taskID][trajFinsihTime].loc.first << "," << taskTrajInfo[taskID][trajFinsihTime].loc.second << endl;
             futureShelfTraj.push_back(taskTrajInfo[taskID][trajFinsihTime].loc);
             futureTraj_time.push_back(make_pair(taskTrajInfo[taskID][trajFinsihTime].loc, trajFinsihTime));
         }
@@ -2125,7 +2251,7 @@ bool AgentAssigner::SingleAgentPlanPath(int agentID, int taskID)
     }
 
     if (!succ || (AGENT_STATE == 1 && pickupPath.size() > 0)) // path not found Error
-    { // if can't find continuos path release the shelf first then pickup the shelf again
+    {                                                         // if can't find continuos path release the shelf first then pickup the shelf again
         succ = false;
         cout << "Warning : can not carrying the same task at continoue timestep " << "agentID " << agentID << " taskID " << taskID << " pickupPath.size() " << pickupPath.size() << endl;
         futureShelfTraj.clear();
@@ -2136,6 +2262,11 @@ bool AgentAssigner::SingleAgentPlanPath(int agentID, int taskID)
 
     if (succ)
     {
+        vector<int> futureTraj_step;
+        for (auto traj_time : futureTraj_time)
+        {
+            futureTraj_step.push_back(traj_time.second);
+        }
         // get full_path from pickupPath + futureShelfTraj + dummyPath
         full_path = pickupPath;
         if (AGENT_STATE == 0) // pick up task
@@ -2144,7 +2275,8 @@ bool AgentAssigner::SingleAgentPlanPath(int agentID, int taskID)
         }
         else // continue carrying exclude the first trajectory step
         {
-            full_path.insert(full_path.end(), futureShelfTraj.begin() + 1 , futureShelfTraj.end()); // skip the first step
+            full_path.insert(full_path.end(), futureShelfTraj.begin() + 1, futureShelfTraj.end()); // skip the first step
+            futureTraj_step.erase(futureTraj_step.begin()); // skip the first step
         }
         full_path.insert(full_path.end(), dummyPath.begin(), dummyPath.end());
 
@@ -2177,6 +2309,14 @@ bool AgentAssigner::SingleAgentPlanPath(int agentID, int taskID)
                 cout << "(" << loc.first << ", " << loc.second << ")  --> ";
             }
             cout << endl;
+
+            cout << "agent " << agentID << " correspond futureTraj_step : ";
+            for (auto step : futureTraj_step)
+            {
+                cout << step << " --> ";
+            }
+            cout << endl;
+
         }
 
         int futureTrajStartTime = -1;
@@ -2186,6 +2326,8 @@ bool AgentAssigner::SingleAgentPlanPath(int agentID, int taskID)
             agent_prePaths[agentID].clear();
             agent_Paths[agentID] = full_path;
             agent_prePaths[agentID] = full_path;
+            agentCarryingStep[agentID].clear();
+            agentCarryingStep[agentID].insert(agentCarryingStep[agentID].end(), futureTraj_step.begin(), futureTraj_step.end());
 
             agentPickupLen[agentID] = pickupPath.size();
             agentCarryLen[agentID] = futureShelfTraj.size();
@@ -2200,13 +2342,25 @@ bool AgentAssigner::SingleAgentPlanPath(int agentID, int taskID)
                 cout << " Error : carrying agent has a pick up path! AGENT_STATE " << AGENT_STATE << " agentID " << agentID << " taskID " << taskID << " pickupPath.size() " << pickupPath.size() << endl;
                 exit(1);
             }
+
             agent_Paths[agentID].resize(agent_Paths[agentID].size() - agentDummyLen[agentID] - release_offset); // remove the dummy path and release offset);
-            futureTrajStartTime = sys_time + agent_Paths[agentID].size(); // " -1 " becuase it's continue carrying the same task the start step of future trajectory is repeat with the previous end
+            futureTrajStartTime = sys_time + agent_Paths[agentID].size();                                       // " -1 " becuase it's continue carrying the same task the start step of future trajectory is repeat with the previous end
             agent_Paths[agentID].insert(agent_Paths[agentID].end(), full_path.begin(), full_path.end());
             agent_prePaths[agentID] = agent_Paths[agentID];
 
             agentCarryLen[agentID] = agentCarryLen[agentID] - release_offset + futureShelfTraj.size() - 1;
             agentDummyLen[agentID] = dummyPath.size(); // update the dummy length with the new path
+            agentCarryingStep[agentID].resize(agentCarryingStep[agentID].size() - release_offset); // remove the release offset
+            agentCarryingStep[agentID].insert(agentCarryingStep[agentID].end(), futureTraj_step.begin(), futureTraj_step.end());
+
+            if (print_debug){
+                cout << "agent " << agentID << " carrying step : ";
+                for (auto step : agentCarryingStep[agentID])
+                {
+                    cout << step << " --> ";
+                }
+                cout << endl;
+            }
         }
 
         if (print_debug)
@@ -2254,6 +2408,8 @@ bool AgentAssigner::SingleAgentPlanPath(int agentID, int taskID)
         }
 
         taskPlannedStep[taskID] = trajFinsihTime;
+
+        
     }
 
     return succ;
@@ -2264,7 +2420,8 @@ int AgentAssigner::MoveAgents()
 
     int move_timestep = 1;
     int free_to_active_step = INT_MAX;
-    if (REPLAN_ALL){
+    if (REPLAN_ALL)
+    {
         for (int i : avail_agents)
         {
             if (agent_assignTask[i] != -1)
@@ -2277,13 +2434,13 @@ int AgentAssigner::MoveAgents()
             }
         }
     }
-    
+
     int active_to_free_step = INT_MAX;
     for (int i = 0; i < agentNum; i++)
     {
         if ((!REPLAN_ALL && agentCarryLen[i] > 0) || (avail_agents.find(i) == avail_agents.end() && agent_assignTask[i] != -1))
-        { // carrying task
-            active_to_free_step = min(active_to_free_step, agentPickupLen[i] + agentCarryLen[i]); // don't need to  "- releas_offset" here because during simulation tasks are moved to the end 
+        {                                                                                         // carrying task
+            active_to_free_step = min(active_to_free_step, agentPickupLen[i] + agentCarryLen[i]); // don't need to  "- releas_offset" here because during simulation tasks are moved to the end
             if (print_debug)
             {
                 cout << "Getting move_timestep --- carrying agent " << i << " carry len : " << agentCarryLen[i] << " pickup len : " << agentPickupLen[i] << " active_to_free_step : " << agentCarryLen[i] + agentPickupLen[i] << " active_to_free_step : " << active_to_free_step << endl;
@@ -2396,14 +2553,23 @@ int AgentAssigner::MoveAgents()
             agent_carrying[agent_i] = true;
             int taskID = agent_assignTask[agent_i];
             cout << agent_Paths[agent_i][curr_t].first << ", " << agent_Paths[agent_i][curr_t].second << " --> ";
-            if (taskID != -1 && taskID == get<1>(resultTrack[agent_i][resultTrack[agent_i].size() - 1 - pickup_offset]) && agent_Paths[agent_i][curr_t] != get<0>(resultTrack[agent_i].back()) )
-            {   // resultTrack[agent_i].size() - 1 is the previous location (current location to be pushed below )
+            if (taskID != -1 && taskLoc[taskID] != agentCarryingStep[agent_i][0]) // taskID != -1 && taskID == get<1>(resultTrack[agent_i][resultTrack[agent_i].size() - 1 - pickup_offset]) && agent_Paths[agent_i][curr_t] != get<0>(resultTrack[agent_i].back())
+            {   
+                
+                // resultTrack[agent_i].size() - 1 is the previous location (current location to be pushed below )
                 // previous state is either taskID or -1 / -2 ; if previous state is different task or idle agent current location is the shelf pickup location
-                // condition "taskID == get<1>(resultTrack[agent_i][resultTrack[agent_i].size() - 1 - pickup_offset])" --> skip the pickup location 
+                // condition "taskID == get<1>(resultTrack[agent_i][resultTrack[agent_i].size() - 1 - pickup_offset])" --> skip the pickup location
                 // condition "agent_Paths[agent_i][curr_t] != get<0>(resultTrack[agent_i].back())" --> skip the same location; double insurance to skip the repeating wait location / pickup location / carrying location
                 incTaskLoc(taskID);
+                // if (print_debug){
+                //     cout << "taskLoc[taskID] " << taskLoc[taskID] << " agentCarryingStep[agent_i][0] " << agentCarryingStep[agent_i][0] << " checkEqual " << ( taskLoc[taskID] == agentCarryingStep[agent_i][0]) << endl;
+                // }
             }
-            resultTrack[agent_i].push_back(make_tuple(agent_Paths[agent_i][curr_t], taskID, taskID, taskLoc[taskID]));
+            resultTrack[agent_i].push_back(make_tuple(agent_Paths[agent_i][curr_t], taskID, taskID,  agentCarryingStep[agent_i][0]));
+            if (print_debug){ // TODO del
+                cout << " agentCarryingStep " << agentCarryingStep[agent_i][0] << endl;
+            }
+            agentCarryingStep[agent_i].erase(agentCarryingStep[agent_i].begin());
             curr_t++;
         }
         cout << endl;
@@ -2564,14 +2730,14 @@ int AgentAssigner::MoveAgents()
     {
 
         cout << "Error : all agents are free but still have tasks! " << "avail_agents : " << avail_agents.size() << " avail_tasks : " << avail_tasks.size() << endl;
-        
+
         // log current assignemt
         cout << "## current assignment : " << endl;
         for (int i = 0; i < agentNum; ++i)
         {
             cout << "agent " << i << " task " << agent_assignTask[i] << endl;
         }
-        
+
         // curr_graph
         set<int> finished_tasks;
         cout << "## current graph cycled : " << curr_graph.hasCycle() << endl;
@@ -2590,8 +2756,9 @@ int AgentAssigner::MoveAgents()
                 auto fromTaskStep = id2taskStep[fromVertex];
                 int fromTaskID = get<0>(fromTaskStep);
                 int fromTaskStepID = get<1>(fromTaskStep);
-                if (fromTaskID == taskID){
-                    inDegree --;
+                if (fromTaskID == taskID)
+                {
+                    inDegree--;
                 }
                 cout << "toVertex " << toVertex << " fromVertex " << fromVertex << " fromTaskID " << fromTaskID << " fromTaskStepID " << fromTaskStepID << endl;
             }
@@ -2600,8 +2767,6 @@ int AgentAssigner::MoveAgents()
 
         cout << "### topological sort : " << endl;
         curr_graph.topologicalSort(id2taskStep, finished_tasks, taskLoc);
-
-
 
         // log the unfinished task information
         for (int task_i = 0; task_i < taskNum; ++task_i)
@@ -2674,8 +2839,8 @@ int AgentAssigner::getTaskLocAvailTime(int taskID, int step)
         }
 
         dep_sat_time = max(dep_sat_time, getDepSatTime(dep.first, dep.second)); // the time when the dependency is satisfied
-        if (print_debug) cout << "task " << taskID << " at step " << step << " has dep on task " << dep.first << " at step " << dep.second + one_robust_offset << " dep_sat_time " << dep_sat_time << " sys_time " << sys_time << endl;
-
+        if (print_debug)
+            cout << "task " << taskID << " at step " << step << " has dep on task " << dep.first << " at step " << dep.second + one_robust_offset << " dep_sat_time " << dep_sat_time << " sys_time " << sys_time << endl;
     }
 
     if (print_debug)
@@ -2684,6 +2849,42 @@ int AgentAssigner::getTaskLocAvailTime(int taskID, int step)
     }
 
     return max(dep_sat_time, task_avail_time[taskID] + step - taskPlannedStep[taskID]); // the time when the task is available
+}
+
+// return the available SYSTEM time of the task at step
+int AgentAssigner::getTaskLocDepSatTime(int taskID, int step)
+{
+    if (step >= taskTrajInfo[taskID].size())
+    {
+        cout << "Error : step " << step << " is larger than taskTrajInfo[taskID].size() " << taskTrajInfo[taskID].size() << endl;
+        exit(1);
+    }
+
+    if (print_debug)
+    {
+        cout << "getTaskLocAvailTime taskID " << taskID << " step " << step << " task_avail_time[taskID] " << task_avail_time[taskID] << " sys_time " << sys_time << endl;
+    }
+
+    int dep_sat_time = 0; // the time when the dependency of the task is satisfied
+    for (auto dep : taskTrajInfo[taskID][step].deps)
+    {
+
+        if (dep.first == taskID)
+        {
+            continue; // skip the dependency on itself
+        }
+
+        dep_sat_time = max(dep_sat_time, getDepSatTime(dep.first, dep.second)); // the time when the dependency is satisfied
+        if (print_debug)
+            cout << "task " << taskID << " at step " << step << " has dep on task " << dep.first << " at step " << dep.second + one_robust_offset << " dep_sat_time " << dep_sat_time << " sys_time " << sys_time << endl;
+    }
+
+    if (print_debug)
+    {
+        cout << "task " << taskID << " at step " << step << " dep_sat_time " << dep_sat_time << " (task_avail_time[taskID] + step - taskPlannedStep[taskID]) " << task_avail_time[taskID] + step - taskPlannedStep[taskID] << endl;
+    }
+
+    return dep_sat_time; // the time when the task is available
 }
 
 vector<pair<pair<XY, XY>, int>> AgentAssigner::build_constraint_table(int agent_start_time_norm, int agentID)
@@ -2712,38 +2913,40 @@ vector<pair<pair<XY, XY>, int>> AgentAssigner::build_constraint_table(int agent_
     return constraints;
 }
 
-
 // dep_taskID is the taskID of the dependency; sameLoc_dep_step is the step on the dependency trajectory that has the same location as the current task
-int AgentAssigner::getDepSatTime(int dep_taskID, int sameLoc_dep_step){
+int AgentAssigner::getDepSatTime(int dep_taskID, int sameLoc_dep_step)
+{
     // if not reached yet
-    if (one_robust_offset > 1 && sameLoc_dep_step + one_robust_offset == taskTrajInfo[dep_taskID].size()){
-        if (print_debug) cout << "reach the second end: dep_taskID " << dep_taskID << " at step " << taskTrajInfo[dep_taskID].size() - 1 << " satTime " << trajStep_Sat[make_pair(dep_taskID, taskTrajInfo[dep_taskID].size() - 1)] << endl;
+    if (one_robust_offset > 1 && sameLoc_dep_step + one_robust_offset == taskTrajInfo[dep_taskID].size())
+    {
+        if (print_debug)
+            cout << "reach the second end: dep_taskID " << dep_taskID << " at step " << taskTrajInfo[dep_taskID].size() - 1 << " satTime " << trajStep_Sat[make_pair(dep_taskID, taskTrajInfo[dep_taskID].size() - 1)] << endl;
         return trajStep_Sat[make_pair(dep_taskID, taskTrajInfo[dep_taskID].size() - 1)]; // don't need to consider 1-robust if the next step of the same location is the end of the trajectory; won't get into cycle
     }
-    else if (trajStep_Sat[make_pair(dep_taskID, sameLoc_dep_step + one_robust_offset)] == INT_MAX) 
+    else if (trajStep_Sat[make_pair(dep_taskID, sameLoc_dep_step + one_robust_offset)] == INT_MAX)
     {
-        if (print_debug) cout << "INT_MAX: dep_taskID " << dep_taskID << " at step " << sameLoc_dep_step + one_robust_offset << " satTime " << trajStep_Sat[make_pair(dep_taskID, sameLoc_dep_step + one_robust_offset)] << endl;
+        if (print_debug)
+            cout << "INT_MAX: dep_taskID " << dep_taskID << " at step " << sameLoc_dep_step + one_robust_offset << " satTime " << trajStep_Sat[make_pair(dep_taskID, sameLoc_dep_step + one_robust_offset)] << endl;
         return INT_MAX;
     }
     else if (trajStep_Sat[make_pair(dep_taskID, sameLoc_dep_step + one_robust_offset)] != INT_MAX)
     {
         // "+1" is to make the result 1-robust ; agent can reach after the time dep reach the next step
         // can only move to the next step when the dep is at the next step;
-        if (print_debug) cout << "valid SAT time: dep_taskID " << dep_taskID << " at step " << sameLoc_dep_step + one_robust_offset << " satTime " << trajStep_Sat[make_pair(dep_taskID, sameLoc_dep_step + one_robust_offset)] << endl;
+        if (print_debug)
+            cout << "valid SAT time: dep_taskID " << dep_taskID << " at step " << sameLoc_dep_step + one_robust_offset << " satTime " << trajStep_Sat[make_pair(dep_taskID, sameLoc_dep_step + one_robust_offset)] << endl;
         return trajStep_Sat[make_pair(dep_taskID, sameLoc_dep_step + one_robust_offset)];
     }
 }
 
-
-
-bool AgentAssigner::BasicSwitchable(int taskID, int taskStep){
+bool AgentAssigner::BasicSwitchable(DirectedGraph copiedGraph, int taskID, int taskStep)
+{
     cout << "## tying to swtich for task " << taskID << " at step " << taskStep << endl;
     if (taskStep == taskTrajInfo[taskID].size() - 1)
     { // all other task must pass it's end location first
         return false;
     }
 
-    DirectedGraph copiedGraph = curr_graph; // Uses the copy constructor
     int ori_to_TaskID = taskID;
     int ori_to_TaskStep = taskStep; // try to free the next location
     int ori_to_vID = taskStep2id[make_tuple(taskID, ori_to_TaskStep)];
@@ -2782,11 +2985,58 @@ bool AgentAssigner::BasicSwitchable(int taskID, int taskStep){
         }
 
         // already passed the dep step OR finished OR is currently assigned to other agent
-        if (ori_from_TaskStep - 1 <= taskLoc[ori_from_TaskID] || isTaskFinished(ori_from_TaskID) || find(agent_assignTask.begin(), agent_assignTask.end(), ori_from_TaskID) != agent_assignTask.end())
+        // already passed the dep step OR finished OR is currently assigned to other agent
+        int from_carrying_agent = task_carryAgent[ori_from_TaskID];
+        int to_carrying_agent = task_carryAgent[ori_to_TaskID];
+        bool passed = (ori_from_TaskStep - 1 <= taskPlannedStep[ori_from_TaskID]);
+        bool assigned = (find(agent_assignTask.begin(), agent_assignTask.end(), ori_from_TaskID) != agent_assignTask.end());
+        int nextStepSatTime = getTaskLocDepSatTime(ori_to_TaskID, ori_to_TaskStep + 1); // ori_to_TaskStep + 1 is the new_fromStep
+        // shelf ori_to_TaskID should be able to reach step "ori_to_TaskStep + 1" before the that step become availbale (after or At nextStepSatTime)
+        bool next_step_reachable = (nextStepSatTime != INT_MAX && (nextStepSatTime <= (sys_time + agentPickupLen[to_carrying_agent] + agentCarryLen[to_carrying_agent] - release_offset) + 2));
+        if (passed || assigned || isTaskFinished(ori_from_TaskID))
         {
-            cout << "switch FAIL: ori_from_TaskStep - 1 " << ori_from_TaskStep - 1 << " taskLoc[ori_from_TaskID] " << taskLoc[ori_from_TaskID] << " isTaskFinished(ori_from_TaskID) " << isTaskFinished(ori_from_TaskID) <<  " assinged " << (find(agent_assignTask.begin(), agent_assignTask.end(), ori_from_TaskID) != agent_assignTask.end()) << " passed " << (ori_from_TaskStep - 1 <= taskLoc[ori_from_TaskID] ) <<  endl;
-            // cout << "switch FAIL: ori_from_TaskStep - 1 " << ori_from_TaskStep - 1 << " taskLoc[ori_from_TaskID] " << taskLoc[ori_from_TaskID] << " isTaskFinished(ori_from_TaskID) " << isTaskFinished(ori_from_TaskID) <<  " assinged " << (find(agent_assignTask.begin(), agent_assignTask.end(), ori_from_TaskID) != agent_assignTask.end()) << endl;
-            return false;
+            if (assigned && !passed && next_step_reachable)
+            {
+
+                int newToTaskTime; // the earlist time that ori_from_TaskID will reach "ori_from_TaskStep - 1"
+                // remain_step from task current step to the next step
+                int remain_step = ori_from_TaskStep - 1 - taskPlannedStep[ori_from_TaskID];
+                if (agentCarryLen[from_carrying_agent] > 0)
+                {
+                    // if carrying
+                    newToTaskTime = agentPickupLen[from_carrying_agent] + agentCarryLen[from_carrying_agent] + remain_step;
+                }
+                else
+                {
+                    newToTaskTime = simpleH(getAgentLoc(from_carrying_agent).first, getAgentLoc(from_carrying_agent).second, taskTrajInfo[ori_from_TaskID][taskLoc[ori_from_TaskID]].loc.first, taskTrajInfo[ori_from_TaskID][taskLoc[ori_from_TaskID]].loc.second) + remain_step;
+                }
+
+                int newFromTaskTime = agentPickupLen[to_carrying_agent] + agentCarryLen[to_carrying_agent] + 2 - release_offset; // + 1 is the next
+                if (newFromTaskTime > newToTaskTime)                                                                             // the newFromTask should passed no later than the newToTask reach the constrained step
+                {
+                    cout << "switch FAIL: ori_from_TaskStep - 1 " << ori_from_TaskStep - 1 << " planned step " << taskPlannedStep[ori_from_TaskID] << " taskLoc[ori_from_TaskID] " << taskLoc[ori_from_TaskID] << " isTaskFinished(ori_from_TaskID) " << isTaskFinished(ori_from_TaskID) << " assigned " << assigned << " passed " << passed << " blockEnd " << (ori_from_TaskStep - 1 == taskPlannedStep[ori_from_TaskID]) << " next_step_reachable " << next_step_reachable << endl;
+                    return false;
+                }
+
+                if (print_debug)
+                {
+                    cout << "switch OK: ori_from_TaskStep - 1 " << ori_from_TaskStep - 1 << " planned step " << taskPlannedStep[ori_from_TaskID] << " taskLoc[ori_from_TaskID] " << taskLoc[ori_from_TaskID] << " isTaskFinished(ori_from_TaskID) " << isTaskFinished(ori_from_TaskID) << " assigned " << assigned << " passed " << passed << " blockEnd " << (ori_from_TaskStep - 1 == taskPlannedStep[ori_from_TaskID]) << " next_step_reachable " << next_step_reachable << " newToTaskTime " << newToTaskTime << " newFromTaskTime " << newFromTaskTime << " nextStepSatTime " << nextStepSatTime << " sys_time " << sys_time << " agentPickupLen[to_carrying_agent] " << agentPickupLen[to_carrying_agent] << " agentCarryLen[to_carrying_agent] " << agentCarryLen[to_carrying_agent] << endl;
+                }
+            }
+            else if (passed)
+            {
+                bool overWait = 0; // TODO update this to the task wait time
+                if (assigned && passed)
+                {
+                    cout << "switch FAIL debug : ori_from_TaskStep - 1 " << ori_from_TaskStep - 1 << " planned step " << taskPlannedStep[ori_from_TaskID] << " taskLoc[ori_from_TaskID] " << taskLoc[ori_from_TaskID] << " isTaskFinished(ori_from_TaskID) " << isTaskFinished(ori_from_TaskID) << " assigned " << assigned << " passed " << passed << " blockEnd " << (ori_from_TaskStep - 1 == taskPlannedStep[ori_from_TaskID]) << " next_step_reachable " << next_step_reachable << "trajStep_Sat " << trajStep_Sat[make_pair(ori_from_TaskID, ori_from_TaskStep)] << " sys_time " << sys_time << " agentPickupLen[to_carrying_agent] " << agentPickupLen[to_carrying_agent] << " agentCarryLen[to_carrying_agent] " << agentCarryLen[to_carrying_agent] << " ( trajStep_Sat > system + agentPickupLen + agentCarryLen ) " << (trajStep_Sat[make_pair(ori_from_TaskID, ori_from_TaskStep)] > sys_time + agentPickupLen[to_carrying_agent] + agentCarryLen[to_carrying_agent]) << endl;
+                }
+                else
+                {
+                    cout << "switch FAIL: ori_from_TaskStep - 1 " << ori_from_TaskStep - 1 << " planned step " << taskPlannedStep[ori_from_TaskID] << " taskLoc[ori_from_TaskID] " << taskLoc[ori_from_TaskID] << " isTaskFinished(ori_from_TaskID) " << isTaskFinished(ori_from_TaskID) << " assigned " << assigned << " passed " << passed << " blockEnd " << (ori_from_TaskStep - 1 == taskPlannedStep[ori_from_TaskID]) << " next_step_reachable " << next_step_reachable << endl;
+                }
+
+                return false;
+            }
         }
 
         int new_from_vertexID = taskStep2id[make_tuple(ori_to_TaskID, ori_to_TaskStep + one_robust_offset)];
@@ -2800,13 +3050,17 @@ bool AgentAssigner::BasicSwitchable(int taskID, int taskStep){
             return false;
         }
 
-        if (print_debug){
-            if (!copiedGraph.hasCycleFromNode(new_from_vertexID) && copiedGraph.hasCycle()){
+        if (print_debug)
+        {
+            if (!copiedGraph.hasCycleFromNode(new_from_vertexID) && copiedGraph.hasCycle())
+            {
                 vector<vector<int>> debug_cycles = copiedGraph.getAllCycles();
                 cout << " Error inconsistent : cycle detected in the graph " << endl;
-                for (auto one_debug_cycle : debug_cycles){
-                    cout << "cycle : " ;
-                    for (auto one_debug_node : one_debug_cycle){
+                for (auto one_debug_cycle : debug_cycles)
+                {
+                    cout << "cycle : ";
+                    for (auto one_debug_node : one_debug_cycle)
+                    {
                         auto one_debug_taskStep = id2taskStep[one_debug_node];
                         cout << one_debug_node << "(" << get<0>(one_debug_taskStep) << ", " << get<1>(one_debug_taskStep) << ") --> ";
                     }
@@ -2814,7 +3068,6 @@ bool AgentAssigner::BasicSwitchable(int taskID, int taskStep){
                 }
             }
         }
-
 
         cout << "original dependency : " << "( " << ori_from_TaskID << " step " << ori_from_TaskStep << " ) --> " << " ( task " << ori_to_TaskID << " step " << ori_to_TaskStep << " ) "
              << "can switch to " << " ( task " << ori_to_TaskID << " step " << ori_to_TaskStep + 1 << " ) --> " << " ( task " << ori_from_TaskID << " step " << ori_from_TaskStep - 1 << " ) " << endl;
@@ -2858,8 +3111,7 @@ bool AgentAssigner::BasicSwitchable(int taskID, int taskStep){
         task_avail_time[i] = getSatTime(i);
     }
 
-    if (print_debug) cout << "SUCC SWITCH " << endl;
+    cout << "SUCC SWITCH " << endl;
 
     return true;
-
 }
