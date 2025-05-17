@@ -1303,10 +1303,7 @@ bool AgentAssigner::SwitchVertex(DirectedGraph &copiedGraph, vector<int> &cycle,
                     return false;
                 }
 
-                if (print_debug)
-                {
-                    cout << "switch OK: ori_from_TaskStep - 1 " << ori_from_TaskStep - 1 << " planned step " << taskPlannedStep[ori_from_TaskID] << " taskLoc[ori_from_TaskID] " << taskLoc[ori_from_TaskID] << " isTaskFinished(ori_from_TaskID) " << isTaskFinished(ori_from_TaskID) << " assigned " << assigned << " passed " << passed << " blockEnd " << (ori_from_TaskStep - 1 == taskPlannedStep[ori_from_TaskID]) << " next_step_reachable " << next_step_reachable << " newToTaskTime " << newToTaskTime << " newFromTaskTime " << newFromTaskTime << " nextStepSatTime " << nextStepSatTime << " sys_time " << sys_time << " agentPickupLen[to_carrying_agent] " << agentPickupLen[to_carrying_agent] << " agentCarryLen[to_carrying_agent] " << agentCarryLen[to_carrying_agent] << endl;
-                }
+                cout << "switch OK: ori_from_TaskStep - 1 " << ori_from_TaskStep - 1 << " planned step " << taskPlannedStep[ori_from_TaskID] << " taskLoc[ori_from_TaskID] " << taskLoc[ori_from_TaskID] << " isTaskFinished(ori_from_TaskID) " << isTaskFinished(ori_from_TaskID) << " assigned " << assigned << " passed " << passed << " blockEnd " << (ori_from_TaskStep - 1 == taskPlannedStep[ori_from_TaskID]) << " next_step_reachable " << next_step_reachable << " newToTaskTime " << newToTaskTime << " newFromTaskTime " << newFromTaskTime << " nextStepSatTime " << nextStepSatTime << " sys_time " << sys_time << " agentPickupLen[to_carrying_agent] " << agentPickupLen[to_carrying_agent] << " agentCarryLen[to_carrying_agent] " << agentCarryLen[to_carrying_agent] << endl;
             }
             else if (passed)
             {
@@ -1320,6 +1317,10 @@ bool AgentAssigner::SwitchVertex(DirectedGraph &copiedGraph, vector<int> &cycle,
                     cout << "switch FAIL: ori_from_TaskStep - 1 " << ori_from_TaskStep - 1 << " planned step " << taskPlannedStep[ori_from_TaskID] << " taskLoc[ori_from_TaskID] " << taskLoc[ori_from_TaskID] << " isTaskFinished(ori_from_TaskID) " << isTaskFinished(ori_from_TaskID) << " assigned " << assigned << " passed " << passed << " blockEnd " << (ori_from_TaskStep - 1 == taskPlannedStep[ori_from_TaskID]) << " next_step_reachable " << next_step_reachable << endl;
                 }
 
+                return false;
+            }
+            else{
+                cout << "switch FAIL: ori_from_TaskStep - 1 " << ori_from_TaskStep - 1 << " planned step " << taskPlannedStep[ori_from_TaskID] << " taskLoc[ori_from_TaskID] " << taskLoc[ori_from_TaskID] << " isTaskFinished(ori_from_TaskID) " << isTaskFinished(ori_from_TaskID) << " assigned " << assigned << " passed " << passed << " blockEnd " << (ori_from_TaskStep - 1 == taskPlannedStep[ori_from_TaskID]) << " next_step_reachable " << next_step_reachable << endl;
                 return false;
             }
         }
@@ -1521,7 +1522,7 @@ bool AgentAssigner::SwitchableMain(int taskID, int taskStep)
 
     cout << "########## SWITCH " << SWITCH << " ########## " << endl;
 
-    if (SWITCH != 1 && SWITCH != 2) // switchable not enabled
+    if (SWITCH == 0) // switchable not enabled
     {
         return false;
     }
