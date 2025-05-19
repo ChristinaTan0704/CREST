@@ -309,76 +309,92 @@ public:
         }
     }
 
-    std::vector<std::vector<int>> getCycleInGraph(int start) {
+    std::vector<std::vector<int>> getCycleInGraph(int start)
+    {
         std::vector<std::vector<int>> cycles;
         std::vector<int> path;
         std::unordered_map<int, bool> blocked;
         std::unordered_map<int, std::unordered_set<int>> B;
-    
+
         // Unblock helper
         auto unblock = [&](int u,
                            std::unordered_map<int, bool> &blocked,
-                           std::unordered_map<int, std::unordered_set<int>> &B) {
+                           std::unordered_map<int, std::unordered_set<int>> &B)
+        {
             std::stack<int> s;
             s.push(u);
-            while (!s.empty()) {
+            while (!s.empty())
+            {
                 int node = s.top();
                 s.pop();
-                if (blocked[node]) {
+                if (blocked[node])
+                {
                     blocked[node] = false;
-                    for (int w : B[node]) {
+                    for (int w : B[node])
+                    {
                         s.push(w);
                     }
                     B[node].clear();
                 }
             }
         };
-    
+
         // Main recursive function
         std::function<bool(int)> circuit;
-        circuit = [&](int v) -> bool {
+        circuit = [&](int v) -> bool
+        {
             bool foundCycle = false;
             path.push_back(v);
             blocked[v] = true;
-    
-            for (int w : fromTo[v]) {
-                if (w == start) {
+
+            for (int w : fromTo[v])
+            {
+                if (w == start)
+                {
                     path.push_back(start);
                     cycles.push_back(path);
                     path.pop_back();
                     foundCycle = true;
-                } else if (!blocked[w]) {
-                    if (circuit(w)) {
+                }
+                else if (!blocked[w])
+                {
+                    if (circuit(w))
+                    {
                         foundCycle = true;
                     }
                 }
             }
-    
-            if (foundCycle) {
+
+            if (foundCycle)
+            {
                 unblock(v, blocked, B);
-            } else {
-                for (int w : fromTo[v]) {
+            }
+            else
+            {
+                for (int w : fromTo[v])
+                {
                     B[w].insert(v);
                 }
             }
-    
+
             path.pop_back();
             return foundCycle;
         };
-    
+
         // Initialize and run
-        if (fromTo.find(start) != fromTo.end()) {
-            for (const auto &pair : fromTo) {
+        if (fromTo.find(start) != fromTo.end())
+        {
+            for (const auto &pair : fromTo)
+            {
                 blocked[pair.first] = false;
                 B[pair.first].clear();
             }
             circuit(start);
         }
-    
+
         removeDuplicateCycles(cycles);
         return cycles;
     }
-    
 
     void getCycleUtil(int node, unordered_set<int> &visited,
                       unordered_set<int> &recursionStack,
@@ -451,7 +467,97 @@ public:
         return allCycles;
     }
 
+    std::vector<std::vector<int>> getAllCyclesInGraph(const std::vector<std::vector<int>> &graph)
+    {
+        std::vector<std::vector<int>> allCycles;
+        int n = graph.size();
+        std::vector<bool> visited(n, false);
+        std::vector<int> path;
+        std::unordered_set<std::string> uniqueCycles; // avoid duplicates
+
+        std::function<void(int, int)> dfs = [&](int u, int start)
+        {
+            visited[u] = true;
+            path.push_back(u);
+
+            for (int v : graph[u])
+            {
+                if (v == start && path.size() > 1)
+                {
+                    // Cycle found, normalize to avoid duplicates
+                    std::vector<int> cycle = path;
+                    std::rotate(cycle.begin(), std::min_element(cycle.begin(), cycle.end()), cycle.end());
+                    std::string key;
+                    for (int node : cycle)
+                        key += std::to_string(node) + ",";
+                    if (uniqueCycles.find(key) == uniqueCycles.end())
+                    {
+                        uniqueCycles.insert(key);
+                        allCycles.push_back(cycle);
+                    }
+                }
+                else if (!visited[v])
+                {
+                    dfs(v, start);
+                }
+            }
+
+            visited[u] = false;
+            path.pop_back();
+        };
+
+        for (int i = 0; i < n; ++i)
+        {
+            dfs(i, i);
+        }
+
+        return allCycles;
+    }
+
+    std::vector<std::vector<int>> getAllCyclesComplete()
+    {
+        std::vector<std::vector<int>> allCycles;
+
+        for (const auto &pair : fromTo)
+        {
+            int node = pair.first;
+            std::unordered_set<int> visited;
+            std::vector<int> path;
+            getAllCyclesExhaustiveUtilComplete(node, visited, path, allCycles, node);
+        }
+
+        removeDuplicateCycles(allCycles);
+        return allCycles;
+    }
+
 private:
+    void getAllCyclesExhaustiveUtilComplete(int node,
+                                            std::unordered_set<int> &visited,
+                                            std::vector<int> &path,
+                                            std::vector<std::vector<int>> &allCycles,
+                                            int start)
+    {
+        path.push_back(node);
+        visited.insert(node);
+
+        for (int neighbor : fromTo[node])
+        {
+            if (neighbor == start)
+            {
+                std::vector<int> cycle = path;
+                cycle.push_back(start);
+                allCycles.push_back(cycle);
+            }
+            else if (visited.find(neighbor) == visited.end())
+            {
+                getAllCyclesExhaustiveUtilComplete(neighbor, visited, path, allCycles, start);
+            }
+        }
+
+        visited.erase(node);
+        path.pop_back();
+    }
+
     // Utility function to check for cycles using DFS
     bool hasCycleUtil(int node, std::unordered_set<int> &visited, std::unordered_set<int> &inStack)
     {

@@ -28,6 +28,7 @@ int main(int argc, char** argv)
 		("debug", po::value<bool>()->default_value(true), "gaurantee completeness or not")
 		("replan_all", po::value<bool>()->default_value(false), "replan all free agent or replan only the finsihed / blocked agents")
 		("adv_est", po::value<bool>()->default_value(true), "")
+		("switch_simp_graph", po::value<bool>()->default_value(true), "")
 		("overhead", po::value<int>()->default_value(0), "overhead for pickup and release")
 
 		
@@ -231,6 +232,7 @@ int main(int argc, char** argv)
 		agentAssigner.ADV_EST = vm["adv_est"].as<bool>();
 		agentAssigner.pickup_offset = vm["overhead"].as<int>();
 		agentAssigner.release_offset = vm["overhead"].as<int>();
+		agentAssigner.switch_simp_graph = vm["switch_simp_graph"].as<bool>();
 
 		//run
 		int f1 = agentAssigner.fail();

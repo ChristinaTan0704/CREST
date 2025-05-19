@@ -393,8 +393,9 @@ public:
     vector<XY> parkLoc;
     bool SwitchableMain(int taskID, int taskStep); // switch taskID AT taskStep
     bool BasicSwitchable(DirectedGraph copiedGraph, int taskID, int taskStep); // switch taskID AT taskStep
-    bool AdvSwitchable(DirectedGraph copiedGraph, int taskID, int taskStep, int depth, vector<pair<int, int>>  & updated_task_step, vector<pair<int, int>>  &  created_edges); // switch taskID AT taskStep
+    bool AdvSwitchable(DirectedGraph copiedGraph, int fromTask, int fromTaslStep, int taskID, int taskStep, int depth, vector<pair<pair<int, int>, pair<int, int>>> & updated_task_step, vector<pair<int, int>>  &  created_edges); // switch taskID AT taskStep
     bool SwitchVertex(DirectedGraph & copiedGraph, vector<int> & cycle,  int taskID, int taskStep);
+    bool SwitchEdge(DirectedGraph & copiedGraph, vector<int> & cycle,  int ori_from_TaskID, int ori_from_TaskStep, int ori_to_TaskID, int ori_to_TaskStep);
     int switch_depth_threshold = 5;
     int pickup_offset = 1;
     int release_offset = 1;
@@ -443,6 +444,7 @@ public:
     int OPTION;
     bool TRAJ_SIMPLIFY = true;
     int SWITCH = 2;
+    bool switch_simp_graph = true;
     int PRIORITY = 0;
     bool ADV_EST = false ; 
     bool REPLAN_ALL = true;  // replan for all agents that's not carring shelves 
@@ -487,5 +489,8 @@ public:
     bool AgentContinueCarrying(int agentID, int taskID);
     vector<int> taskPlannedStep;
     int getDepSatTime(int dep_taskID, int sameLoc_dep_step);
+    bool preSwitchCheck(int ori_from_TaskID, int ori_from_TaskStep, int ori_to_TaskID, int ori_to_TaskStep);
+    void updateNodeDep(int ori_to_TaskID, int ori_to_TaskStep);
+    void updateEdgeDep(int ori_from_TaskID, int ori_from_TaskStep, int ori_to_TaskID, int ori_to_TaskStep);
 
 };
