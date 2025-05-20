@@ -530,6 +530,81 @@ public:
         return allCycles;
     }
 
+    // Helper function to remove duplicate cycles (same cycle but different starting points)
+    void removeDuplicateCycles(vector<vector<int>> &cycles)
+    {
+        auto isRotation = [](const vector<int> &a, const vector<int> &b)
+        {
+            if (a.size() != b.size())
+                return false;
+
+            // Find the starting point of b in a
+            auto it = find(a.begin(), a.end(), b[0]);
+            if (it == a.end())
+                return false;
+
+            // Check if b is a rotation of a starting at it
+            int n = a.size();
+            for (int i = 0; i < n; i++)
+            {
+                if (b[i] != a[(it - a.begin() + i) % n])
+                {
+                    return false;
+                }
+            }
+            return true;
+        };
+
+        vector<vector<int>> uniqueCycles;
+        for (const auto &cycle : cycles)
+        {
+            bool isDuplicate = false;
+            for (const auto &uniqueCycle : uniqueCycles)
+            {
+                if (isRotation(cycle, uniqueCycle))
+                {
+                    isDuplicate = true;
+                    break;
+                }
+            }
+            if (!isDuplicate)
+            {
+                uniqueCycles.push_back(cycle);
+            }
+        }
+
+        cycles = uniqueCycles;
+    }
+    
+    bool doesCycleExist(const std::vector<int>& cycle) {
+        // A valid cycle must have at least 2 nodes and start/end at same node
+        if (cycle.size() < 2 || cycle.front() != cycle.back()) {
+            // cout << "Invalid cycle: must have at least 2 nodes and start/end at same node." << std::endl;
+            return false;
+        }
+    
+        // Check if all nodes in cycle exist in the graph
+        for (int node : cycle) {
+            if (!NodeInGraph(node)) {
+                // cout << "Node " << node << " not found in the graph." << std::endl;
+                return false;
+            }
+        }
+    
+        // Verify each consecutive edge in the cycle exists
+        for (size_t i = 0; i < cycle.size() - 1; i++) {
+            int from = cycle[i];
+            int to = cycle[i+1];
+            
+            if (!EdgeInGraph(from, to)) {
+                // cout << "Edge " << from << " --> " << to << " not found in the graph." << std::endl;
+                return false;
+            }
+        }
+    
+        return true;
+    }
+
 private:
     void getAllCyclesExhaustiveUtilComplete(int node,
                                             std::unordered_set<int> &visited,
@@ -673,51 +748,6 @@ private:
         currentPath.pop_back();
     }
 
-    // Helper function to remove duplicate cycles (same cycle but different starting points)
-    void removeDuplicateCycles(vector<vector<int>> &cycles)
-    {
-        auto isRotation = [](const vector<int> &a, const vector<int> &b)
-        {
-            if (a.size() != b.size())
-                return false;
-
-            // Find the starting point of b in a
-            auto it = find(a.begin(), a.end(), b[0]);
-            if (it == a.end())
-                return false;
-
-            // Check if b is a rotation of a starting at it
-            int n = a.size();
-            for (int i = 0; i < n; i++)
-            {
-                if (b[i] != a[(it - a.begin() + i) % n])
-                {
-                    return false;
-                }
-            }
-            return true;
-        };
-
-        vector<vector<int>> uniqueCycles;
-        for (const auto &cycle : cycles)
-        {
-            bool isDuplicate = false;
-            for (const auto &uniqueCycle : uniqueCycles)
-            {
-                if (isRotation(cycle, uniqueCycle))
-                {
-                    isDuplicate = true;
-                    break;
-                }
-            }
-            if (!isDuplicate)
-            {
-                uniqueCycles.push_back(cycle);
-            }
-        }
-
-        cycles = uniqueCycles;
-    }
     // Utility function to find cycles starting from a specific node
     void getCycleInGraphUtil(int node, unordered_set<int> &visited,
                              unordered_set<int> &recursionStack,

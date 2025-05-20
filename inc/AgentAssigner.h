@@ -394,9 +394,14 @@ public:
     bool SwitchableMain(int taskID, int taskStep); // switch taskID AT taskStep
     bool BasicSwitchable(DirectedGraph copiedGraph, int taskID, int taskStep); // switch taskID AT taskStep
     bool AdvSwitchable(DirectedGraph copiedGraph, int fromTask, int fromTaslStep, int taskID, int taskStep, int depth, vector<pair<pair<int, int>, pair<int, int>>> & updated_task_step, vector<pair<int, int>>  &  created_edges); // switch taskID AT taskStep
+    bool SwitchableBreakCycles(DirectedGraph & graph, int fromTask, int fromTaslStep, int taskID, int taskStep, int depth, vector<pair<pair<int, int>, pair<int, int>>> & updated_task_step, int & trail); // switch taskID AT taskStep
     bool SwitchVertex(DirectedGraph & copiedGraph, vector<int> & cycle,  int taskID, int taskStep);
     bool SwitchEdge(DirectedGraph & copiedGraph, vector<int> & cycle,  int ori_from_TaskID, int ori_from_TaskStep, int ori_to_TaskID, int ori_to_TaskStep);
+    bool SwitchVertexCycles(DirectedGraph & copiedGraph, vector<vector<int>> & cycles,  int taskID, int taskStep, vector<pair<pair<int, int>, pair<int, int>>> & updated_task_step);
+    bool SwitchEdgeCycles(DirectedGraph & copiedGraph, vector<vector<int>> &cycles,  int ori_from_TaskID, int ori_from_TaskStep, int ori_to_TaskID, int ori_to_TaskStep, vector<pair<pair<int, int>, pair<int, int>>> & updated_task_step);
     int switch_depth_threshold = 5;
+    int switch_edge_threshold = 30;
+    int trail_threshold = 50;
     int pickup_offset = 1;
     int release_offset = 1;
 

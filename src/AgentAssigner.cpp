@@ -1228,6 +1228,7 @@ void AgentAssigner::printInfo(std::vector<std::vector<bool>> &map,
 }
 
 // returns true if there's no cycle or only one cycle
+// SwitchVertex will switch all the type-2 in_edges of (taskID, taskStep); so the original cycle must be broken; but there could be new cycles introduced by other task's dependencies
 bool AgentAssigner::SwitchVertex(DirectedGraph &copiedGraph, vector<int> &cycle, int taskID, int taskStep)
 {
 
@@ -1489,13 +1490,13 @@ bool AgentAssigner::AdvSwitchable(DirectedGraph graph, int fromTask, int fromTas
     }
 
     vector<int> cycle;
-    
+
     if (print_debug)
         cout << "updated_task_step size is " << updated_task_step.size() << " push_back taskID " << taskID << " taskStep " << taskStep << endl;
     bool succ;
     if (SWITCH == 4 && fromTask != -1 && fromTaskStep != -1)
     {
-        succ = SwitchEdge(graph, cycle, fromTask, fromTaskStep, taskID, taskStep); // TODO udpate the from edge
+        succ = SwitchEdge(graph, cycle, fromTask, fromTaskStep, taskID, taskStep); 
     }
     else
     {
@@ -1670,14 +1671,16 @@ bool AgentAssigner::SwitchableMain(int taskID, int taskStep)
                     updateNodeDep(one_from_to.second.first, one_from_to.second.second);
                 }
             }
-            else if (SWITCH == 4){
+            else if (SWITCH == 4)
+            {
                 for (auto one_from_to : updated_task_step)
                 {
                     if (one_from_to.first.first == -1 && one_from_to.first.second == -1)
                     {
                         updateNodeDep(one_from_to.second.first, one_from_to.second.second);
                     }
-                    else{
+                    else
+                    {
                         updateEdgeDep(one_from_to.first.first, one_from_to.first.second, one_from_to.second.first, one_from_to.second.second);
                     }
                 }
@@ -1723,6 +1726,73 @@ bool AgentAssigner::SwitchableMain(int taskID, int taskStep)
     else if (SWITCH == 1)
     {
         switch_succ = BasicSwitchable(curr_graph, taskID, taskStep);
+    }
+    else if (SWITCH == 5 || SWITCH == 6)
+    {
+        vector<pair<pair<int, int>, pair<int, int>>> updated_task_step;
+        DirectedGraph copied_graph = curr_graph;
+        int trail = 0;
+        bool succ = SwitchableBreakCycles(copied_graph, -1, -1, taskID, taskStep, 0, updated_task_step, trail);
+        if (succ)
+        {
+            cout << "SUCC : switch after " << trail << " trails" << endl;
+            curr_graph = copied_graph;
+
+            if (print_debug)
+            {
+                cout << "--- update dep based on updated_task_step, current size : " << updated_task_step.size() << endl;
+                for (auto one_task_step : updated_task_step)
+                {
+                    cout << "from_taskID " << one_task_step.first.first << " from_taskStep " << one_task_step.first.second << " to_taskID " << one_task_step.second.first << " to_taskStep " << one_task_step.second.second << endl;
+                }
+            }
+
+            for (auto one_from_to : updated_task_step)
+            {
+                updateEdgeDep(one_from_to.first.first, one_from_to.first.second, one_from_to.second.first, one_from_to.second.second);
+            }
+
+            // update task_avail_time
+            for (int i = 0; i < taskNum; ++i)
+            {
+                if (isTaskFinished(i))
+                {
+                    continue;
+                }
+                task_avail_time[i] = getSatTime(i);
+                if (print_debug)
+                    cout << "task_avail_time[" << i << "] = " << task_avail_time[i] << endl;
+            }
+
+            if (print_debug)
+            {
+                if (curr_graph.hasCycle())
+                {
+                    cout << "DOUBLE CHECK Error !! : AdvSwitchable Finish: cycle detected" << endl;
+                    auto cycles = curr_graph.getAllCycles();
+                    for (auto one_cycle : cycles)
+                    {
+                        cout << "cycle : ";
+                        for (auto node : one_cycle)
+                        {
+                            cout << node << " ";
+                        }
+                        cout << endl;
+                    }
+                }
+                else
+                {
+                    cout << "DOUBLE CHECK VALID : AdvSwitchable Finish: no cycle detected" << endl;
+                }
+            }
+
+            switch_succ = true;
+        }
+    }
+    else
+    {
+        cout << "Error : SWITCH " << SWITCH << " not supported" << endl;
+        exit(0);
     }
 
     if (switch_simp_graph)
@@ -3216,7 +3286,8 @@ bool AgentAssigner::BasicSwitchable(DirectedGraph copiedGraph, int taskID, int t
 
 bool AgentAssigner::preSwitchCheck(int ori_from_TaskID, int ori_from_TaskStep, int ori_to_TaskID, int ori_to_TaskStep)
 {
-    if (print_debug) cout << "preSwitchCheck : ori_from_TaskID " << ori_from_TaskID << " ori_from_TaskStep " << ori_from_TaskStep << " ori_to_TaskID " << ori_to_TaskID << " ori_to_TaskStep " << ori_to_TaskStep << endl;
+    if (print_debug)
+        cout << "preSwitchCheck : ori_from_TaskID " << ori_from_TaskID << " ori_from_TaskStep " << ori_from_TaskStep << " ori_to_TaskID " << ori_to_TaskID << " ori_to_TaskStep " << ori_to_TaskStep << endl;
     // already passed the dep step OR finished OR is currently assigned to other agent
     int from_carrying_agent = task_carryAgent[ori_from_TaskID];
     int to_carrying_agent = task_carryAgent[ori_to_TaskID];
@@ -3236,8 +3307,7 @@ bool AgentAssigner::preSwitchCheck(int ori_from_TaskID, int ori_from_TaskStep, i
     }
     if (passed || assigned || isTaskFinished(ori_from_TaskID))
     {
-        
-        
+
         if (SWITCH == 2)
         {
             cout << "switch FAIL : passed " << passed << " assigned " << assigned << " isTaskFinished(ori_from_TaskID) " << isTaskFinished(ori_from_TaskID) << endl;
@@ -3288,14 +3358,15 @@ bool AgentAssigner::preSwitchCheck(int ori_from_TaskID, int ori_from_TaskStep, i
             return false;
         }
     }
-    if (print_debug){
+    if (print_debug)
+    {
         cout << "preSwitchCheck valid : ori_from_TaskID " << ori_from_TaskID << " ori_from_TaskStep " << ori_from_TaskStep << " ori_to_TaskID " << ori_to_TaskID << " ori_to_TaskStep " << ori_to_TaskStep << endl;
     }
     return true;
 }
 
-
-void AgentAssigner::updateNodeDep(int ori_to_TaskID, int ori_to_TaskStep){
+void AgentAssigner::updateNodeDep(int ori_to_TaskID, int ori_to_TaskStep)
+{
     auto deps = taskTrajInfo[ori_to_TaskID][ori_to_TaskStep].deps;
 
     // udpate the taskTrajInfo
@@ -3323,9 +3394,8 @@ void AgentAssigner::updateNodeDep(int ori_to_TaskID, int ori_to_TaskStep){
     }
 }
 
-
-
-void AgentAssigner::updateEdgeDep(int ori_from_TaskID, int ori_from_TaskStep, int ori_to_TaskID, int ori_to_TaskStep){
+void AgentAssigner::updateEdgeDep(int ori_from_TaskID, int ori_from_TaskStep, int ori_to_TaskID, int ori_to_TaskStep)
+{
 
     // udpate the taskTrajInfo
     auto dep = make_pair(ori_from_TaskID, ori_from_TaskStep - 1);
@@ -3333,13 +3403,12 @@ void AgentAssigner::updateEdgeDep(int ori_from_TaskID, int ori_from_TaskStep, in
     auto it = std::find(taskTrajInfo[ori_to_TaskID][ori_to_TaskStep].deps.begin(), taskTrajInfo[ori_to_TaskID][ori_to_TaskStep].deps.end(), dep);
     if (it == taskTrajInfo[ori_to_TaskID][ori_to_TaskStep].deps.end())
     {
-        cout << "Error : dep not found in task; ori_from_TaskID " << ori_from_TaskID << " ori_from_TaskStep " << ori_from_TaskStep << " ori_to_TaskID " << ori_to_TaskID << " ori_to_TaskStep " << ori_to_TaskStep << endl;
+        cout << "Warning : dep not found in task; ori_from_TaskID " << ori_from_TaskID << " ori_from_TaskStep " << ori_from_TaskStep << " ori_to_TaskID " << ori_to_TaskID << " ori_to_TaskStep " << ori_to_TaskStep << endl;
         cout << "existing deps : ";
         for (auto dep : taskTrajInfo[ori_to_TaskID][ori_to_TaskStep].deps)
         {
             cout << "(" << dep.first << "," << dep.second << ") ; ";
         }
-        exit(1);
     }
     taskTrajInfo[ori_to_TaskID][ori_to_TaskStep].deps.erase(it);
 
@@ -3354,5 +3423,282 @@ void AgentAssigner::updateEdgeDep(int ori_from_TaskID, int ori_from_TaskStep, in
             cout << "add dep from task " << dep.first << " step " << dep.second << " current dep task " << ori_to_TaskID << " step " << ori_to_TaskStep << endl;
         }
     }
-        
+}
+
+bool AgentAssigner::SwitchableBreakCycles(DirectedGraph &graph, int fromTask, int fromTaskStep, int taskID, int taskStep, int depth, vector<pair<pair<int, int>, pair<int, int>>> &updated_task_step, int & trail)
+{
+    if (depth > switch_depth_threshold || updated_task_step.size() > switch_edge_threshold || trail > trail_threshold)
+    {
+        cout << "SwitchableBreakCycles : depth " << depth << " exceed threshold " << switch_depth_threshold << " or updated_task_step size " << updated_task_step.size() << " exceed threshold " << switch_edge_threshold << " or trail " << trail << " exceed threshold " << trail_threshold << endl;
+        return false;
+    }
+
+    DirectedGraph copiedGraph = graph;
+    vector<pair<pair<int, int>, pair<int, int>>> updated_task_step_copy = updated_task_step;
+
+    cout << "SwitchableBreakCycles : tying to swtich for task " << taskID << " at step " << taskStep << " depth " << depth << endl;
+
+    if (print_debug)
+    {
+        cout << "## Analysis ---- depth " << depth << " : tying to swtich for task " << taskID << " at step " << taskStep << " num_dep " << taskTrajInfo[taskID][taskStep].deps.size() << endl;
+        // get some information for switchbale analysis
+        int num_task_remaining_deps = 0;
+        for (int i = taskLoc[taskID] + 1; i < taskTrajInfo[taskID].size(); ++i)
+        {
+            if (taskTrajInfo[taskID][i].deps.size() > 0)
+            {
+                num_task_remaining_deps += taskTrajInfo[taskID][i].deps.size();
+            }
+        }
+        cout << " num_task_remaining_deps " << num_task_remaining_deps;
+        cout << " currStep_deps : ";
+        for (auto one_dep : taskTrajInfo[taskID][taskStep].deps)
+        {
+            cout << "( " << one_dep.first << " " << one_dep.second << " curr " << taskLoc[one_dep.first] << " / " << taskTrajInfo[one_dep.first].size() - 1 << " ) ; ";
+        }
+    }
+
+    if (taskStep == taskTrajInfo[taskID].size() - 1)
+    { // all other task must pass it's end location first
+        if (print_debug)
+            cout << "FAIL : SwitchableBreakCycles: task " << taskID << " at step " << taskStep << " is finished" << endl;
+        return false;
+    }
+
+    vector<vector<int>> cycles;
+
+    if (print_debug)
+        cout << "before switch : updated_task_step_copy size is " << updated_task_step_copy.size() << endl;
+    bool succ;
+    if (SWITCH == 6 && fromTask != -1 && fromTaskStep != -1)
+    {
+        succ = SwitchEdgeCycles(copiedGraph, cycles, fromTask, fromTaskStep, taskID, taskStep, updated_task_step_copy); // returns true if there's no cycle OR only one cycle
+    }
+    else
+    {
+        succ = SwitchVertexCycles(copiedGraph, cycles, taskID, taskStep, updated_task_step_copy); // returns true if there's no cycle OR only one cycle
+    }
+    
+    
+    trail += updated_task_step_copy.size();
+    if (print_debug)
+        cout << "after switch : updated_task_step_copy size is " << updated_task_step_copy.size() << endl;
+
+    if (succ && cycles.size() == 0)
+    {
+        cout << "no cycle detected ~ depth " << depth << endl;
+        if (print_debug)
+        {
+            auto debug_cycles = graph.getAllCycles();
+            cout << "debug_cycles size : " << debug_cycles.size() << endl;
+            for (auto one_cycle : debug_cycles)
+            {
+                cout << "debug cycle : ";
+                for (auto node : one_cycle)
+                {
+                    cout << node << " ";
+                }
+                cout << endl;
+            }
+            cout << "debug has cycle : " << graph.hasCycle() << endl;
+        }
+        graph = copiedGraph;
+        updated_task_step = updated_task_step_copy;
+        return true;
+    }
+    else if (succ)
+    { // try to break the cycle
+        cout << "### SwitchableBreakCycles: one cycle detected, try to break edges " << endl;
+        vector<bool> cycle_break_succ;
+        cycle_break_succ.resize(cycles.size(), false);
+        for (int i = 0; i < cycles.size(); ++i)
+        {
+            auto cycle = cycles[i];
+            if (print_debug)
+            {
+                cout << "cycle " << i << " : ";
+                for (auto node : cycle)
+                {
+                    cout << node << " ";
+                }
+                cout << endl;
+            }
+
+            if (!copiedGraph.doesCycleExist(cycle))
+            {
+                cout << "cycle " << i << " is not in the graph;" << endl;
+                cycle_break_succ[i] = true;
+
+                continue;
+            }
+
+            for (int idx = 1; idx < cycle.size() - 1; ++idx)
+            { // start from 1 to skip the newly added edge
+                int fromNode = cycle[idx];
+                int toNode = cycle[idx + 1];
+
+                int to_taskID = get<0>(id2taskStep[toNode]);
+                int to_taskStep = get<1>(id2taskStep[toNode]);
+                int from_taskID = get<0>(id2taskStep[fromNode]);
+                int from_taskStep = get<1>(id2taskStep[fromNode]);
+
+                if (find(updated_task_step_copy.begin(), updated_task_step_copy.end(), make_pair(make_pair(from_taskID, from_taskStep), make_pair(to_taskID, to_taskStep))) != updated_task_step_copy.end())
+                {
+                    cout << "SwitchableBreakCycles: edge " << fromNode << " ( task " << from_taskID << " step " << from_taskStep << " ) to " << toNode << " ( task " << to_taskID << " step " << to_taskStep << " ) already updated, skip" << endl;
+                    continue;
+                }
+
+                if (to_taskID == from_taskID)
+                {
+                    cout << "SwitchableBreakCycles: edge " << fromNode << " to " << toNode << " is type 1 edge, skip" << endl;
+                    continue;
+                }
+                if (print_debug)
+                    cout << "SwitchableBreakCycles: try to break cycle from edge " << fromNode << " ( task " << from_taskID << " step " << from_taskStep << " ) to " << toNode << " ( task " << to_taskID << " step " << to_taskStep << " )" << endl;
+
+                bool succ = SwitchableBreakCycles(copiedGraph, from_taskID, from_taskStep, to_taskID, to_taskStep, depth + 1, updated_task_step_copy, trail);
+                if (succ)
+                {
+                    cycle_break_succ[i] = true;
+                }
+            }
+
+            if (!cycle_break_succ[i])
+            { // if one cycle can not break
+                return false;
+            }
+        }
+
+        if (std::all_of(cycle_break_succ.begin(), cycle_break_succ.end(), [](bool b){ return b; })) // if all cycles can be broken
+        {
+            if (print_debug) cout << "all cycles can be broken ~ depth " << depth << " update_task_step_copy size is " << updated_task_step_copy.size() << endl;
+            graph = copiedGraph;
+            updated_task_step = updated_task_step_copy;
+            return succ;
+        }
+    }
+
+    return false;
+}
+
+// returns true if there's no cycle or only one cycle
+// SwitchVertex will switch all the type-2 in_edges of (taskID, taskStep); so the original cycle must be broken; but there could be new cycles introduced by other task's dependencies
+bool AgentAssigner::SwitchVertexCycles(DirectedGraph &copiedGraph, vector<vector<int>> &cycles, int taskID, int taskStep, vector<pair<pair<int, int>, pair<int, int>>> &updated_task_step)
+{
+
+    int ori_to_TaskID = taskID;
+    int ori_to_TaskStep = taskStep; // try to free the next location
+    int ori_to_vID = taskStep2id[make_tuple(taskID, ori_to_TaskStep)];
+    cout << "switch vertex " << ori_to_vID << " for task " << taskID << " at step " << taskStep << endl;
+    auto from_nodes_vID = copiedGraph.toFrom[ori_to_vID];
+    bool succ = true;
+    int num_of_cycle = 0;
+    int num_type1_edge = 0;
+
+    for (auto ori_from_vID : from_nodes_vID)
+    {
+
+        if (print_debug)
+            cout << "from node " << ori_from_vID << endl; // TODO debug del
+        int ori_from_TaskID = get<0>(id2taskStep[ori_from_vID]);
+        int ori_from_TaskStep = get<1>(id2taskStep[ori_from_vID]);
+
+        if (ori_from_TaskID == ori_to_TaskID)
+        { // same task skip type-1 edge
+            num_type1_edge++;
+            continue;
+        }
+
+        cout << "new precedent (ori_from_TaskID) task " << ori_from_TaskID << " at step " << ori_from_TaskStep - 1 << "( now reach step " << taskLoc[ori_from_TaskID] << " )" << endl;
+        if (ori_from_TaskStep <= taskLoc[ori_from_TaskID]) // when from task reach ori_from_TaskStep; the  type-2 edge should be removed
+        {
+            cout << "Error : " << " ori_from_TaskStep " << ori_from_TaskStep << " taskLoc[ori_from_TaskID] " << taskLoc[ori_from_TaskID] << endl;
+        }
+
+        if (!preSwitchCheck(ori_from_TaskID, ori_from_TaskStep, ori_to_TaskID, ori_to_TaskStep))
+        {
+            cout << " preSwitchCheck failed " << endl;
+            return false;
+        }
+        updated_task_step.push_back(make_pair(make_pair(ori_from_TaskID, ori_from_TaskStep), make_pair(ori_to_TaskID, ori_to_TaskStep))); // push back the current task step
+
+        int new_from_vertexID = taskStep2id[make_tuple(ori_to_TaskID, ori_to_TaskStep + one_robust_offset)];
+        int new_to_vertexID = taskStep2id[make_tuple(ori_from_TaskID, ori_from_TaskStep - one_robust_offset)];
+
+        copiedGraph.removeEdge(ori_from_vID, ori_to_vID);
+        copiedGraph.addEdge(new_from_vertexID, new_to_vertexID);
+
+        auto one_cycles = copiedGraph.getCycleInGraph(new_from_vertexID);
+        cycles.insert(cycles.end(), one_cycles.begin(), one_cycles.end());
+
+        if (print_debug)
+            cout << " find cycle size " << one_cycles.size() << " curr_total cycle size " << cycles.size() << endl;
+
+        cout << "original dependency : " << "( " << ori_from_TaskID << " step " << ori_from_TaskStep << " ) --> " << " ( task " << ori_to_TaskID << " step " << ori_to_TaskStep << " ) "
+             << "can switch to " << " ( task " << ori_to_TaskID << " step " << ori_to_TaskStep + 1 << " ) --> " << " ( task " << ori_from_TaskID << " step " << ori_from_TaskStep - 1 << " ) " << endl;
+    }
+
+    if (from_nodes_vID.size() == num_type1_edge)
+    {
+        cout << "switch FAIL : no type 2 edge" << endl;
+        return false;
+    }
+
+    copiedGraph.removeDuplicateCycles(cycles); // remove duplicate cycles
+
+    return succ;
+}
+
+
+
+
+// returns true if there's no cycle or only one cycle
+bool AgentAssigner::SwitchEdgeCycles(DirectedGraph &copiedGraph, vector<vector<int>> &cycles, int ori_from_TaskID, int ori_from_TaskStep, int ori_to_TaskID, int ori_to_TaskStep, vector<pair<pair<int, int>, pair<int, int>>> & updated_task_step)
+{
+    int ori_to_vID = taskStep2id[make_tuple(ori_to_TaskID, ori_to_TaskStep)];
+    int ori_from_vID = taskStep2id[make_tuple(ori_from_TaskID, ori_from_TaskStep)];
+    cout << "switch edge " << ori_from_vID << " (" << ori_from_TaskID << " step " << ori_from_TaskStep << ") --> " << ori_to_vID << " ( " << ori_to_TaskID << " step " << ori_to_TaskStep << ")" << endl;
+
+    if (ori_from_TaskID == ori_to_TaskID)
+    {
+        // type-1 edge can not be switched
+        return false;
+    }
+
+    cout << "new precedent (ori_from_TaskID) task " << ori_from_TaskID << " at step " << ori_from_TaskStep - 1 << "( now reach step " << taskLoc[ori_from_TaskID] << " )" << endl;
+    if (ori_from_TaskStep <= taskLoc[ori_from_TaskID]) // when from task reach ori_from_TaskStep; the  type-2 edge should be removed
+    {
+        cout << "Error : " << " ori_from_TaskStep " << ori_from_TaskStep << " taskLoc[ori_from_TaskID] " << taskLoc[ori_from_TaskID] << endl;
+    }
+
+    if (!preSwitchCheck(ori_from_TaskID, ori_from_TaskStep, ori_to_TaskID, ori_to_TaskStep))
+    {
+        cout << " preSwitchCheck failed " << endl;
+        return false;
+    }
+
+    int new_from_vertexID = taskStep2id[make_tuple(ori_to_TaskID, ori_to_TaskStep + one_robust_offset)];
+    int new_to_vertexID = taskStep2id[make_tuple(ori_from_TaskID, ori_from_TaskStep - one_robust_offset)];
+    updated_task_step.push_back(make_pair(make_pair(ori_from_TaskID, ori_from_TaskStep), make_pair(ori_to_TaskID, ori_to_TaskStep))); // push back the current task step
+    copiedGraph.removeEdge(ori_from_vID, ori_to_vID);
+    copiedGraph.addEdge(new_from_vertexID, new_to_vertexID);
+    bool hasCylce = copiedGraph.hasCycleFromNode(new_from_vertexID);
+    cycles = copiedGraph.getCycleInGraph(new_from_vertexID);
+
+    if (print_debug)
+    {
+        cout << " find cycle size " << cycles.size() << endl;
+        for (auto one_cycle : cycles)
+        {
+            cout << "cycle : ";
+            for (auto node : one_cycle)
+            {
+                cout << node << " ";
+            }
+            cout << endl;
+        }
+    }
+
+
+    return true;
 }

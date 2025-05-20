@@ -30,6 +30,7 @@ int main(int argc, char** argv)
 		("adv_est", po::value<bool>()->default_value(true), "")
 		("switch_simp_graph", po::value<bool>()->default_value(true), "")
 		("overhead", po::value<int>()->default_value(0), "overhead for pickup and release")
+		("trail_threshold", po::value<int>()->default_value(50), "trail threshold for SWITCH 5; break all cycles ")
 
 		
 
@@ -233,6 +234,7 @@ int main(int argc, char** argv)
 		agentAssigner.pickup_offset = vm["overhead"].as<int>();
 		agentAssigner.release_offset = vm["overhead"].as<int>();
 		agentAssigner.switch_simp_graph = vm["switch_simp_graph"].as<bool>();
+		agentAssigner.trail_threshold = vm["trail_threshold"].as<int>();
 
 		//run
 		int f1 = agentAssigner.fail();
