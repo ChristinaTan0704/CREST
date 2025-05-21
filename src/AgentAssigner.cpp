@@ -12,6 +12,7 @@
 #include "CBSHelper.h"
 #include "AgentAssigner.h"
 #include <tuple>
+#include "TPG.h"
 
 int findLastIndex(const vector<std::tuple<XY, int, int, int>> &vec)
 {
@@ -1978,6 +1979,7 @@ bool AgentAssigner::Run()
         {
             TaskAssignment();
             PlanPaths();
+
         }
         int move_timestep = MoveAgents();
         sys_time += move_timestep;
