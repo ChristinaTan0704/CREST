@@ -497,5 +497,7 @@ public:
     bool preSwitchCheck(int ori_from_TaskID, int ori_from_TaskStep, int ori_to_TaskID, int ori_to_TaskStep);
     void updateNodeDep(int ori_to_TaskID, int ori_to_TaskStep);
     void updateEdgeDep(int ori_from_TaskID, int ori_from_TaskStep, int ori_to_TaskID, int ori_to_TaskStep);
+    bool trajReplan(int agentID);
+    void trajReplanMain();
 
 };

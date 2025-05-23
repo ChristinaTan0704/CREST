@@ -1979,6 +1979,7 @@ bool AgentAssigner::Run()
         {
             TaskAssignment();
             PlanPaths();
+            // trajReplanMain();
 
         }
         int move_timestep = MoveAgents();
@@ -3704,3 +3705,204 @@ bool AgentAssigner::SwitchEdgeCycles(DirectedGraph &copiedGraph, vector<vector<i
 
     return true;
 }
+
+
+bool AgentAssigner::trajReplan(int agentID)
+{
+
+    TPG TPG(agent_Paths, taskTrajInfo, agentPickupLen, agentCarryLen, agentCarryingStep, agent_assignTask, curr_graph, taskLoc, task_carryAgent, taskStep2id, id2taskStep);
+    int start_time = agentPickupLen[agentID] + agentCarryLen[agentID] - release_offset - 1; // -1 is because the agentID is starting at the locaiton 
+    auto mapf_solution = TPG.get_normalized_mapf(start_time);
+    std::map<int, vector<pair<int, int>>> space_time_obstacles;
+    set<int> finished_shelves;
+
+    // get the space_time_obstacles for carrying shelves that has planned path
+    for (auto one_shelf : agent_assignTask)
+    {
+        if (one_shelf != -1 && task_carryAgent[one_shelf] != agentID)
+        {
+            for (int i = 0; i < mapf_solution[one_shelf].size(); ++i)
+            {
+                space_time_obstacles[one_shelf] = mapf_solution[one_shelf];
+            }
+        }
+    }
+
+    // get finished_shelves
+    for (int shelf_i=0; shelf_i < taskTrajInfo.size(); ++shelf_i)
+    {
+        if (isTaskFinished(shelf_i))
+        {
+            finished_shelves.insert(shelf_i);
+        }
+    }
+    
+
+
+    if (print_debug){
+        cout << "mapf start time " << start_time << endl;
+        cout << "agent planned paths    : " << endl;
+        for (int i = 0; i < agentNum; ++i)
+        {
+            cout << "agent " << i << " : ";
+            for (int j = 0; j < agent_Paths[i].size(); ++j)
+            {
+                cout << "(" << agent_Paths[i][j].first << "," << agent_Paths[i][j].second << " @ " << j << ") --> ";
+            }
+            cout << endl;
+        }
+        
+        for (int i = 0; i < agent_assignTask.size(); ++i)
+        {
+            if (agent_assignTask[i] != -1)
+            {
+                int taskID = agent_assignTask[i];
+                cout << " normalized mapf_solution for agent " << i << " taskID " << taskID << " : ";
+                for (int j = 0; j < mapf_solution[taskID].size(); ++j)
+                {
+                    cout << "(" << mapf_solution[taskID][j].first << "," << mapf_solution[taskID][j].second << ") --> ";
+                } 
+                
+            }
+        }
+
+        cout << "space_time_obstacles : " << endl;
+        for (auto one_shelf : space_time_obstacles)
+        {
+            int taskID = one_shelf.first;
+            cout << "taskID " << taskID << " soft obstacles : ";
+            for (int i = 0; i < one_shelf.second.size(); ++i)
+            {
+                cout << "(" << one_shelf.second[i].first << "," << one_shelf.second[i].second << " @ " << i << ") --> ";
+            }
+            cout << endl;
+        }
+    }
+   
+}
+
+
+
+
+void AgentAssigner::trajReplanMain()
+{
+    trajReplan(0); // TODO del
+    return; // TODO del
+
+
+    UpdatableAgentHeap heap;
+    vector<int> heap_agents;
+    for (int agent_id = 0; agent_id < agentNum; ++agent_id)
+    {
+        if (idle_agents.find(agent_id) != idle_agents.end())
+        {
+            if (print_debug)
+                cout << "agent " << agent_id << " is idle to parking " << endl;
+            continue;
+        }
+        // available and assigned agent
+        if (avail_agents.find(agent_id) != avail_agents.end())
+        {
+            heap.push({agent_id, 0, true});
+        }
+        // previously assigned agent
+        else
+        {
+            heap.push({agent_id, (int)agent_Paths[agent_id].size() - agentDummyLen[agent_id] - release_offset, true});
+        }
+        heap_agents.push_back(agent_id);
+    }
+
+    // plan paths for non-idle agent (agent that has a task)
+    set<int> finished_agents;
+    while (heap.top().movable != false)
+    {
+
+        if (print_debug)
+            heap.print_heap();
+
+        AgentTime replan_agent = heap.top();
+        int agentID = replan_agent.agentId;
+        int taskID = agent_assignTask[agentID];
+
+        // if the end point is already the end of the trajectory; not movable and skip
+        if (taskPlannedStep[taskID] >= taskTrajInfo[taskID].size() - 1)
+        {
+            heap.update({agentID, replan_agent.time, false});
+            finished_agents.insert(agentID);
+            if (print_debug)
+                cout << "BREAK : " << "agent " << agentID << " is carrying task  " << agent_assignTask[agentID] << " to the end " << taskPlannedStep[taskID] << " / " << taskTrajInfo[taskID].size() - 1 << endl;
+            continue;
+        }
+
+        int next_step_avail_time = (int)getTaskLocAvailTime(taskID, taskPlannedStep[taskID] + 1);
+        int next_step_earlist_reach_time = (int)(sys_time + agent_Paths[agentID].size() - agentDummyLen[agentID] - release_offset + 1);
+
+        // IF end point can continue ; end time should available at the time arrived at that location ; "pickup_offset + release_offset" is beucase allowing the task to hold and wait, if it's (pickup_offset + release_offset) timestep we can already relase and pickup a nearby task
+        if (print_debug)
+        {
+            cout << "CONTINUE CHECK : agentID " << agentID << " taskID " << taskID << " taskPlannedStep[taskID] " << taskPlannedStep[taskID] << endl;
+            cout << "next_step_avail_time " << next_step_avail_time << " next_step_earlist_reach_time " << next_step_earlist_reach_time << "( taskID " << taskID << " sys_time " << sys_time << " agent_Paths[agentID].size()" << agent_Paths[agentID].size() << " agentDummyLen " << agentDummyLen[agentID] << " agentCarryLen " << agentCarryLen[agentID] << " release_offset " << release_offset << " )" << endl;
+        }
+
+        // TODO add more condition here
+
+        if ((agentCarryLen[agentID] > 0 && next_step_avail_time <= next_step_earlist_reach_time) || (avail_agents.find(agentID) != avail_agents.end() && agentCarryLen[agentID] == 0)) // if end point is available OR it's the task assigned to a free agent
+        {
+            if (print_debug)
+                cout << " TRY  CONTINUE ON END POINT avail " << (avail_agents.find(agentID) != avail_agents.end()) << endl;
+            int succ = SingleAgentPlanPath(agentID, taskID);
+            if (succ)
+            {
+                heap.makeAllMovable(finished_agents);
+                int agent_time = agent_Paths[agentID].size() - agentDummyLen[agentID] - release_offset;
+                heap.update({agentID, agent_time, false});
+            }
+            else
+            {
+                heap.update({agentID, replan_agent.time, false});
+            }
+        }
+        // If end point is blocked
+        else if (agentCarryLen[agentID] > 0 && (next_step_avail_time == INT_MAX) && SwitchableMain(taskID, taskPlannedStep[taskID] + 1))
+        {
+            if (print_debug)
+                cout << " TRY  CONTINUE ON SWITCHED POINT " << endl;
+            int succ = SingleAgentPlanPath(agentID, taskID);
+            if (succ)
+            {
+                heap.makeAllMovable(finished_agents);
+                int agent_time = agent_Paths[agentID].size() - agentDummyLen[agentID] - release_offset;
+                heap.update({agentID, agent_time, false});
+            }
+            else
+            {
+                heap.update({agentID, replan_agent.time, false});
+            }
+        }
+        else if (agentCarryLen[agentID] > 0 && (next_step_avail_time == INT_MAX) && trajReplan(agentID))
+        {
+            if (print_debug)
+                cout << " TRY  CONTINUE ON SWITCHED POINT " << endl;
+            int succ = SingleAgentPlanPath(agentID, taskID);
+            if (succ)
+            {
+                heap.makeAllMovable(finished_agents);
+                int agent_time = agent_Paths[agentID].size() - agentDummyLen[agentID] - release_offset;
+                heap.update({agentID, agent_time, false});
+            }
+            else
+            {
+                heap.update({agentID, replan_agent.time, false});
+            }
+        }
+        // TODO add replan path here
+        else
+        { // skip
+            if (print_debug)
+                cout << "BREAK : " << "agent " << agentID << " is carrying task " << agent_assignTask[agentID] << " till step " << taskPlannedStep[taskID] << " / " << taskTrajInfo[taskID].size() - 1 << endl;
+            heap.update({agentID, replan_agent.time, false});
+        }
+    }
+}
+
