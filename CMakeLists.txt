@@ -1,4 +1,4 @@
-project(simu)
+project(debug)
 
 cmake_minimum_required (VERSION 2.6)
 
@@ -8,11 +8,11 @@ ENDIF()
 
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++14")
 
-include_directories("inc")
-file(GLOB SOURCES "src/*.cpp")
-add_executable(simu ${SOURCES})
+include_directories("inc" "inc/CBS" "inc/PIBT")
+file(GLOB SOURCES "src/*.cpp" "src/CBS/*.cpp" "src/PIBT/*.cpp")
+add_executable(debug ${SOURCES})
 
 # Find Boost
 find_package(Boost REQUIRED COMPONENTS program_options system filesystem)
 include_directories( ${Boost_INCLUDE_DIRS} )
-target_link_libraries(simu ${Boost_LIBRARIES})
+target_link_libraries(debug ${Boost_LIBRARIES})

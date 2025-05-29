@@ -1,143 +1,158 @@
 #pragma once
-
-#include"common.h"
-
+#include "common.h"
+#include <list>
+#include <vector>
+#include <string>
+#include <utility>
+#include <cassert>
 
 // Currently only works for undirected unweighted 4-neighbor grids
-class Instance
+class Instance 
 {
 public:
-	int num_of_cols = 0;
-	int num_of_rows = 0;
-	int map_size = 0;
+    int num_of_cols = 0;
+    int num_of_rows = 0;
+    int map_size = 0;
 
-	Instance() = default;
-	Instance(const string& map_fname, const string& agent_fname,
-		int num_of_agents = 0, const string& agent_indices = "",
-		int num_of_rows = 0, int num_of_cols = 0, int num_of_obstacles = 0, int warehouse_width = 0);
-	// read map and agent conf directly from memory
-	Instance(vector<vector<bool>> map, vector<pair<pair<int, int>, pair<int, int>>> agent,
-		int num_of_agents = 0, const string& agent_indices = "", int num_of_rows = 0,
-		int num_of_cols = 0, int num_of_obstacles = 0, int warehouse_width = 0);
-
-	void printAgents() const;
+    Instance() = default;
+    Instance(const std::string& map_fname, const std::string& agent_fname,
+        int num_of_agents = 0, const std::string& agent_indices = "",
+        int num_of_rows = 0, int num_of_cols = 0, int num_of_obstacles = 0, int warehouse_width = 0);
+    // read map and agent conf directly from memory
+    Instance(std::vector<std::vector<bool>> map, std::vector<std::pair<std::pair<int, int>, std::pair<int, int>>> agent,
+        int num_of_agents = 0, const std::string& agent_indices = "", int num_of_rows = 0,
+        int num_of_cols = 0, int num_of_obstacles = 0, int warehouse_width = 0);
 
 
-	inline bool isObstacle(int loc) const { return my_map[loc]; }
-	inline bool validMove(int curr, int next) const
-	{
-		if (next < 0 || next >= map_size)
-			return false;
-		if (my_map[next])
-			return false;
-		return getManhattanDistance(curr, next) < 2;
-	}
 
-	list<int> getNeighbors(int curr) const;
-	inline int linearizeCoordinate(int row, int col) const { return (this->num_of_cols * row + col); }
-	inline int linearizeCoordinate(const pair<int, int>& cell) const { return linearizeCoordinate(cell.first, cell.second); }
-	inline int getRowCoordinate(int id) const { return id / this->num_of_cols; }
-	inline int getColCoordinate(int id) const { return id % this->num_of_cols; }
-	inline pair<int, int> getCoordinate(int id) const { return make_pair(id / this->num_of_cols, id % this->num_of_cols); }
-	inline int getCols() const { return num_of_cols; }
+    void printAgents() const;
+    std::string getMapFile() const { return map_fname; }
+    std::vector<int> getStarts() const { return start_locations; }
+    std::vector<int> getGoals() const { return goal_locations; }
+    std::string getInstanceName() const { return agent_fname; }
+    int getDefaultNumberOfAgents() const { return num_of_agents; }
 
-	inline int getManhattanDistance(int loc1, int loc2) const
-	{
-		int loc1_x = getRowCoordinate(loc1);
-		int loc1_y = getColCoordinate(loc1);
-		int loc2_x = getRowCoordinate(loc2);
-		int loc2_y = getColCoordinate(loc2);
-		return abs(loc1_x - loc2_x) + abs(loc1_y - loc2_y);
-	}
+    inline bool isObstacle(int loc) const { return my_map[loc]; }
+    inline bool validMove(int curr, int next) const
+    {
+        if (next < 0 || next >= map_size)
+            return false;
+        if (my_map[next])
+            return false;
+        return getManhattanDistance(curr, next) < 2;
+    }
 
-	static inline int getManhattanDistance(const pair<int, int>& loc1, const pair<int, int>& loc2)
-	{
-		return abs(loc1.first - loc2.first) + abs(loc1.second - loc2.second);
-	}
-	int walkCounterClockwise(int from, int to) const
-	{
-		assert(validMove(from, to));
-		int dir = turnLeft(to - from);
-		while (!validMove(from, from + dir))
-			dir = turnLeft(dir);
-		return from + dir;
-	}
-	inline int turnLeft(int dir) const
-	{
-		if (dir == 1)
-			return -num_of_cols;
-		else if (dir == -num_of_cols)
-			return -1;
-		else if (dir == -1)
-			return num_of_cols;
-		else if (dir == num_of_cols)
-			return 1;
-		else
-			return 0;
-	}
-	inline int turnRight(int dir) const
-	{
-		if (dir == 1)
-			return num_of_cols;
-		else if (dir == num_of_cols)
-			return -1;
-		else if (dir == -1)
-			return -num_of_cols;
-		else if (dir == -num_of_cols)
-			return 1;
-		else
-			return 0;
-	}
-	bool isCorner(int loc) const
-	{
-		return(loc == 0 || loc == num_of_cols - 1
-			|| loc == num_of_rows * num_of_cols - num_of_cols
-			|| loc == num_of_rows * num_of_cols - 1);
-	}
-	int getDegree(int loc) const // return the number of neighbors
-	{
-		assert(loc >= 0 && loc < map_size && !my_map[loc]);
-		int degree = 0;
-		if (0 < loc - num_of_cols && !my_map[loc - num_of_cols])
-			degree++;
-		if (loc + num_of_cols < map_size && !my_map[loc + num_of_cols])
-			degree++;
-		if (loc % num_of_cols > 0 && !my_map[loc - 1])
-			degree++;
-		if (loc % num_of_cols < num_of_cols - 1 && !my_map[loc + 1])
-			degree++;
-		return degree;
-	}
+    std::list<int> getNeighbors(int curr) const;
+    inline int linearizeCoordinate(int row, int col) const { return (this->num_of_cols * row + col); }
+    inline int linearizeCoordinate(const std::pair<int, int>& cell) const { return linearizeCoordinate(cell.first, cell.second); }
+    inline int getRowCoordinate(int id) const { return id / this->num_of_cols; }
+    inline int getColCoordinate(int id) const { return id % this->num_of_cols; }
+    inline std::pair<int, int> getCoordinate(int id) const { return std::make_pair(id / this->num_of_cols, id % this->num_of_cols); }
+    inline int getCols() const { return num_of_cols; }
 
-	int getDefaultNumberOfAgents() const { return num_of_agents; }
+    inline int getManhattanDistance(int loc1, int loc2) const
+    {
+        int loc1_x = getRowCoordinate(loc1);
+        int loc1_y = getColCoordinate(loc1);
+        int loc2_x = getRowCoordinate(loc2);
+        int loc2_y = getColCoordinate(loc2);
+        return abs(loc1_x - loc2_x) + abs(loc1_y - loc2_y);
+    }
+
+    static inline int getManhattanDistance(const std::pair<int, int>& loc1, const std::pair<int, int>& loc2)
+    {
+        return abs(loc1.first - loc2.first) + abs(loc1.second - loc2.second);
+    }
+
+    int walkCounterClockwise(int from, int to) const
+    {
+        assert(validMove(from, to));
+        int dir = turnLeft(to - from);
+        while (!validMove(from, from + dir))
+            dir = turnLeft(dir);
+        return from + dir;
+    }
+
+    inline int turnLeft(int dir) const
+    {
+        if (dir == 1)
+            return -num_of_cols;
+        else if (dir == -num_of_cols)
+            return -1;
+        else if (dir == -1)
+            return num_of_cols;
+        else if (dir == num_of_cols)
+            return 1;
+        else
+            return 0;
+    }
+
+    inline int turnRight(int dir) const
+    {
+        if (dir == 1)
+            return num_of_cols;
+        else if (dir == num_of_cols)
+            return -1;
+        else if (dir == -1)
+            return -num_of_cols;
+        else if (dir == -num_of_cols)
+            return 1;
+        else
+            return 0;
+    }
+
+    bool isCorner(int loc) const
+    {
+        return(loc == 0 || loc == num_of_cols - 1
+            || loc == num_of_rows * num_of_cols - num_of_cols
+            || loc == num_of_rows * num_of_cols - 1);
+    }
+
+    int getDegree(int loc) const // return the number of neighbors
+    {
+        assert(loc >= 0 && loc < map_size && !my_map[loc]);
+        int degree = 0;
+        if (0 <= loc - num_of_cols && !my_map[loc - num_of_cols])
+            degree++;
+        if (loc + num_of_cols < map_size && !my_map[loc + num_of_cols])
+            degree++;
+        if (loc % num_of_cols > 0 && !my_map[loc - 1])
+            degree++;
+        if (loc % num_of_cols < num_of_cols - 1 && !my_map[loc + 1])
+            degree++;
+        return degree;
+    }
+
+    void savePaths(const std::string& file_name, const std::vector<Path*>& paths) const;
+    bool validateSolution(const std::vector<Path*>& paths, int sum_of_costs, int num_of_colliding_pairs) const;
 
 private:
-	// int moves_offset[MOVE_COUNT];
-	vector<bool> my_map;
-	string map_fname;
-	string agent_fname;
-	vector<vector<bool>>map_raw;
-	vector<pair<pair<int, int>, pair<int, int>>>agent_raw;
-	string agent_indices;
-	int num_of_agents = 0;
-	vector<int> start_locations;
-	vector<int> goal_locations;
+    std::vector<bool> my_map;
+    std::string map_fname;
+    std::string agent_fname;
+    std::vector<std::vector<bool>> map_raw;
+    std::vector<std::pair<std::pair<int, int>, std::pair<int, int>>> agent_raw;
+    std::string agent_indices;
+    int num_of_agents = 0;
+    std::vector<int> start_locations;
+    std::vector<int> goal_locations;
 
-	bool loadMap();
-	void printMap() const;
-	void saveMap() const;
+    bool nathan_benchmark = true;
 
-	bool loadAgents();
-	void saveAgents() const;
+    bool loadMap();
+    void printMap() const;
+    void saveMap() const;
+    void saveNathan() const;
 
-	void generateConnectedRandomGrid(int rows, int cols, int obstacles); // initialize new [rows x cols] map with random obstacles
-	void generateRandomAgents(int warehouse_width);
-	bool addObstacle(int obstacle); // add this obsatcle only if the map is still connected
-	bool isConnected(int start, int goal) const; // run BFS to find a path between start and goal, return true if a path exists.
+    bool loadAgents();
+    void saveAgents() const;
 
-	int randomWalk(int loc, int steps) const;
+    void generateConnectedRandomGrid(int rows, int cols, int obstacles);
+    void generateRandomAgents(int warehouse_width);
+    bool addObstacle(int obstacle);
+    bool isConnected(int start, int goal) const;
 
-	// Class  SingleAgentSolver can access private members of Node
-	friend class SingleAgentSolver;
+    int randomWalk(int loc, int steps) const;
+
+    friend class SingleAgentSolver;
 };
-

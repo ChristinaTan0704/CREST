@@ -10,7 +10,7 @@
 #include<chrono>
 #include<random>
 #include"CBSHelper.h"
-#include "graph.h"
+#include "directGraph.h"
 
 
 #include <vector>
@@ -459,6 +459,9 @@ public:
     int sys_time = 0;
     int edge_constraint = 0;
 
+    int pickup_count = 0;
+    int pre_dep_num = 0;
+
     // shelf assignement
     set<int> avail_agents;
     set<int> avail_tasks;
@@ -476,6 +479,8 @@ public:
     vector<int> agentCarryLen; // store the path length of the carrying path
     vector<int> agentDummyLen; // store the path length of the dummy path
     int one_robust_offset = 1; // (1) is not 1-robust (2) is 1-robust
+    int switch_count = -1; // count the number of switches
+    int switch_succ_count = -1; // count the number of successful switches
 
     int getSatTime(int currTaskID);
     vector<int> GreedyAssign(vector<vector<int>> dis);
@@ -499,5 +504,7 @@ public:
     void updateEdgeDep(int ori_from_TaskID, int ori_from_TaskStep, int ori_to_TaskID, int ori_to_TaskStep);
     bool trajReplan(int agentID);
     void trajReplanMain();
+    int getType2DepNum(); // get the num of type 2 dependencies
+    int traj_replan_window = 5;
 
 };

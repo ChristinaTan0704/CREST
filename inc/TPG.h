@@ -9,7 +9,7 @@
 #include <fstream>
 #include "common.h"
 #include "CBSHelper.h"
-#include "graph.h"
+#include "directGraph.h"
 
 struct pair_hash {
     template <class T1, class T2>
@@ -346,10 +346,10 @@ public:
             mapf_t++;
         }
 
-        print_mapf(); // TODO delete later
-        mapf_collision_check(); // TODO delete later
-        check_pass_all_locs(taskTrajInfo, taskLocCopy); // TODO delete later
-        exit(0); // TODO del later
+        // print_mapf(); // TODO delete later
+        // mapf_collision_check(); // TODO delete later
+        // check_pass_all_locs(taskTrajInfo, taskLocCopy); // TODO delete later
+//        exit(0); // TODO del later
     }
 
     

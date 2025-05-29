@@ -11,11 +11,10 @@ public:
 	open_handle_t open_handle;
 	focal_handle_t focal_handle;
 
-
 	AStarNode() : LLNode() {}
-
-	AStarNode(int loc, int g_val, int h_val, LLNode* parent, int timestep, int num_of_conflicts = 0, bool in_openlist = false) :
-		LLNode(loc, g_val, h_val, parent, timestep, num_of_conflicts, in_openlist) {}
+    AStarNode(const AStarNode& other) : LLNode(other) {} // copy everything except for handles
+	AStarNode(int loc, int g_val, int h_val, LLNode* parent, int timestep, int num_of_conflicts) :
+		LLNode(loc, g_val, h_val, parent, timestep, num_of_conflicts) {}
 
 
 	~AStarNode() {}
@@ -41,7 +40,8 @@ public:
 			return (s1 == s2) || (s1 && s2 &&
                         s1->location == s2->location &&
                         s1->timestep == s2->timestep &&
-						s1->wait_at_goal == s2->wait_at_goal);
+						s1->wait_at_goal == s2->wait_at_goal &&
+						s1->is_goal == s2->is_goal);
 		}
 	};
 };
@@ -50,16 +50,27 @@ public:
 class SpaceTimeAStar: public SingleAgentSolver
 {
 public:
+    // find path by time-space A* search
+    // Returns a shortest path that does not collide with paths in the path table
+    //Path findOptimalPath(const PathTable& path_table);
+    //Path findOptimalPath(const ConstraintTable& constraint_table, const PathTableWC& path_table);
 	// find path by time-space A* search
 	// Returns a shortest path that satisfies the constraints of the give node  while
 	// minimizing the number of internal conflicts (that is conflicts with known_paths for other agents found so far).
 	// lowerbound is an underestimation of the length of the path in order to speed up the search.
 	Path findOptimalPath(const HLNode& node, const ConstraintTable& initial_constraints,
 						const vector<Path*>& paths, int agent, int lower_bound);
+
+    // find path by time-space A* search
+    // Returns a path that satisfies the constraint_table while
+    // minimizing the number of conflicts with constraint_table, breaking ties by the path length.
+    Path findPath(const ConstraintTable& constraint_table);
+
 	pair<Path, int> findSuboptimalPath(const HLNode& node, const ConstraintTable& initial_constraints,
 		const vector<Path*>& paths, int agent, int lowerbound, double w);  // return the path and the lowerbound
 
-	int getTravelTime(int start, int end, const ConstraintTable& constraint_table, int upper_bound);
+
+    int getTravelTime(int start, int end, const ConstraintTable& constraint_table, int upper_bound);
 
 	string getName() const { return "AStar"; }
 
@@ -72,8 +83,6 @@ private:
 	typedef pairing_heap< AStarNode*, compare<AStarNode::secondary_compare_node> > heap_focal_t;
 	heap_open_t open_list;
 	heap_focal_t focal_list;
-
-    ConstraintTable constraint_table;
 
 	// define typedef for hash_map
 	typedef unordered_set<AStarNode*, AStarNode::NodeHasher, AStarNode::eqnode> hashtable_t;

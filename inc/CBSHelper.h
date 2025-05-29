@@ -66,48 +66,15 @@ public:
 		//////////////////////////////////////////////////////////////////////
 		/// initialize the solver
 		//////////////////////////////////////////////////////////////////////
-		vector<ConstraintTable> initial_constraints;
 		vector<SingleAgentSolver *> search_engines;
 		vector<Path> past_paths;
 		vector<vector<int>> futurePathTr(agentNum);
 		bool sipp = vm["sipp"].as<bool>();
-		initial_constraints.resize(agentNum,
-								   ConstraintTable(instance.num_of_cols, instance.map_size));
-
 		search_engines.resize(agentNum);
 
-		for (int i = 0; i < agentNum; i++)
-		{
-			if (sipp)
-				search_engines[i] = new SIPP(instance, i);
-			else
-				search_engines[i] = new SpaceTimeAStar(instance, i);
-			if (constraints.size() > i)
-			{
-				for (auto cons : constraints[i])
-				{
-					if (cons.first.second == XY(-1, -1))
-					{
-						initial_constraints[i].insert2CT(instance.linearizeCoordinate(cons.first.first), cons.second, cons.second + 1);
-					}
-					else
-					{
-						initial_constraints[i].insert2CT(instance.linearizeCoordinate(cons.first.first),
-														 instance.linearizeCoordinate(cons.first.second), cons.second, cons.second + 1);
-					}
-				}
-			}
-		}
-		for (int i = 0; i < min((int)futurePath.size(), agentNum); ++i)
-		{
-			for (auto p : futurePath[i])
-			{
-				futurePathTr[i].push_back(instance.linearizeCoordinate(p));
-			}
-		}
 		conflict_selection conflict = conflict_selection::EARLIEST;
 		node_selection n = node_selection::NODE_CONFLICTPAIRS;
-		ECBS ecbs(search_engines, initial_constraints, past_paths, vm["screen"].as<int>());
+		ECBS ecbs(instance, false, vm["screen"].as<int>());
 		ecbs.setPrioritizeConflicts(vm["prioritizingConflicts"].as<bool>());
 		ecbs.setDisjointSplitting(vm["disjointSplitting"].as<bool>());
 		ecbs.setBypass(vm["bypass"].as<bool>());
@@ -120,8 +87,6 @@ public:
 		ecbs.setNodeSelectionRule(n);
 		ecbs.setSavingStats(vm["stats"].as<bool>());
 		ecbs.setHighLevelSolver(s, subopt);
-		// ecbs.setHighLevelSolver(s, vm["suboptimality"].as<double>());
-		ecbs.setFuturePath(futurePathTr);
 		ecbs.use_chain_conflict = chain_conflict;
 		//////////////////////////////////////////////////////////////////////
 		// run
@@ -141,6 +106,7 @@ public:
 			lowerbound = ecbs.getLowerBound();
 			ecbs.randomRoot = true;
 			cout << "Failed to find solutions in Run " << i << endl;
+			
 		}
 		return ecbs.solution_found;
 	}
@@ -362,7 +328,7 @@ public:
 			int sol = -1;
 			std::map<unsigned long long, AInfo> hash2Node;
 			// multi-label A* search
-			int max_node_num = 10000 ; // mX * mX * mY * mY
+			int max_node_num = 100 ; // mX * mX * mY * mY
 			bool print_debug = true;
 			while (!open.empty())
 			{
@@ -592,7 +558,9 @@ public:
 			{
 				printf("check failed!!!!!!\n");
 			}
+			
 		}
+		cout << "expand_ll_node : " << expand_ll_node << endl;
 		// printf("70\n");
 		// cout <<"done"<< endl;
 		return true;
@@ -697,7 +665,7 @@ public:
 		int sol = -1;
 		std::map<unsigned long long, AInfo> hash2Node;
 		// multi-label A* search
-		int max_node_num = mX * mX * mY * mY;
+		int max_node_num = 100; //  mX * mX * mY * mY
 		while (!open.empty())
 		{
 			expand_ll_node++;
@@ -921,10 +889,10 @@ public:
 			auto last_pair = (*curParkSol.rbegin()).first; // Dereference reverse iterator
 			cout << "curParkSol[0] " << curParkSol[0].first.first << "," << curParkSol[0].first.second << " start_loc " << start_loc.first << "," << start_loc.second << " *dummyPath.rbegin()  " << last_pair.first << "," << last_pair.second << " first_goal_loc " << first_goal_loc.first << "," << first_goal_loc.second << endl;
 		}
+		cout << "expand_ll_node : " << expand_ll_node << endl;
 
 		curSol.clear();
 		curParkSol.clear();
-
 		return true;
 	}
 

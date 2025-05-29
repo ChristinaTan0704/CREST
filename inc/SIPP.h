@@ -1,47 +1,46 @@
 ﻿#pragma once
+#include <boost/functional/hash.hpp>
 #include "SingleAgentSolver.h"
 #include "ReservationTable.h"
 
 class SIPPNode: public LLNode
 {
 public:
+	// map representation
+	
 	// define a typedefs for handles to the heaps (allow up to quickly update a node in the heap)
 	typedef boost::heap::pairing_heap< SIPPNode*, compare<SIPPNode::compare_node> >::handle_type open_handle_t;
 	typedef boost::heap::pairing_heap< SIPPNode*, compare<SIPPNode::secondary_compare_node> >::handle_type focal_handle_t;
 	open_handle_t open_handle;
 	focal_handle_t focal_handle;
-
-	Interval interval;
-
-	SIPPNode() : LLNode() {}
-
-	SIPPNode(int loc, int g_val, int h_val, SIPPNode* parent, int timestep, const Interval& interval, int num_of_conflicts = 0, bool in_openlist = false) :
-		LLNode(loc, g_val, h_val, parent, timestep, num_of_conflicts, in_openlist), interval(interval) {}
-
-	SIPPNode(const SIPPNode& other)
-	{
-		location = other.location;
-		g_val = other.g_val;
-		h_val = other.h_val;
-		parent = other.parent;
-		timestep = other.timestep;
-		in_openlist = other.in_openlist;
-		open_handle = other.open_handle;
-		focal_handle = other.focal_handle;
-		num_of_conflicts = other.num_of_conflicts;
-		interval = other.interval;
-	}
-	inline double getFVal() const { return g_val + h_val; }
+	int high_generation; // the upper bound with respect to generation
+    int high_expansion; // the upper bound with respect to expansion
+	bool collision_v;
+    SIPPNode() : LLNode() {}
+	SIPPNode(int loc, int g_val, int h_val, SIPPNode* parent, int timestep, int high_generation, int high_expansion,
+	        bool collision_v, int num_of_conflicts) :
+            LLNode(loc, g_val, h_val, parent, timestep, num_of_conflicts), high_generation(high_generation),
+            high_expansion(high_expansion), collision_v(collision_v) {}
+	// SIPPNode(const SIPPNode& other): LLNode(other), high_generation(other.high_generation), high_expansion(other.high_expansion),
+        //                              collision_v(other.collision_v) {}
 	~SIPPNode() {}
 
+	void copy(const SIPPNode& other) // copy everything except for handles
+    {
+	    LLNode::copy(other);
+        high_generation = other.high_generation;
+        high_expansion = other.high_expansion;
+        collision_v = other.collision_v;
+    }
 	// The following is used by for generating the hash value of a nodes
 	struct NodeHasher
 	{
 		std::size_t operator()(const SIPPNode* n) const
 		{
-			size_t loc_hash = std::hash<int>()(n->location);
-			size_t timestep_hash = std::hash<size_t>()(get<0>(n->interval));
-			return (loc_hash ^ (timestep_hash << 1));
+            size_t seed = 0;
+            boost::hash_combine(seed, n->location);
+            boost::hash_combine(seed, n->high_generation);
+            return seed;
 		}
 	};
 
@@ -53,9 +52,12 @@ public:
 		bool operator()(const SIPPNode* n1, const SIPPNode* n2) const
 		{
 			return (n1 == n2) ||
-				(n1 && n2 && n1->location == n2->location && 
-					n1->wait_at_goal == n2->wait_at_goal &&
-					get<0>(n1->interval) == get<0>(n2->interval)); //TODO: do we need to compare timestep here?
+			            (n1 && n2 && n1->location == n2->location &&
+				        n1->wait_at_goal == n2->wait_at_goal &&
+				        n1->is_goal == n2->is_goal &&
+                         n1->high_generation == n2->high_generation);
+                        //max(n1->timestep, n2->timestep) <
+                        //min(get<1>(n1->interval), get<1>(n2->interval))); //overlapping time intervals
 		}
 	};
 };
@@ -63,21 +65,85 @@ public:
 class SIPP: public SingleAgentSolver
 {
 public:
-	// find path by SIPP
+
+vector<bool> my_map;
+	int num_of_cols;
+	int num_of_rows;
+	int map_size;
+	inline int linearizeCoordinate(int row, int col) const { return ( this->num_of_cols * row + col); }
+	inline int getRowCoordinate(int id) const { return id / this->num_of_cols; }
+    inline int getColCoordinate(int id) const { return id % this->num_of_cols; }
+	list<int> getNeighbors(int curr) const
+	{
+		list<int> neighbors;
+		int candidates[4] = {curr + 1, curr - 1, curr + num_of_cols, curr - num_of_cols};
+		for (int next : candidates)
+		{
+			if (validMove(curr, next))
+				neighbors.emplace_back(next);
+		}
+		return neighbors;
+	}
+	inline bool validMove(int curr, int next) const
+    {
+        if (next < 0 || next >= map_size)
+            return false;
+        if (my_map[next])
+            return false;
+        return getManhattanDistance(curr, next) < 2;
+    }
+	inline int getManhattanDistance(int loc1, int loc2) const
+    {
+        int loc1_x = getRowCoordinate(loc1);
+        int loc1_y = getColCoordinate(loc1);
+        int loc2_x = getRowCoordinate(loc2);
+        int loc2_y = getColCoordinate(loc2);
+        return abs(loc1_x - loc2_x) + abs(loc1_y - loc2_y);
+    }
+
+    // find path by SIPP
 	// Returns a shortest path that satisfies the constraints of the give node  while
 	// minimizing the number of internal conflicts (that is conflicts with known_paths for other agents found so far).
 	// lowerbound is an underestimation of the length of the path in order to speed up the search.
+    //Path findOptimalPath(const PathTable& path_table) {return Path(); } // TODO: To implement
+    //Path findOptimalPath(const ConstraintTable& constraint_table, const PathTableWC& path_table);
 	Path findOptimalPath(const HLNode& node, const ConstraintTable& initial_constraints,
 		const vector<Path*>& paths, int agent, int lowerbound);
 	pair<Path, int> findSuboptimalPath(const HLNode& node, const ConstraintTable& initial_constraints,
 		const vector<Path*>& paths, int agent, int lowerbound, double w);  // return the path and the lowerbound
-
-	int getTravelTime(int start, int end, const ConstraintTable& constraint_table, int upper_bound);
-
+    Path findPath(const ConstraintTable& constraint_table); // return A path that minimizes collisions, breaking ties by cost
+    Path findPathTraj(const ConstraintTable& constraint_table); // return A path that minimizes collisions, breaking ties by cost
+    int getTravelTime(int start, int end, const ConstraintTable& constraint_table, int upper_bound);
+	void compute_heuristics_sipp(int map_size, int goal_location);
 	string getName() const { return "SIPP"; }
+
+	SIPP(vector<vector<bool>>& map, pair<int,int> start_xy, pair<int,int> goal_xy): 
+		SingleAgentSolver(map, start_xy, goal_xy){
+		// add safe locations 
+		for (int i = 0; i < map.size(); i++)
+		{
+			for (int j = 0; j < map[i].size(); j++)
+			{
+				if (!map[i][j])
+					my_map.push_back(false);
+				else
+					my_map.push_back(true);
+			}
+		}
+		map_size = my_map.size();
+		num_of_rows = map.size();
+		num_of_cols = map[0].size();
+
+		goal_location = linearizeCoordinate(goal_xy.first, goal_xy.second);
+		start_location = linearizeCoordinate(start_xy.first, start_xy.second);
+		cout << "SIPP: map size = " << map_size << ", start = " << start_location << " ( " << start_xy.first << "," << start_xy.second << ")"
+		     << ", goal = " << goal_location << " ( " << goal_xy.first << "," << goal_xy.second << ")" << endl;
+		compute_heuristics_sipp(map_size, goal_location);
+	}
 
 	SIPP(const Instance& instance, int agent):
 		SingleAgentSolver(instance, agent) {}
+	vector<pair<int,int>> formatPath(Path &path, bool printPath = true); // convert path to (row, col) format
 
 private:
 	// define typedefs and handles for heap
@@ -87,19 +153,19 @@ private:
 	heap_focal_t focal_list;
 
 	// define typedef for hash_map
-	typedef boost::unordered_set<SIPPNode*, SIPPNode::NodeHasher, SIPPNode::eqnode> hashtable_t;
-	hashtable_t allNodes_table;
+	typedef boost::unordered_map<SIPPNode*, list<SIPPNode*>, SIPPNode::NodeHasher, SIPPNode::eqnode> hashtable_t;
+    hashtable_t allNodes_table;
+    list<SIPPNode*> useless_nodes;
+    // Path findNoCollisionPath(const ConstraintTable& constraint_table);
 
+    void updatePath(const LLNode* goal, std::vector<PathEntry> &path);
 
-
-	void generateChild(const Interval& interval, SIPPNode* curr, int next_location,
-		const ReservationTable& reservation_table);
-	
-	// Updates the path datamember
-	void updatePath(const LLNode* goal, std::vector<PathEntry> &path);
-	inline SIPPNode* popNode();
-	inline void pushNode(SIPPNode* node);
+	inline void pushNodeToOpenAndFocal(SIPPNode* node);
+    inline void pushNodeToFocal(SIPPNode* node);
+    inline void eraseNodeFromLists(SIPPNode* node);
 	void updateFocalList();
 	void releaseNodes();
+    bool dominanceCheck(SIPPNode* new_node);
+	void printSearchTree() const;
 };
 
