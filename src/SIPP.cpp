@@ -24,7 +24,7 @@ void SIPP::updatePath(const LLNode* goal, vector<PathEntry> &path)
 }
 
 
-Path SIPP::findPathTraj(const ConstraintTable& constraint_table)
+Path SIPP::findPathTraj(const ConstraintTable& constraint_table, int start_time_step)
 {
     reset();
     //Path path = findNoCollisionPath(constraint_table);
@@ -36,10 +36,11 @@ Path SIPP::findPathTraj(const ConstraintTable& constraint_table)
     if (get<0>(interval) > 0)
         return path;
     auto holding_time = constraint_table.getHoldingTime(goal_location, constraint_table.length_min);
+    cout << "Holding time: " << holding_time << endl;
     auto last_target_collision_time = constraint_table.getLastCollisionTimestep(goal_location);
     // generate start and add it to the OPEN & FOCAL list
     auto h = max(max(my_heuristic[start_location], holding_time), last_target_collision_time + 1);
-    auto start = new SIPPNode(start_location, 0, h, nullptr, 0, get<1>(interval), get<1>(interval),
+    auto start = new SIPPNode(start_location, start_time_step, h, nullptr, 0, get<1>(interval), get<1>(interval),
                                 get<2>(interval), get<2>(interval));
     pushNodeToFocal(start);
 
@@ -124,10 +125,10 @@ Path SIPP::findPathTraj(const ConstraintTable& constraint_table)
         }
     }  // end while loop
 
-    //if (path.empty())
-    //{
-    //    printSearchTree();
-    //}
+    if (path.empty())
+    {
+       printSearchTree();
+    }
     releaseNodes();
     return path;
 }
@@ -484,7 +485,7 @@ void SIPP::printSearchTree() const
     {
         cout << "t=" << t << ":\t";
         for (const auto & n : nodes[t])
-            cout << *n << "[" << n->timestep << "," << n->high_expansion << "),c=" << n->num_of_conflicts << "\t";
+            cout << *n << "[" << n->timestep << "," << n->high_expansion << "),c=" << n->num_of_conflicts << " loc = " << n->location << "(" << getRowCoordinate(n->location) << "," << getColCoordinate(n->location) << ") \t";
         cout << endl;
     }
 }
@@ -592,8 +593,11 @@ vector<pair<int,int>> SIPP::formatPath(Path &path, bool printPath)
     if (printPath)
     {
         cout << "SIPP planned path: ";
-        for (const auto & p : formatted_path)
-            cout << "(" << p.first << "," << p.second << ") --> ";
+        int t = 0;
+        for (const auto & p : formatted_path){
+            cout << "( t " << t << "; " << p.first << "," << p.second << ") --> ";
+            t++;
+        }
         cout << endl;
     }
     return formatted_path;

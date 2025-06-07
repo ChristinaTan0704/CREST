@@ -16,6 +16,7 @@
 #include <vector>
 #include <unordered_map>
 #include <algorithm>
+#include "TPG.h"
 
 struct AgentTime {
     int agentId;
@@ -471,7 +472,6 @@ public:
     vector<int> agent_assignTask;
     std::map<int, int> task_carryAgent;
     std::map<pair<int, int>, int> trajStep_Sat;
-    std::map<pair<int, int>, int> trajStep_Avail;
     vector<vector<XY>> agent_prePaths; // store the previous planned agent paths to save time for re-plan 
     vector<vector<XY>> agent_Paths; // store the agent paths starting from current timestep 
     vector<vector<int>> agentCarryingStep; // store the shelf carrying step of each agent
@@ -481,9 +481,12 @@ public:
     int one_robust_offset = 1; // (1) is not 1-robust (2) is 1-robust
     int switch_count = -1; // count the number of switches
     int switch_succ_count = -1; // count the number of successful switches
+    int traj_one_robust = 1;
 
     int getSatTime(int currTaskID);
     vector<int> GreedyAssign(vector<vector<int>> dis);
+    vector<int> GreedyAssignRoundBase(vector<vector<int>> dis);
+    vector<int> HungarianRoundBase(vector<vector<int>> dis);
     vector<int> GetPriority();
     void TaskAssignment();
     void PlanPaths();
@@ -505,6 +508,12 @@ public:
     bool trajReplan(int agentID);
     void trajReplanMain();
     int getType2DepNum(); // get the num of type 2 dependencies
-    int traj_replan_window = 5;
+    int traj_replan_window = 1; // replan for traj_replan_window steps 
+    int getTrajStep(vector<pair<int,int>> & traj, int start_step);
+    vector<pair<int,int>> getSimpTraj(vector<pair<int,int>> & traj);
+    int seed = 1;
+    int TRAJ_PLAN_OPTION = 2; // 0 - no replan; 1 - replan single agent; 2 - replan a group of agents; 
+    bool trajReplanSingle(int agentID, set<int> & finished_shelves, vector<vector<bool>> mapf_map, int normalized_start_step, vector<vector<pair<int, int>>> & mapf_solution, TPG & TPG);
+    bool trajReplanGroup(int agentID, set<int> & finished_shelves, vector<vector<bool>> mapf_map, int normalized_start_step, vector<vector<pair<int, int>>> & mapf_solution, TPG & TPG);
 
 };

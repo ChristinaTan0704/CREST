@@ -112,7 +112,7 @@ vector<bool> my_map;
 	pair<Path, int> findSuboptimalPath(const HLNode& node, const ConstraintTable& initial_constraints,
 		const vector<Path*>& paths, int agent, int lowerbound, double w);  // return the path and the lowerbound
     Path findPath(const ConstraintTable& constraint_table); // return A path that minimizes collisions, breaking ties by cost
-    Path findPathTraj(const ConstraintTable& constraint_table); // return A path that minimizes collisions, breaking ties by cost
+    Path findPathTraj(const ConstraintTable& constraint_table, int start_time = 0); // return A path that minimizes collisions, breaking ties by cost
     int getTravelTime(int start, int end, const ConstraintTable& constraint_table, int upper_bound);
 	void compute_heuristics_sipp(int map_size, int goal_location);
 	string getName() const { return "SIPP"; }
@@ -140,10 +140,23 @@ vector<bool> my_map;
 		     << ", goal = " << goal_location << " ( " << goal_xy.first << "," << goal_xy.second << ")" << endl;
 		compute_heuristics_sipp(map_size, goal_location);
 	}
-
 	SIPP(const Instance& instance, int agent):
 		SingleAgentSolver(instance, agent) {}
 	vector<pair<int,int>> formatPath(Path &path, bool printPath = true); // convert path to (row, col) format
+
+
+	void update_config(pair<int,int> start_xy, pair<int,int> goal_xy, int max_step = -1){
+		start_location = linearizeCoordinate(start_xy.first, start_xy.second);
+		goal_location = linearizeCoordinate(goal_xy.first, goal_xy.second);
+		cout << "SIPP: start = " << start_location << " ( " << start_xy.first << "," << start_xy.second << ")"
+		     << ", goal = " << goal_location << " ( " << goal_xy.first << "," << goal_xy.second << ")" << endl;
+		compute_heuristics_sipp(map_size, goal_location);
+		if (max_step == -1){
+			max_step = map_size; // default max step
+		}else{
+			max_step = max_step;
+		}
+	};
 
 private:
 	// define typedefs and handles for heap

@@ -32,8 +32,6 @@ int main(int argc, char** argv)
 		("overhead", po::value<int>()->default_value(0), "overhead for pickup and release")
 		("trail_threshold", po::value<int>()->default_value(50), "trail threshold for SWITCH 5; break all cycles ")
 
-		
-
 		// init 1-robust
 		("initR", po::value<bool>()->default_value(true), " generate 1-robust initial solution or not")
 		("logAll", po::value<bool>()->default_value(false), "log all information or not")
