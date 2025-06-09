@@ -425,7 +425,7 @@ public:
                 cout << "########### num_zero_degree_nodes " << num_zero_degree_nodes << " mapf_t " << mapf_t << " max_planned_time " << max_planned_time << endl;
                 // if (mapf_t > max_planned_time && num_zero_degree_nodes == 0)
 
-                if (num_zero_degree_nodes == 0 && (curr_graph.fromTo.size() > 0 || curr_graph.toFrom.size() > 0) && !update_last)
+                if (num_zero_degree_nodes == 0 && (curr_graph.fromTo.size() > 0 || curr_graph.toFrom.size() > 0) && !update_last && mapf_t >= max_planned_time)
                 {
                     cout << "curr_graph.fromTo.size() " << curr_graph.fromTo.size() << " curr_graph.toFrom.size() " << curr_graph.toFrom.size() << endl;
 
@@ -780,7 +780,7 @@ private:
 
     bool is_one_robust(int pre_t, int curr_shelf, pair<int, int> loc)
     {
-
+        return true; // TODO ignore one robust
         if (pre_t < 0){
             return true; // no previous time step, always robust
         }

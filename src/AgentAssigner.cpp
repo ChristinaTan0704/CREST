@@ -239,11 +239,11 @@ AgentAssigner::AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, 
     rawMap = map;
     rawTask = task;
 
-    if (initR){
-        traj_one_robust = 1;
-    }else{
-        traj_one_robust = 0;
-    }
+    // if (initR){
+    //     traj_one_robust = 1;
+    // }else{
+    //     traj_one_robust = 0;
+    // }
 
     vector<vector<pair<int, int>>> rawSolution;
     vector<vector<pair<pair<XY, XY>, int>>> rawConstraints;
@@ -1590,15 +1590,6 @@ bool AgentAssigner::SwitchableMain(int taskID, int taskStep)
     bool switch_succ = false;
     switch_count++;
     cout << "########## SWITCH " << SWITCH << " ########## " << endl;
-
-    if (print_debug){
-        cout << "debug3 check task[65][11] loc : " << taskTrajInfo[65][11].loc.first << "," << taskTrajInfo[65][11].loc.second << " deps : ";
-        for (auto debug_dep : taskTrajInfo[65][11].deps)
-        {
-            cout << "( " << debug_dep.first << "," << debug_dep.second << " loc (" << taskTrajInfo[debug_dep.first][debug_dep.second].loc.first << "," << taskTrajInfo[debug_dep.first][debug_dep.second].loc.second << ") ; ";
-        }
-        cout << endl;
-    }
 
     vector<pair<int, int>> removed_edges; // list of (from_vID, to_vID) edges that are removed
     // int init_dep_num = getType2DepNum(); // TODO del
@@ -3189,8 +3180,11 @@ int AgentAssigner::MoveAgents()
             int toVertex = taskStep2id[make_pair(taskID, taskLoc[taskID] + 1)];
             cout << "task " << taskID << " next step " << taskLoc[taskID] + 1 << " / " << taskTrajInfo[taskID].size() - 1 << " toVertex " << toVertex << endl;
             int inDegree = curr_graph.toFrom.at(toVertex).size();
-            for (int fromVertex : curr_graph.toFrom[toVertex])
+            
+            if (curr_graph.toFrom.find(toVertex) != curr_graph.toFrom.end())
             {
+                for (int fromVertex : curr_graph.toFrom.at(toVertex))
+                {
                 auto fromTaskStep = id2taskStep[fromVertex];
                 int fromTaskID = get<0>(fromTaskStep);
                 int fromTaskStepID = get<1>(fromTaskStep);
@@ -3199,7 +3193,9 @@ int AgentAssigner::MoveAgents()
                     inDegree--;
                 }
                 cout << "toVertex " << toVertex << " fromVertex " << fromVertex << " fromTaskID " << fromTaskID << " fromTaskStepID " << fromTaskStepID << endl;
+                }
             }
+            
             cout << "-- task " << taskID << " type 2 inDegree " << inDegree << endl;
         }
 
@@ -3967,7 +3963,7 @@ bool AgentAssigner::trajReplanGroup(int agentID, set<int> &finished_shelves, vec
             int from_node = taskStep2id[make_tuple(dep.first, dep.second + 1)];
             int to_node = taskStep2id[make_tuple(taskID, step)];
 
-            if (find(agent_assignTask.begin(), agent_assignTask.end(), dep.first) == agent_assignTask.end() && dep.first != taskID && curr_graph.EdgeInGraph(from_node, to_node))
+            if (find(agent_assignTask.begin(), agent_assignTask.end(), dep.first) == agent_assignTask.end() && dep.first != taskID && curr_graph.EdgeInGraph(from_node, to_node) && find(finished_shelves.begin(), finished_shelves.end(), dep.first) == finished_shelves.end())
             {
                 removal_set.insert(dep.first);
                 if (print_debug)
@@ -3998,7 +3994,7 @@ bool AgentAssigner::trajReplanGroup(int agentID, set<int> &finished_shelves, vec
     // hold the planned steps for the carrying task
     for (int shelf_i : agent_assignTask)
     {
-        if (shelf_i != taskID && shelf_i > 0)
+        if (shelf_i != taskID && shelf_i >= 0)
         {
             int hold_step = max(TPG.shelf_constrain_t[shelf_i] - normalized_start_step, 0); // hold the step for the shelf to be carried
             if (print_debug)
@@ -4082,12 +4078,7 @@ bool AgentAssigner::trajReplanGroup(int agentID, set<int> &finished_shelves, vec
         // }
     }
 
-    if (replan_succ){
-        cout << "replan_SUCC : shelves in removal set successfully" << endl;
-    }
-    else{
-        cout << "replan_FAIL : shelves in removal set failed" << endl;
-    }
+
 
     if (print_debug)
     {
@@ -4115,8 +4106,6 @@ bool AgentAssigner::trajReplanGroup(int agentID, set<int> &finished_shelves, vec
             }
 
         }
-
-
         
     }
 
@@ -4154,7 +4143,10 @@ bool AgentAssigner::trajReplanGroup(int agentID, set<int> &finished_shelves, vec
         // }
 
 
-        // auto curr_graph = curr_graph;
+        vector<vector<PointInfo>> taskTrajInfo_copy = taskTrajInfo; // copy the taskTrajInfo to update the information
+        DirectedGraph graph_copy = curr_graph; // copy the current graph to update the information
+        std::map<pair<int, int>, int> trajStep_Sat_copy = trajStep_Sat; // copy the trajStep_Sat to update the information
+
         set<XY> new_pass_locs; // save the new pass locations for the shelves in removal_vec
         map<pair<int, int>, pair<int, int>> oriTaskStep_simpTaskStep; // map from (taskID, taskStep) to (vertexID, loc)
         map<int, vector<XY>> shelf_newSimpTraj; // save the step and the sat time for the task
@@ -4166,6 +4158,12 @@ bool AgentAssigner::trajReplanGroup(int agentID, set<int> &finished_shelves, vec
             for (auto one_loc : shelf_newPath[one_remove_shelf])
             {
                 new_pass_locs.insert(one_loc);
+                if (print_debug) cout << " ( " << one_loc.first << "," << one_loc.second << " ) --> ";
+            }
+            if (print_debug) cout << endl;
+
+            if (one_remove_shelf == 105){
+                int debug = 1;
             }
 
 
@@ -4268,15 +4266,6 @@ bool AgentAssigner::trajReplanGroup(int agentID, set<int> &finished_shelves, vec
                 curr_graph.removeNode(curr_node_id); // remove the node from the graph
                 trajStep_Sat.erase(make_pair(one_remove_shelf, replan_step)); // remove the step from trajStep_Sat
 
-                if (print_debug && one_remove_shelf == 5){
-                    cout << "debug1 check task[65][11] deps : ";
-                    for (auto debug_dep : taskTrajInfo[65][11].deps)
-                    {
-                        cout << "( " << debug_dep.first << "," << debug_dep.second << " loc (" << taskTrajInfo[debug_dep.first][debug_dep.second].loc.first << "," << taskTrajInfo[debug_dep.first][debug_dep.second].loc.second << ") ; ";
-                    }
-                    cout << endl;
-                }
-
             }
             
             
@@ -4322,6 +4311,14 @@ bool AgentAssigner::trajReplanGroup(int agentID, set<int> &finished_shelves, vec
                 int curr_node_id = taskStep2id[make_tuple(one_remove_shelf, taskPlannedStep[one_remove_shelf] + i)];
                 int pre_node_id = taskStep2id[make_tuple(one_remove_shelf, taskPlannedStep[one_remove_shelf] + i - 1)];
                 curr_graph.addEdge(pre_node_id, curr_node_id); // add the edge to the graph
+                if (curr_graph.hasCycleFromNode(curr_node_id))
+                {
+                    cout << "replan fail : adding type-1 edge from shelf " << one_remove_shelf << " step " << taskPlannedStep[one_remove_shelf] + i - 1 << " to step " << taskPlannedStep[one_remove_shelf] + i << " creates a cycle, replan failed" << endl;
+                    curr_graph = graph_copy; // reset the graph to the original one
+                    taskTrajInfo = taskTrajInfo_copy; // reset the taskTrajInfo to the original one
+                    trajStep_Sat = trajStep_Sat_copy; // reset the trajStep_Sat to the original one
+                    return false; // return false if the graph has cycle
+                }
             }
         }
 
@@ -4413,11 +4410,11 @@ bool AgentAssigner::trajReplanGroup(int agentID, set<int> &finished_shelves, vec
                         }
 
 
-                        if (find(taskTrajInfo[to_shelfID][to_step].deps.begin(), taskTrajInfo[to_shelfID][to_step].deps.end(), make_pair(from_shelfID, from_shelfTime)) != taskTrajInfo[to_shelfID][to_step].deps.end())
-                        {
-                            cout << "Wanring : dep from shelf " << from_shelfID << " step " << from_shelfTime << " to shelf " << to_shelfID << " step " << to_step << " already exists, skip" << endl;
-                            continue; // skip if the dep already exists
-                        }
+                        // if (find(taskTrajInfo[to_shelfID][to_step].deps.begin(), taskTrajInfo[to_shelfID][to_step].deps.end(), make_pair(from_shelfID, from_shelfTime)) != taskTrajInfo[to_shelfID][to_step].deps.end())
+                        // {
+                        //     cout << "Wanring : dep from shelf " << from_shelfID << " step " << from_shelfTime << " to shelf " << to_shelfID << " step " << to_step << " already exists, skip" << endl;
+                        //     continue; // skip if the dep already exists
+                        // }
 
                         if (print_debug)
                         {
@@ -4439,21 +4436,25 @@ bool AgentAssigner::trajReplanGroup(int agentID, set<int> &finished_shelves, vec
 
                         if (find(taskTrajInfo[to_shelfID][to_step].deps.begin(), taskTrajInfo[to_shelfID][to_step].deps.end(), make_pair(from_shelfID, from_step - 1)) == taskTrajInfo[to_shelfID][to_step].deps.end())
                         {
-                            taskTrajInfo[to_shelfID][to_step].deps.push_back(make_pair(from_shelfID, from_step - 1)); // add the dep to the taskTrajInfo
+                            taskTrajInfo[to_shelfID][to_step].deps.emplace_back(make_pair(from_shelfID, from_step - 1)); // add the dep to the taskTrajInfo
+                            if (print_debug)
+                            {
+                                cout << "add dep from task " << from_shelfID << " step " << from_step - 1 << " to shelf " << to_shelfID << " step " << to_step << endl;
+                            }
                         }
 
                         
                         curr_graph.addEdge(taskStep2id[make_tuple(from_shelfID, from_step)], taskStep2id[make_tuple(to_shelfID, to_step)]); // add the edge to the graph
-
-
-                        if (print_debug && to_shelfID == 65 && from_shelfID == 5){
-                            cout << "debug2 check task[65][11] deps : ";
-                            for (auto debug_dep : taskTrajInfo[65][11].deps)
-                            {
-                                cout << "( " << debug_dep.first << "," << debug_dep.second << " loc (" << taskTrajInfo[debug_dep.first][debug_dep.second].loc.first << "," << taskTrajInfo[debug_dep.first][debug_dep.second].loc.second << ") ; ";
-                            }
-                            cout << endl;
+                        if (curr_graph.hasCycleFromNode(taskStep2id[make_tuple(to_shelfID, to_step)]))
+                        {
+                            cout << "replan fail : adding type-2 edge from shelf " << from_shelfID << " step " << from_step - 1 << " to step " << to_step << " creates a cycle, replan failed" << endl;
+                            curr_graph = graph_copy; // reset the graph to the original one
+                            taskTrajInfo = taskTrajInfo_copy; // reset the taskTrajInfo to the original one
+                            trajStep_Sat = trajStep_Sat_copy; // reset the trajStep_Sat to the original one
+                            return false; // return false if the graph has cycle
                         }
+
+                      
                     }
                 }
             }
@@ -4485,6 +4486,7 @@ bool AgentAssigner::trajReplanGroup(int agentID, set<int> &finished_shelves, vec
     }
 
 
+
     return replan_succ;
 }
 
@@ -4498,9 +4500,9 @@ bool AgentAssigner::trajReplan(int agentID)
     if (print_debug)
     {
         TPG.print_mapf();
-        if (one_robust_offset > 0){
+        if (traj_one_robust > 0){
             bool debug_one_robust = TPG.mapf_collision_check_one_robust(TPG.mapf);
-            cout << "one_robust_offset is " << one_robust_offset << " check if the graph has cycle with one robust : " << debug_one_robust << endl;
+            cout << "traj_one_robust is " << traj_one_robust << " check if the graph has cycle with one robust : " << debug_one_robust << endl;
             if (!debug_one_robust){
                 exit(1); // exit the program if the graph has cycle
             }
@@ -4600,6 +4602,12 @@ bool AgentAssigner::trajReplan(int agentID)
     }
 
 
+    if (replan_succ){
+        cout << "replan_SUCC : shelves in removal set successfully" << endl;
+    }
+    else{
+        cout << "replan_FAIL : shelves in removal set failed" << endl;
+    }
 
     // if (print_debug){ // TODO del
     //     cout << " ====== check graph after trajReplanGroup " << endl;
@@ -4736,6 +4744,11 @@ bool AgentAssigner::trajReplanSingle(int agentID, set<int> &finished_shelves, ve
 
 void AgentAssigner::trajReplanMain()
 {
+
+    if (TRAJ_PLAN_OPTION == 0){
+        cout << "trajReplanMain : TRAJ_PLAN_OPTION is 0, no replan needed" << endl;
+        return; // no replan needed
+    }
 
 
     cout << " ############ trajReplanMain ############ " << endl;

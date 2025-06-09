@@ -444,7 +444,7 @@ public:
     std::map<std::tuple<int, int>, int> taskStep2id;
     std::map<int, std::tuple<int, int>> id2taskStep;
     DirectedGraph curr_graph;
-
+    
     bool COMPLETE = true;
     bool CONTINUE = false;
     int OPTION;
@@ -481,7 +481,7 @@ public:
     int one_robust_offset = 1; // (1) is not 1-robust (2) is 1-robust
     int switch_count = -1; // count the number of switches
     int switch_succ_count = -1; // count the number of successful switches
-    int traj_one_robust = 1;
+    int traj_one_robust = 0; // (0) is not 1-robust (1) is 1-robust
 
     int getSatTime(int currTaskID);
     vector<int> GreedyAssign(vector<vector<int>> dis);
