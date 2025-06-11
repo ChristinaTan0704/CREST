@@ -482,6 +482,7 @@ public:
     int switch_count = -1; // count the number of switches
     int switch_succ_count = -1; // count the number of successful switches
     int traj_one_robust = 0; // (0) is not 1-robust (1) is 1-robust
+    std::map<std::string, double> debug_time;
 
     int getSatTime(int currTaskID);
     vector<int> GreedyAssign(vector<vector<int>> dis);
@@ -505,7 +506,7 @@ public:
     bool preSwitchCheck(int ori_from_TaskID, int ori_from_TaskStep, int ori_to_TaskID, int ori_to_TaskStep);
     void updateNodeDep(int ori_to_TaskID, int ori_to_TaskStep);
     void updateEdgeDep(int ori_from_TaskID, int ori_from_TaskStep, int ori_to_TaskID, int ori_to_TaskStep);
-    bool trajReplan(int agentID);
+    bool trajReplan(int agentID, TPG & TPG);
     void trajReplanMain();
     int getType2DepNum(); // get the num of type 2 dependencies
     int traj_replan_window = 1; // replan for traj_replan_window steps 
@@ -515,5 +516,10 @@ public:
     int TRAJ_PLAN_OPTION = 2; // 0 - no replan; 1 - replan single agent; 2 - replan a group of agents; 
     bool trajReplanSingle(int agentID, set<int> & finished_shelves, vector<vector<bool>> mapf_map, int normalized_start_step, vector<vector<pair<int, int>>> & mapf_solution, TPG & TPG);
     bool trajReplanGroup(int agentID, set<int> & finished_shelves, vector<vector<bool>> mapf_map, int normalized_start_step, vector<vector<pair<int, int>>> & mapf_solution, TPG & TPG);
-
+    int finished_num = 0;
+    bool update_TPG;
+    // just for debug
+    int TPG_build_count = 0;
+    int TPG_update_count = 0;
+    int TPG_call_time = 0;
 };

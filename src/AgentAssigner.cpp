@@ -14,6 +14,7 @@
 #include <tuple>
 #include "TPG.h"
 #include <random>
+#include <chrono>
 
 int findLastIndex(const vector<std::tuple<XY, int, int, int>> &vec)
 {
@@ -559,6 +560,7 @@ AgentAssigner::AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, 
     agentCarryingStep.resize(agentNum);
     agentRelease.resize(agentNum, false);
     taskPlannedStep.resize(taskNum, 0);
+    finished_num = numTaskFinished();
     for (int i = 0; i < agentNum; ++i)
     {
         avail_agents.insert(i);
@@ -1976,9 +1978,11 @@ bool AgentAssigner::Run()
     }
 
     vector<int> agent_task_match;
-    while (numTaskFinished() < taskNum)
+    while (finished_num < taskNum)
     {
-        cout << "current sys_time : " << sys_time + 1 << "=========================" << numTaskFinished() << "/" << taskNum << endl;
+        debug_time.clear();
+        auto run_time1 = std::chrono::system_clock::now();
+        cout << "current sys_time : " << sys_time + 1 << "=========================" << finished_num << "/" << taskNum << endl;
         if (print_debug)
         {
             for (int i = 0; i < taskNum; ++i)
@@ -1998,22 +2002,31 @@ bool AgentAssigner::Run()
         if (avail_agents.size() > 0)
         {
             auto copid_task_plannedStep = taskPlannedStep; // copy the task planned step
+            auto start_time2 = std::chrono::system_clock::now();
             TaskAssignment();
+            debug_time["TaskAssignment"] = std::chrono::duration<double>(std::chrono::system_clock::now() - start_time2).count();
+            auto run_time2 = std::chrono::system_clock::now();
             PlanPaths();
-            trajReplanMain();
-
-            if (print_debug)
-            {
-                for (int i = 0; i < taskNum; ++i)
-                {
-                    if (taskPlannedStep[i] != copid_task_plannedStep[i] && avail_agents.find(task_carryAgent[i]) == avail_agents.end())
-                    {
-                        cout << "ESTCHECK " << i << " planned step changed from " << copid_task_plannedStep[i] << " to " << taskPlannedStep[i] << " diff " << taskPlannedStep[i] - copid_task_plannedStep[i] << " ori_remain " << taskTrajInfo[i].size() - 1 - copid_task_plannedStep[i] << " new_remain " << taskTrajInfo[i].size() - 1 - taskPlannedStep[i] << endl;
-                    }
-                }
+            debug_time["with_switch_simu"] = std::chrono::duration<double>(std::chrono::system_clock::now() - run_time2).count();
+            int carrying_num = std::count_if(agent_task_match.begin(), agent_task_match.end(),[](int val) { return val >= 0; });
+            if (taskNum - finished_num - carrying_num > 0){ // if there are uncarrying tasks to be finished
+                auto run_time3 = std::chrono::system_clock::now();
+                trajReplanMain();
+                debug_time["with_switch_replan_simu"] = std::chrono::duration<double>(std::chrono::system_clock::now() - run_time3).count();
             }
+            
+
         }
+        auto run_time4 = std::chrono::system_clock::now();
         int move_timestep = MoveAgents();
+        
+        debug_time["MoveAgents"] = std::chrono::duration<double>(std::chrono::system_clock::now() - run_time4).count();
+
+        cout << "check_TPG_times : " << " TPG_build_count " << TPG_build_count << " TPG_update_count " << TPG_update_count << " TPG_call_time " << TPG_call_time << endl;
+
+
+
+
         sys_time += move_timestep;
 
         if (print_debug)
@@ -2021,6 +2034,16 @@ bool AgentAssigner::Run()
             cout << "move agent for move_timestep : " << move_timestep << endl;
             printTraj();
         }
+
+        debug_time["One_round_total"] = std::chrono::duration<double>(std::chrono::system_clock::now() - run_time1).count();
+
+        // if (print_debug){
+        cout << "###### check time #### " << endl;
+        for (auto &debug_t : debug_time)
+        {
+            cout << debug_t.first << " : " << debug_t.second << " seconds" << endl;
+        }
+        // }
     }
 
     // print the result
@@ -2037,6 +2060,7 @@ bool AgentAssigner::Run()
         cout << endl;
     }
     printTraj();
+
     return true;
 }
 
@@ -2044,6 +2068,7 @@ bool AgentAssigner::Run()
 void AgentAssigner::TaskAssignment()
 {
 
+    
     if (print_debug)
     {
         cout << "avail_agents : ";
@@ -2062,7 +2087,7 @@ void AgentAssigner::TaskAssignment()
     }
 
     // log the current state if no available agents or tasks
-    if ((avail_agents.size() <= 0 || avail_tasks.size() <= 0) && (numTaskFinished() < taskNum))
+    if ((avail_agents.size() <= 0 || avail_tasks.size() <= 0) && (finished_num< taskNum))
     {
         cout << "Warning : no available agents or tasks! " << "avail_agents : " << avail_agents.size() << " avail_tasks : " << avail_tasks.size() << endl;
         cout << "agent_assignTask : " << endl;
@@ -2135,7 +2160,10 @@ void AgentAssigner::TaskAssignment()
             int last_task = get<2>(resultTrack[agent_i].back());
             for (auto task_j : avail_tasks)
             {
-                auto agent_loc = agent_prePaths[agent_i][agentPickupLen[agent_i] + agentCarryLen[agent_i] - 1]; // " -1 " indexing
+                // auto agent_loc = agent_prePaths[agent_i][agentPickupLen[agent_i] + agentCarryLen[agent_i] - 1]; // " -1 " indexing
+                auto agent_loc = taskTrajInfo[agent_assignTask[agent_i]][taskPlannedStep[agent_assignTask[agent_i]]].loc;
+                // auto agent_loc = taskTrajInfo[agent_assignTask[agent_i]].back().loc;
+                // pair<int, int> agent_end_loc = taskTrajInfo[agent_assignTask[agent_i]][taskPlannedStep[agent_assignTask[agent_i]]].loc; // the end location of the task that the agent is carrying
                 int dis_ij = abs(agent_loc.first - getTaskLoc(task_j).first) + abs(agent_loc.second - getTaskLoc(task_j).second);
                 if (task_avail_time[task_j] == INT_MAX)
                 {
@@ -2145,8 +2173,8 @@ void AgentAssigner::TaskAssignment()
                 if (ADV_EST)
                 {
 
-                    dis[agent_i][task_j] = max((int)(dis_ij + taskTrajInfo[agent_assignTask[agent_i]].size() - 1 - taskLoc[agent_assignTask[agent_i]]), task_avail_time[task_j] - sys_time);
-                    // dis[agent_i][task_j] = max(dis_ij + agentPickupLen[agent_i] + agentCarryLen[agent_i] + pickup_offset, task_avail_time[task_j] - sys_time);
+                    // dis[agent_i][task_j] = max((int)(dis_ij + taskTrajInfo[agent_assignTask[agent_i]].size() - 1 - taskLoc[agent_assignTask[agent_i]]), task_avail_time[task_j] - sys_time);
+                    dis[agent_i][task_j] = max(dis_ij + agentPickupLen[agent_i] + agentCarryLen[agent_i] + pickup_offset, task_avail_time[task_j] - sys_time);
                 }
                 else
                 {
@@ -2197,7 +2225,7 @@ void AgentAssigner::TaskAssignment()
         }
     }
 
-    if (print_debug)
+    if (true) // print_debug
     {
         cout << "## matching result : ( sys_time " << sys_time << " )" << endl;
         for (int i = 0; i < agent_task_match.size(); ++i)
@@ -3073,6 +3101,7 @@ int AgentAssigner::MoveAgents()
             if (agentCarryLen[agent_i] <= 0)
             {
                 avail_agents.insert(agent_i);
+                agent_assignTask[agent_i] = -1; // reset the agent_assignTask
             }
             else
             {
@@ -3133,10 +3162,11 @@ int AgentAssigner::MoveAgents()
     }
 
     // debug del : when all agent free but still have tasks
-    if (print_debug && avail_agents.size() == agentNum && avail_tasks.size() == 0 && numTaskFinished() < taskNum)
+    finished_num = numTaskFinished();
+    if (print_debug && avail_agents.size() == agentNum && avail_tasks.size() == 0 && finished_num < taskNum)
     {
 
-        cout << "Error : all agents are free but still have tasks! " << "avail_agents : " << avail_agents.size() << " avail_tasks : " << avail_tasks.size() << endl;
+        cout << "Error : all agents are free but still have tasks! " << "avail_agents : " << avail_agents.size() << " avail_tasks : " << avail_tasks.size() << " finished_num : " << finished_num << " taskNum : " << taskNum << endl;
         cout << "unifinished tasks : " << endl;
         for (int task_i = 0; task_i < taskNum; task_i++)
         {
@@ -4490,11 +4520,19 @@ bool AgentAssigner::trajReplanGroup(int agentID, set<int> &finished_shelves, vec
     return replan_succ;
 }
 
-bool AgentAssigner::trajReplan(int agentID)
+bool AgentAssigner::trajReplan(int agentID, TPG & TPG)
 {
     // return false; // TODO del
+    
+    auto runtime1 = std::chrono::system_clock::now();
 
-    TPG TPG(agent_Paths, taskTrajInfo, agentPickupLen, agentCarryLen, agentCarryingStep, agent_assignTask, curr_graph, taskLoc, task_carryAgent, taskStep2id, id2taskStep);
+
+    if (update_TPG){
+        TPG_build_count += 1; // increase the TPG build count
+        TPG.build_TPG(agent_Paths, taskTrajInfo, agentPickupLen, agentCarryLen, agentCarryingStep, agent_assignTask, curr_graph, taskLoc, task_carryAgent, taskStep2id, id2taskStep);
+        update_TPG = false; // no need to update TPG again
+    }
+    debug_time["trajRelan -- TPG"] +=  std::chrono::duration<double>(std::chrono::system_clock::now() - runtime1).count(); // update the time for trajReplan
     // int start_time = max(0, agentPickupLen[agentID] + agentCarryLen[agentID] - release_offset - 1); // -1 is because the agentID is starting at the locaiton
     int taskID = agent_assignTask[agentID];
     if (print_debug)
@@ -4509,8 +4547,10 @@ bool AgentAssigner::trajReplan(int agentID)
         }
     }
 
-    int normalized_start_step = max(0, TPG.earlist_agent_avail_time - 1); // the start step for the replan
-    auto mapf_solution = TPG.get_normalized_mapf(normalized_start_step);  // normlized from the 1 timestep before the earlist agent available time to include the start location
+    // int normalized_start_step = max(0, TPG.earlist_agent_avail_time - 1); // the start step for the replan
+    // auto mapf_solution = TPG.get_normalized_mapf(normalized_start_step);  // normlized from the 1 timestep before the earlist agent available time to include the start location
+    int normalized_start_step = 0;
+    auto mapf_solution = TPG.mapf;  // normlized from the 1 timestep before the earlist agent available time to include the start location
     set<int> finished_shelves;
 
     // get finished_shelves
@@ -4590,6 +4630,7 @@ bool AgentAssigner::trajReplan(int agentID)
     //     }
     // }
 
+    auto runtime2 = std::chrono::system_clock::now();
 
     bool replan_succ = false;
     if (TRAJ_PLAN_OPTION == 1)
@@ -4600,7 +4641,7 @@ bool AgentAssigner::trajReplan(int agentID)
     {
         replan_succ = trajReplanGroup(agentID, finished_shelves, lowMap_copied, normalized_start_step, mapf_solution, TPG);
     }
-
+    debug_time["trajRelan -- planpath"] += std::chrono::duration<double>(std::chrono::system_clock::now() - runtime2).count(); // update the time for trajReplan
 
     if (replan_succ){
         cout << "replan_SUCC : shelves in removal set successfully" << endl;
@@ -4636,7 +4677,7 @@ bool AgentAssigner::trajReplan(int agentID)
     //         }
     //     }
     // }
-
+    debug_time["trajReplan"] += std::chrono::duration<double>(std::chrono::system_clock::now() - runtime1).count(); // update the time for trajReplan
     return replan_succ; // TODO udpate this later
 }
 
@@ -4745,14 +4786,21 @@ bool AgentAssigner::trajReplanSingle(int agentID, set<int> &finished_shelves, ve
 void AgentAssigner::trajReplanMain()
 {
 
+    TPG_call_time += 1;
+
     if (TRAJ_PLAN_OPTION == 0){
         cout << "trajReplanMain : TRAJ_PLAN_OPTION is 0, no replan needed" << endl;
         return; // no replan needed
     }
 
+    debug_time["trajRelan"] = 0;
+    debug_time["trajRelan -- TPG"] = 0;
+    debug_time["trajRelan -- planpath"] = 0;
 
     cout << " ############ trajReplanMain ############ " << endl;
     int test = 0;
+    TPG TPG;
+    update_TPG = true;
     UpdatableAgentHeap heap;
     vector<int> heap_agents;
     for (int agent_id = 0; agent_id < agentNum; ++agent_id)
@@ -4820,6 +4868,8 @@ void AgentAssigner::trajReplanMain()
                 heap.makeAllMovable(finished_agents);
                 int agent_time = agent_Paths[agentID].size() - agentDummyLen[agentID] - release_offset;
                 heap.update({agentID, agent_time, false});
+                TPG_update_count += 1; // increase the TPG update count
+                update_TPG = true; // update the TPG if the path is successfully planned
                 
             }
             else
@@ -4840,6 +4890,8 @@ void AgentAssigner::trajReplanMain()
                 heap.makeAllMovable(finished_agents);
                 int agent_time = agent_Paths[agentID].size() - agentDummyLen[agentID] - release_offset;
                 heap.update({agentID, agent_time, false});
+                TPG_update_count += 1; // increase the TPG update count
+                update_TPG = true; // update the TPG if the path is successfully planned
             }
             else
             {
@@ -4848,7 +4900,7 @@ void AgentAssigner::trajReplanMain()
                 heap.update({agentID, replan_agent.time, false});
             }
         }
-        else if (agentCarryLen[agentID] > 0 && (next_step_avail_time == INT_MAX) && trajReplan(agentID))
+        else if (agentCarryLen[agentID] > 0 && (next_step_avail_time == INT_MAX) && trajReplan(agentID, TPG))
         {
             if (print_debug)
                 cout << "trajReplanMain: TRY  REPLAN ON SWITCHED POINT agentCarryLen " << agentCarryLen[agentID] << " next_step_avail_time " << next_step_avail_time << endl;
@@ -4859,6 +4911,8 @@ void AgentAssigner::trajReplanMain()
                 int agent_time = agent_Paths[agentID].size() - agentDummyLen[agentID] - release_offset;
                 heap.update({agentID, agent_time, false});
                 cout << "trajReplanMain: REPLAN SUCC for agent " << agentID << " taskID " << taskID << " with new time " << agent_time << endl;
+                TPG_update_count += 1; // increase the TPG update count
+                update_TPG = true; // update the TPG if the path is successfully planned
             }
             else
             {
@@ -4873,6 +4927,7 @@ void AgentAssigner::trajReplanMain()
             heap.update({agentID, replan_agent.time, false});
         }
     }
+
 
 
 }
