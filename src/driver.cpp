@@ -78,7 +78,7 @@ int main(int argc, char** argv)
 
 
 
-	// // TODO Del
+	// TODO Del
 	// DirectedGraph graph;
 
     // // Add edges based on the given lines
@@ -120,6 +120,15 @@ int main(int argc, char** argv)
     // graph.addEdge(152, 38);
     // graph.addEdge(152, 153);
 
+	// /*
+	// [151, 152, 153, 221, 222, 223, 151]
+
+	// [151, 152, 153, 221, 598, 671, 151]
+
+	// [151, 152, 153, 221, 598, 671, 222, 223, 151]
+	
+	// */
+
     // // Get all cycles
     // std::vector<std::vector<int>> cycles = graph.getCycleInGraph(153);
 
@@ -133,7 +142,7 @@ int main(int argc, char** argv)
     //     std::cout << std::endl;
     // }
 	// exit(1);
-	// // TODO del
+	// TODO del
 
 	
 	if (vm.count("help")) {

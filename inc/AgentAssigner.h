@@ -18,6 +18,13 @@
 #include <algorithm>
 #include "TPG.h"
 
+
+struct pair_hash_map {
+    size_t operator()(const std::pair<int, int>& p) const {
+        return std::hash<int>()(p.first) ^ (std::hash<int>()(p.second) << 1);
+    }
+};
+
 struct AgentTime {
     int agentId;
     int time;
@@ -394,13 +401,13 @@ public:
     vector<XY> parkLoc;
     bool SwitchableMain(int taskID, int taskStep); // switch taskID AT taskStep
     bool BasicSwitchable(DirectedGraph copiedGraph, int taskID, int taskStep); // switch taskID AT taskStep
-    bool AdvSwitchable(DirectedGraph copiedGraph, int fromTask, int fromTaslStep, int taskID, int taskStep, int depth, vector<pair<pair<int, int>, pair<int, int>>> & updated_task_step, vector<pair<int, int>>  &  created_edges); // switch taskID AT taskStep
+    bool AdvSwitchable(DirectedGraph copiedGraph, int fromTask, int fromTaslStep, int taskID, int taskStep, int depth, vector<pair<pair<int, int>, pair<int, int>>> & updated_task_step, std::unordered_set<std::pair<int, int>, pair_hash_map> & created_edges); // switch taskID AT taskStep
     bool SwitchableBreakCycles(DirectedGraph & graph, int fromTask, int fromTaslStep, int taskID, int taskStep, int depth, vector<pair<pair<int, int>, pair<int, int>>> & updated_task_step, int & trail); // switch taskID AT taskStep
     bool SwitchVertex(DirectedGraph & copiedGraph, vector<int> & cycle,  int taskID, int taskStep);
     bool SwitchEdge(DirectedGraph & copiedGraph, vector<int> & cycle,  int ori_from_TaskID, int ori_from_TaskStep, int ori_to_TaskID, int ori_to_TaskStep);
     bool SwitchVertexCycles(DirectedGraph & copiedGraph, vector<vector<int>> & cycles,  int taskID, int taskStep, vector<pair<pair<int, int>, pair<int, int>>> & updated_task_step);
     bool SwitchEdgeCycles(DirectedGraph & copiedGraph, vector<vector<int>> &cycles,  int ori_from_TaskID, int ori_from_TaskStep, int ori_to_TaskID, int ori_to_TaskStep, vector<pair<pair<int, int>, pair<int, int>>> & updated_task_step);
-    int switch_depth_threshold = 5;
+    int switch_depth_threshold = 2;
     int switch_edge_threshold = 30;
     int trail_threshold = 50;
     int pickup_offset = 1;
@@ -441,8 +448,8 @@ public:
     bool printAll = true;
     bool needPrintResult = false;
 
-    std::map<std::tuple<int, int>, int> taskStep2id;
-    std::map<int, std::tuple<int, int>> id2taskStep;
+    std::unordered_map<std::tuple<int, int>, int, tuple_hash> taskStep2id;
+    std::unordered_map<int, std::tuple<int, int>> id2taskStep;
     DirectedGraph curr_graph;
     
     bool COMPLETE = true;
@@ -470,8 +477,8 @@ public:
     vector<int> agent_avail_time;
     vector<int> task_avail_time;
     vector<int> agent_assignTask;
-    std::map<int, int> task_carryAgent;
-    std::map<pair<int, int>, int> trajStep_Sat;
+    std::unordered_map<int, int> task_carryAgent;
+    std::unordered_map<pair<int, int>, int, pair_hash_map> trajStep_Sat;
     vector<vector<XY>> agent_prePaths; // store the previous planned agent paths to save time for re-plan 
     vector<vector<XY>> agent_Paths; // store the agent paths starting from current timestep 
     vector<vector<int>> agentCarryingStep; // store the shelf carrying step of each agent
@@ -515,11 +522,12 @@ public:
     int seed = 1;
     int TRAJ_PLAN_OPTION = 2; // 0 - no replan; 1 - replan single agent; 2 - replan a group of agents; 
     bool trajReplanSingle(int agentID, set<int> & finished_shelves, vector<vector<bool>> mapf_map, int normalized_start_step, vector<vector<pair<int, int>>> & mapf_solution, TPG & TPG);
-    bool trajReplanGroup(int agentID, set<int> & finished_shelves, vector<vector<bool>> mapf_map, int normalized_start_step, vector<vector<pair<int, int>>> & mapf_solution, TPG & TPG);
+    bool trajReplanGroup(int agentID, set<int> & finished_shelves, vector<vector<bool>> & mapf_map, int normalized_start_step, vector<vector<pair<int, int>>> & mapf_solution, TPG & TPG);
     int finished_num = 0;
     bool update_TPG;
     // just for debug
     int TPG_build_count = 0;
     int TPG_update_count = 0;
     int TPG_call_time = 0;
+    std::chrono::time_point<std::chrono::system_clock> program_start_time;
 };

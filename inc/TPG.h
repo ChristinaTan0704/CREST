@@ -12,6 +12,14 @@
 #include "directGraph.h"
 #include<chrono>
 
+
+struct tuple_hash {
+    std::size_t operator()(const std::tuple<int, int>& t) const {
+        return std::hash<int>()(std::get<0>(t)) ^ (std::hash<int>()(std::get<1>(t)) << 1);
+    }
+};
+
+
 struct pair_hash {
     template <class T1, class T2>
     std::size_t operator() (const std::pair<T1, T2>& p) const {
@@ -40,10 +48,9 @@ public:
     int earlist_agent_avail_time = 10000; // the earliest time that an agent can be available
     map<int, int> shelf_constrain_t; // task_i is carried by agent task_carryAgent[task_i]
     TPG() = default;
-  
+    std::map<std::string, double> debug_time; // debug time for each step
 
-
-    void build_TPG(vector<vector<pair<int, int>>> agent_Paths,
+    void build_TPG(vector<vector<pair<int, int>>> & agent_Paths,
         vector<vector<PointInfo>> & taskTrajInfo,
         vector<int> agentPickupLen,
         vector<int> agentCarryLen,
@@ -51,19 +58,25 @@ public:
         vector<int> agent_assignTask,
         DirectedGraph curr_graph,
         vector<int> taskLoc,
-        std::map<int, int> task_carryAgent,
-        std::map<std::tuple<int, int>, int> taskStep2id,
-        std::map<int, std::tuple<int, int>> id2taskStep)
+        std::unordered_map<int, int> & task_carryAgent,
+        std::unordered_map<std::tuple<int, int>, int, tuple_hash> & taskStep2id,
+        std::unordered_map<int, std::tuple<int, int>> & id2taskStep)
     {
+
+        debug_time.clear();
+        auto build_start = std::chrono::system_clock::now();
         mapf.clear();
         mapf_oriStep.clear();
         shelf_avail_mapfTime.clear();
         shelf_avail_oriStep.clear();
         shelf_traj_time.clear();
+        curr_graph.print_debug = print_debug;
+        shelf_constrain_t.clear();
+
 
         cout << "################# TPG constructor called #################" << endl;
 
-        std::map<std::string, double> debug_time;
+        
         if (print_debug){
             // print the current graph 
             cout << "curr_graph.fromTo.size() " << curr_graph.fromTo.size() << " curr_graph.toFrom.size() " << curr_graph.toFrom.size() << endl;
@@ -166,18 +179,6 @@ public:
 
         cout << " earlist_agent_avail_time " << earlist_agent_avail_time << " max_planned_time " << max_planned_time << endl;
 
-
-        // debug_time["TPG -- before earlist_agent_avail_time "] = 0;
-        // debug_time["TPG -- move along planned path after earlist "] = 0;
-        // debug_time["TPG -- move other "] = 0;
-        // debug_time["TPG -- move other : NodeInGraph "] = 0;
-        // debug_time["TPG -- move other : move unfinished "] = 0;
-        // debug_time["TPG -- move other : remove node "] = 0;
-        // debug_time["TPG -- move other : check indegree "] = 0;
-        // debug_time["TPG -- move other : udpating indegree 0 nodes "] = 0;
-        // debug_time["TPG -- move other : udpating indegree 0 nodes : graph update "] = 0;
-        // debug_time["TPG -- move other : inside for loop "] = 0;
-        
         
         auto check_time5 = std::chrono::system_clock::now();
         auto check_time4 = std::chrono::system_clock::now();
@@ -188,7 +189,6 @@ public:
                 cout << "####### mapf_t " << mapf_t << " curr_graph fromTo size " << curr_graph.fromTo.size() << " toFrom size " << curr_graph.toFrom.size() << endl;
             }
 
-
             // set<int> updated_shelf;
             // updated_shelf.clear();
             vector<bool> updated_shelf;
@@ -197,7 +197,6 @@ public:
             {
                 auto check_time4_1 = std::chrono::system_clock::now();
                 for (int shelf_i = 0; shelf_i < taskLoc.size(); shelf_i++) // NOTE O(num_shelf)
-                
                 {
                     if (find(agent_assignTask.begin(), agent_assignTask.end(), shelf_i) != agent_assignTask.end())
                     {
@@ -206,9 +205,11 @@ public:
                         // update the graph & taskLoc; current task is at step mapf_t
                         if (mapf_t >= agentPickupLen[agent_i]){
                             // update the mapf
+                            // auto push_back_start = std::chrono::system_clock::now();
                             mapf[shelf_i].push_back(agent_Paths[agent_i][mapf_t]);
                             int shelf_curr_step = agentCarryingStep[agent_i][mapf_t - agentPickupLen[agent_i]];
                             mapf_oriStep[shelf_i].push_back(shelf_curr_step);
+                            // debug_time["TPG -- push_back"] += std::chrono::duration<double>(std::chrono::system_clock::now() - push_back_start).count();
                             shelf_constrain_t[shelf_i] = mapf_t; // shelf can change path >= shelf_constrain_t[shelf_i]
                             // remove all type 2 out edges
                             int vID = taskStep2id[std::make_tuple(shelf_i, shelf_curr_step)];
@@ -253,15 +254,19 @@ public:
 
                         }
                         else{
+                            // auto push_back_start = std::chrono::system_clock::now();
                             mapf[shelf_i].push_back(taskTrajInfo[shelf_i][taskLoc[shelf_i]].loc); // agent approching to assigned shelf; assigned shelf stay at it's current locaiton
                             mapf_oriStep[shelf_i].push_back(taskLoc[shelf_i]); // uncarrying shelf should stay still
+                            // debug_time["TPG -- push_back"] += std::chrono::duration<double>(std::chrono::system_clock::now() - push_back_start).count();
                         }
                         
                         }
                     else
                     {
+                        // auto push_back_start = std::chrono::system_clock::now();
                         mapf[shelf_i].push_back(taskTrajInfo[shelf_i][taskLoc[shelf_i]].loc); // uncarrying shelf should stay still
                         mapf_oriStep[shelf_i].push_back(taskLoc[shelf_i]); // uncarrying shelf should stay still
+                        // debug_time["TPG -- push_back"] += std::chrono::duration<double>(std::chrono::system_clock::now() - push_back_start).count();
                     }
                 }
                 // debug_time["TPG -- before earlist_agent_avail_time "] += std::chrono::duration<double>(std::chrono::system_clock::now() - check_time4_1).count();
@@ -276,14 +281,15 @@ public:
                     for (int agent_i = 0; agent_i < agent_Paths.size(); agent_i++)
                     {
                         if (agent_assignTask[agent_i] == -1 || mapf_t >= agentPickupLen[agent_i] + agentCarryLen[agent_i]) continue; // task not assigned or finished carrying
-                            
                         int shelf_i = agent_assignTask[agent_i];
                         updated_shelf[shelf_i] = true; // set the shelf as updated
                         // update the graph & taskLoc; current task is at step mapf_t
                         if (mapf_t >= agentPickupLen[agent_i]){
+                            // auto push_back_start = std::chrono::system_clock::now();
                             mapf[shelf_i].push_back(agent_Paths[agent_i][mapf_t]); // carrying shelf move one timestep along planned path (agent_Paths[agent_i])
                             int shelf_curr_step = agentCarryingStep[agent_i][mapf_t - agentPickupLen[agent_i]];
                             mapf_oriStep[shelf_i].push_back(shelf_curr_step);
+                            // debug_time["TPG -- push_back"] += std::chrono::duration<double>(std::chrono::system_clock::now() - push_back_start).count();
                             shelf_constrain_t[shelf_i] = mapf_t; // shelf can change path >= shelf_constrain_t[shelf_i]
                             // remove all type 2 out edges
                             int vID = taskStep2id[std::make_tuple(shelf_i, shelf_curr_step)];
@@ -326,8 +332,10 @@ public:
                             }
 
                         }else{
+                            // auto push_back_start = std::chrono::system_clock::now();
                             mapf[shelf_i].push_back(taskTrajInfo[shelf_i][taskLoc[shelf_i]].loc); // agent approching to assigned shelf; assigned shelf stay at it's current locaiton
                             mapf_oriStep[shelf_i].push_back(taskLoc[shelf_i]); // uncarrying shelf should stay still
+                            // debug_time["TPG -- push_back"] += std::chrono::duration<double>(std::chrono::system_clock::now() - push_back_start).count();
                         }
                         
                     }
@@ -339,24 +347,26 @@ public:
                 bool update_last = false;
                 for (int shelf_i = 0; shelf_i < taskLoc.size(); shelf_i++)
                 {
-                    auto check_time4_3_0 = std::chrono::system_clock::now();
+                    auto check_time4_3_0 = std::chrono::system_clock::now(); 
                     if (!updated_shelf[shelf_i]) 
                     {
                         updated_shelf[shelf_i] = true; // set the shelf as updated
                         if (taskLoc[shelf_i] == taskTrajInfo[shelf_i].size() - 1)
                         {
-
+                            auto push_back_start = std::chrono::system_clock::now();
                             mapf[shelf_i].push_back(taskTrajInfo[shelf_i][taskLoc[shelf_i]].loc); // finished shelf stay still
                             mapf_oriStep[shelf_i].push_back(taskLoc[shelf_i]); // finished shelf stay still
+                            // debug_time["TPG -- push_back"] += std::chrono::duration<double>(std::chrono::system_clock::now() - push_back_start).count();
                             auto check_time4_3_1 = std::chrono::system_clock::now();
                             if (curr_graph.NodeInGraph(taskStep2id[std::make_tuple(shelf_i, taskLoc[shelf_i])])) // TODO this part can be updated to be removed with reaching the second last 
                             {
-                                // debug_time["TPG -- move other : NodeInGraph "] += std::chrono::duration<double>(std::chrono::system_clock::now() - check_time4_3_1).count();
+                                debug_time["TPG -- move other : NodeInGraph "] += std::chrono::duration<double>(std::chrono::system_clock::now() - check_time4_3_1).count();
                                 auto check_time4_3_3 = std::chrono::system_clock::now();
                                 curr_graph.removeNode(taskStep2id[std::make_tuple(shelf_i, taskLoc[shelf_i])]);
-                                // debug_time["TPG -- move other : remove node "] += std::chrono::duration<double>(std::chrono::system_clock::now() - check_time4_3_3).count();
+                                debug_time["TPG -- move other : remove node "] += std::chrono::duration<double>(std::chrono::system_clock::now() - check_time4_3_3).count();
                                 update_last = true;
                             }
+                            debug_time["TPG -- move other : move finished "] += std::chrono::duration<double>(std::chrono::system_clock::now() - push_back_start).count();
                             
                             continue;
                         }
@@ -370,11 +380,13 @@ public:
                         auto check_time4_3_2_1 = std::chrono::system_clock::now();
                         if (curr_graph.toFrom.at(next_shelf_vID).size() == 1 && curr_graph.toFrom.at(next_shelf_vID).find(curr_shelf_vID) != curr_graph.toFrom.at(next_shelf_vID).end() ) 
                         {
-                            // debug_time["TPG -- move other : check indegree "] += std::chrono::duration<double>(std::chrono::system_clock::now() - check_time4_3_2_1).count();
+                            debug_time["TPG -- move other : check indegree "] += std::chrono::duration<double>(std::chrono::system_clock::now() - check_time4_3_2_1).count();
                             auto check_time4_3_2_2 = std::chrono::system_clock::now();
                             num_zero_degree_nodes += 1;
+                            // auto push_back_start = std::chrono::system_clock::now();
                             mapf[shelf_i].push_back(taskTrajInfo[shelf_i][taskLoc[shelf_i] + 1].loc);
                             mapf_oriStep[shelf_i].push_back(taskLoc[shelf_i] + 1);
+                            // debug_time["TPG -- push_back"] += std::chrono::duration<double>(std::chrono::system_clock::now() - push_back_start).count();
 
                             if (taskLoc[shelf_i] + 1 < taskTrajInfo[shelf_i].size() - 1){ // not the last node
                                 auto out_nodes = curr_graph.fromTo.at(next_shelf_vID);
@@ -405,16 +417,16 @@ public:
                                     {
                                         auto check_time4_3_2_2_1 = std::chrono::system_clock::now();
                                         curr_graph.removeEdge(next_shelf_vID, out_node);
-                                        // debug_time["TPG -- move other : udpating indegree 0 nodes : graph update "] += std::chrono::duration<double>(std::chrono::system_clock::now() - check_time4_3_2_2_1).count();
+                                        debug_time["TPG -- move other : udpating indegree 0 nodes : graph update "] += std::chrono::duration<double>(std::chrono::system_clock::now() - check_time4_3_2_2_1).count();
                                     }
                                 }
                             }
                             auto check_time4_3_2_2_2 = std::chrono::system_clock::now();
                             curr_graph.removeNode(curr_shelf_vID);
-                            // debug_time["TPG -- move other : udpating indegree 0 nodes : graph update "] += std::chrono::duration<double>(std::chrono::system_clock::now() - check_time4_3_2_2_2).count();
+                            debug_time["TPG -- move other : udpating indegree 0 nodes : graph update "] += std::chrono::duration<double>(std::chrono::system_clock::now() - check_time4_3_2_2_2).count();
                             if (print_debug) cout << " increment taskLoc " << shelf_i << " from " << taskLoc[shelf_i] << " to " << taskLoc[shelf_i] + 1 << endl;
                             taskLoc[shelf_i] += 1;
-                            // debug_time["TPG -- move other : udpating indegree 0 nodes "] += std::chrono::duration<double>(std::chrono::system_clock::now() - check_time4_3_2_2).count();
+                            debug_time["TPG -- move other : udpating indegree 0 nodes "] += std::chrono::duration<double>(std::chrono::system_clock::now() - check_time4_3_2_2).count();
                         }
                         else
                         {
@@ -469,41 +481,41 @@ public:
                                 }
                                
                             }
+                            // auto push_back_start = std::chrono::system_clock::now();
                             mapf[shelf_i].push_back(taskTrajInfo[shelf_i][taskLoc[shelf_i]].loc);
                             mapf_oriStep[shelf_i].push_back(taskLoc[shelf_i]);
+                            // debug_time["TPG -- push_back"] += std::chrono::duration<double>(std::chrono::system_clock::now() - push_back_start).count();
                         }
-                        // debug_time["TPG -- move other : move unfinished "] += std::chrono::duration<double>(std::chrono::system_clock::now() - check_time4_3_2).count();
+                        debug_time["TPG -- move other : move unfinished "] += std::chrono::duration<double>(std::chrono::system_clock::now() - check_time4_3_2).count();
                     }
-                    // debug_time["TPG -- move other : inside for loop "] += std::chrono::duration<double>(std::chrono::system_clock::now() - check_time4_3_0).count();
+                    debug_time["TPG -- move other : inside for loop "] += std::chrono::duration<double>(std::chrono::system_clock::now() - check_time4_3_0).count();
                 }
                 // cout << "########### num_zero_degree_nodes " << num_zero_degree_nodes << " mapf_t " << mapf_t << " max_planned_time " << max_planned_time << endl;
-                // debug_time["TPG -- move other "] += std::chrono::duration<double>(std::chrono::system_clock::now() - check_time4_3).count();
+                debug_time["TPG -- move other "] += std::chrono::duration<double>(std::chrono::system_clock::now() - check_time4_3).count();
                 // if (mapf_t > max_planned_time && num_zero_degree_nodes == 0)
 
                 if (num_zero_degree_nodes == 0 && (curr_graph.fromTo.size() > 0 || curr_graph.toFrom.size() > 0) && !update_last && mapf_t >= max_planned_time)
                 {
                     cout << "curr_graph.fromTo.size() " << curr_graph.fromTo.size() << " curr_graph.toFrom.size() " << curr_graph.toFrom.size() << endl;
 
-                    if (print_debug){
-                        for (auto from_node : curr_graph.fromTo)
+                    for (auto from_node : curr_graph.fromTo)
+                    {
+                        cout << "from node " << from_node.first << " ( task " << get<0>(id2taskStep[from_node.first]) << " step " << get<1>(id2taskStep[from_node.first]) << " ) to nodes : ";
+                        for (auto to_node : from_node.second)
                         {
-                            cout << "from node " << from_node.first << " ( task " << get<0>(id2taskStep[from_node.first]) << " step " << get<1>(id2taskStep[from_node.first]) << " ) to nodes : ";
-                            for (auto to_node : from_node.second)
-                            {
-                                cout << to_node << " ( task " << get<0>(id2taskStep[to_node]) << " step " << get<1>(id2taskStep[to_node]) << " ) ";
-                            }
-                            cout << endl;
+                            cout << to_node << " ( task " << get<0>(id2taskStep[to_node]) << " step " << get<1>(id2taskStep[to_node]) << " ) ";
                         }
+                        cout << endl;
+                    }
 
-                        for (auto to_node : curr_graph.toFrom)
+                    for (auto to_node : curr_graph.toFrom)
+                    {
+                        cout << "to node " << to_node.first << " ( task " << get<0>(id2taskStep[to_node.first]) << " step " << get<1>(id2taskStep[to_node.first]) << " ) from nodes : ";
+                        for (auto from_node : to_node.second)
                         {
-                            cout << "to node " << to_node.first << " ( task " << get<0>(id2taskStep[to_node.first]) << " step " << get<1>(id2taskStep[to_node.first]) << " ) from nodes : ";
-                            for (auto from_node : to_node.second)
-                            {
-                                cout << from_node << " ( task " << get<0>(id2taskStep[from_node]) << " step " << get<1>(id2taskStep[from_node]) << " ) ";
-                            }
-                            cout << endl;
+                            cout << from_node << " ( task " << get<0>(id2taskStep[from_node]) << " step " << get<1>(id2taskStep[from_node]) << " ) ";
                         }
+                        cout << endl;
                     }
                     exit(0);
 
@@ -525,29 +537,28 @@ public:
         //         }
         //     }
         // }
+
+
         if (print_debug){
             for (int shelf_i : agent_assignTask)
-        {
-            cout << "shelf " << shelf_i << " shelf_constrain_t " << shelf_constrain_t[shelf_i] << " shelf_avail_mapfTime " << shelf_avail_mapfTime[shelf_i] << " shelf_avail_oriStep " << shelf_avail_oriStep[shelf_i] << endl;
-        }
+            {
+                cout << "shelf " << shelf_i << " shelf_constrain_t " << shelf_constrain_t[shelf_i] << " shelf_avail_mapfTime " << shelf_avail_mapfTime[shelf_i] << " shelf_avail_oriStep " << shelf_avail_oriStep[shelf_i] << endl;
+            }
         }
 
-        // debug_time["TPG -- build mapf total "] = std::chrono::duration<double>(std::chrono::system_clock::now() - check_time4).count();
         // debug_time["TPG -- check5 time measure "] = std::chrono::duration<double>(std::chrono::system_clock::now() - check_time5).count();
         
 
         // print_mapf();
         cout << "################# TPG constructor finished #################" << endl;
         // debug_time["TPG -- total "] = std::chrono::duration<double>(std::chrono::system_clock::now() - check_time1).count();
-        for (const auto& entry : debug_time) {
-            cout << entry.first << ": " << entry.second << " seconds" << endl;
-        }
+        // for (const auto& entry : debug_time) {
+        //     cout << entry.first << ": " << entry.second << " seconds" << endl;
+        // }
+
+        debug_time["TPG -- build mapf total"] = std::chrono::duration<double>(std::chrono::system_clock::now() - check_time4).count();
 
     }
-
-
-
-
     
     vector<vector<pair<int, int>>> get_normalized_mapf(int start_step)
     {
@@ -760,13 +771,13 @@ public:
         }
         
     }
+    int print_debug = 0;
 
 private:
     
     vector<int> shelf_avail_mapfTime;
     vector<int> shelf_avail_oriStep;
     std::map<pair<int, int>, int> shelf_traj_time;
-    int print_debug = 0;
 
 
 
