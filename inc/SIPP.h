@@ -21,6 +21,10 @@ public:
 	        bool collision_v, int num_of_conflicts) :
             LLNode(loc, g_val, h_val, parent, timestep, num_of_conflicts), high_generation(high_generation),
             high_expansion(high_expansion), collision_v(collision_v) {}
+	SIPPNode(int loc, int g_val, int h_val, SIPPNode* parent, int timestep, int high_generation, int high_expansion, int label, int traj_step) :
+		LLNode(loc, g_val, h_val, parent, timestep, label, traj_step), high_generation(high_generation),
+		high_expansion(high_expansion) {}
+
 	// SIPPNode(const SIPPNode& other): LLNode(other), high_generation(other.high_generation), high_expansion(other.high_expansion),
         //                              collision_v(other.collision_v) {}
 	~SIPPNode() {}
@@ -62,6 +66,7 @@ public:
 	};
 };
 
+
 class SIPP: public SingleAgentSolver
 {
 public:
@@ -84,6 +89,47 @@ vector<bool> my_map;
 		}
 		return neighbors;
 	}
+
+
+	list<tuple<int,int,int>> getNeighborsShelfCarrying(int curr, int label, vector<int> trajectory, int curr_traj_step, int agent_park_linear, int task_earlist_start_time_norm, int curr_time) const
+	{
+		list<tuple<int,int,int>> neighbors;
+		if (label == 1){
+			// neighbors.emplace_back(make_tuple(curr, curr_traj_step, label)); // stay at the current location
+			// if (curr_traj_step >= 1){ // move to the previous trajectory location
+			// 	neighbors.emplace_back(make_tuple(trajectory[curr_traj_step - 1], curr_traj_step - 1, label)); // add the previous trajectory location
+			// }
+			if (curr_traj_step < trajectory.size() - 1){ // move to the next trajectory location
+				neighbors.emplace_back(make_tuple(trajectory[curr_traj_step + 1], curr_traj_step + 1, label)); // add the next trajectory location
+			}
+			// switch to moving to the parking location
+			if (curr_traj_step == trajectory.size() - 1){
+				int candidates[5] = {curr, curr + 1, curr - 1, curr + num_of_cols, curr - num_of_cols};
+				for (int next : candidates)
+				{
+					if (validMove(curr, next))
+						neighbors.emplace_back(make_tuple(next, curr_traj_step, 2)); // switch to parking
+				}
+			}
+		}else{ // to pickup (0) or to park (2)
+			int candidates[5] = {curr, curr + 1, curr - 1, curr + num_of_cols, curr - num_of_cols};
+			for (int next : candidates)
+			{
+				if (validMove(curr, next)){
+					neighbors.emplace_back(make_tuple(next, curr_traj_step, label));
+					if (label == 0 && curr_time >= task_earlist_start_time_norm && next == trajectory[0]) // start picking up
+					{
+						neighbors.emplace_back(make_tuple(next, curr_traj_step, 1)); // switch to parking
+					}
+				}
+					
+			}
+			
+		}
+		
+		return neighbors;
+	}
+
 	inline bool validMove(int curr, int next) const
     {
         if (next < 0 || next >= map_size)
@@ -101,6 +147,10 @@ vector<bool> my_map;
         return abs(loc1_x - loc2_x) + abs(loc1_y - loc2_y);
     }
 
+	inline int getManhattanDistanceXY(pair<int,int> loc1, pair<int,int> loc2) const
+    {
+        return abs(loc1.first - loc2.first) + abs(loc1.second - loc2.second);
+    }
     // find path by SIPP
 	// Returns a shortest path that satisfies the constraints of the give node  while
 	// minimizing the number of internal conflicts (that is conflicts with known_paths for other agents found so far).
@@ -114,6 +164,7 @@ vector<bool> my_map;
     Path findPath(const ConstraintTable& constraint_table); // return A path that minimizes collisions, breaking ties by cost
     Path findPathTraj(const ConstraintTable& constraint_table, int start_time = 0); // return A path that minimizes collisions, breaking ties by cost
     Path findTrajColFrist(const ConstraintTable& constraint_table, int start_time = 0); // return A path that minimizes collisions, breaking ties by cost
+    bool MultiLabelPathFinding(const ConstraintTable& constraint_table, int agent_start_time, int task_earlist_start_time_norm, bool is_carrying, pair<int, int> first_goal_loc, vector<pair<int,int>> &futureShelfTraj, const pair<int,int> agentParkLoc, vector<pair<int,int>> &pickupPath, vector<pair<int, int>> &carryPath, vector<int> &carrySteps, vector<pair<int,int>> &dummyPath); // return A path that minimizes collisions, breaking ties by cost
     int getTravelTime(int start, int end, const ConstraintTable& constraint_table, int upper_bound);
 	void compute_heuristics_sipp(int map_size, int goal_location);
 	string getName() const { return "SIPP"; }
@@ -140,6 +191,31 @@ vector<bool> my_map;
 		cout << "SIPP: map size = " << map_size << ", start = " << start_location << " ( " << start_xy.first << "," << start_xy.second << ")"
 		     << ", goal = " << goal_location << " ( " << goal_xy.first << "," << goal_xy.second << ")" << endl;
 		compute_heuristics_sipp(map_size, goal_location);
+	}
+
+
+	SIPP(vector<vector<bool>>& map, pair<int,int> start_xy, pair<int,int> goal_xy, bool compute_heuristic): 
+	SingleAgentSolver(map, start_xy, goal_xy){
+	// add safe locations 
+	for (int i = 0; i < map.size(); i++)
+	{
+		for (int j = 0; j < map[i].size(); j++)
+		{
+			if (!map[i][j])
+				my_map.push_back(false);
+			else
+				my_map.push_back(true);
+		}
+	}
+	map_size = my_map.size();
+	num_of_rows = map.size();
+	num_of_cols = map[0].size();
+
+	goal_location = linearizeCoordinate(goal_xy.first, goal_xy.second);
+	start_location = linearizeCoordinate(start_xy.first, start_xy.second);
+	cout << "SIPP: map size = " << map_size << ", start = " << start_location << " ( " << start_xy.first << "," << start_xy.second << ")"
+		 << ", goal = " << goal_location << " ( " << goal_xy.first << "," << goal_xy.second << ")" << endl;
+	if (compute_heuristic) compute_heuristics_sipp(map_size, goal_location);
 	}
 	SIPP(const Instance& instance, int agent):
 		SingleAgentSolver(instance, agent) {}

@@ -500,6 +500,7 @@ public:
     void PlanPaths();
     int MoveAgents();
     bool SingleAgentPlanPath(int agentID, int taskID);
+    bool SingleAgentPlanPathAdv(int agentID, int taskID);
     void printTraj();
     int getFinishTime(int taskID, vector<int> & curTaskLoc);
     std::pair<int, int> getFinishTimeAdv(int agentID, int taskID, vector<int> & curTaskLoc);
@@ -523,11 +524,12 @@ public:
     int TRAJ_PLAN_OPTION = 2; // 0 - no replan; 1 - replan single agent; 2 - replan a group of agents; 
     bool trajReplanSingle(int agentID, set<int> & finished_shelves, vector<vector<bool>> mapf_map, int normalized_start_step, vector<vector<pair<int, int>>> & mapf_solution, TPG & TPG);
     bool trajReplanGroup(int agentID, set<int> & finished_shelves, vector<vector<bool>> & mapf_map, int normalized_start_step, vector<vector<pair<int, int>>> & mapf_solution, TPG & TPG);
-    int finished_num = 0;
     bool update_TPG;
     // just for debug
     int TPG_build_count = 0;
     int TPG_update_count = 0;
     int TPG_call_time = 0;
     std::chrono::time_point<std::chrono::system_clock> program_start_time;
+    set<int> finished_shelves;
+    std::vector<std::vector<bool>> lowMap_with_shelves; // lowMap with finished shelves as obstacles
 };

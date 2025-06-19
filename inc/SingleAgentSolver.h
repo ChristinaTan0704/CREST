@@ -14,6 +14,9 @@ public:
 	bool in_openlist = false;
 	bool wait_at_goal = false; // the action is to wait at the goal vertex or not. This is used for >lenghth constraints
     bool is_goal = false;
+	int traj_step = -1;
+	int label = -1;
+	int conflict_step = 0; // the number of soft conflicts that this node has, i.e., the number of soft constraints that this node violates
 	// the following is used to comapre nodes in the OPEN list
 	struct compare_node
 	{
@@ -37,27 +40,42 @@ public:
 	{
 		bool operator()(const LLNode* n1, const LLNode* n2) const // returns true if n1 > n2
 		{
-			if (n1->num_of_conflicts == n2->num_of_conflicts)
-			{
-                if (n1->g_val + n1->h_val == n2->g_val + n2->h_val)
-                {
-                    if (n1->h_val == n2->h_val)
-                    {
-                        return rand() % 2 == 0;   // break ties randomly
-                    }
-                    return n1->h_val >= n2->h_val;  // break ties towards smaller h_vals (closer to goal location)
-                }
-                return n1->g_val+n1->h_val >= n2->g_val+n2->h_val;  // break ties towards smaller f_vals (prefer shorter solutions)
+			
+			if (n1->label == n2->label){
+				if (n1->num_of_conflicts == n2->num_of_conflicts)
+				{
+					if (n1->g_val + n1->h_val == n2->g_val + n2->h_val)
+					{
+						if (n1->h_val == n2->h_val)
+						{
+							if (n1->conflict_step == n2->conflict_step)
+							{
+								return rand() % 2 == 0;   // break ties randomly
+							}
+							return n1->conflict_step <= n2->conflict_step;  // break ties towards larger conflict_step (occupied the trajectory location later on)
+						}
+						return n1->h_val >= n2->h_val;  // break ties towards smaller h_vals (closer to goal location)
+					}
+					return n1->g_val+n1->h_val >= n2->g_val+n2->h_val;  // break ties towards smaller f_vals (prefer shorter solutions)
+				}
+				return n1->num_of_conflicts >= n2->num_of_conflicts;  // n1 > n2 if it has more conflicts
 			}
-			return n1->num_of_conflicts >= n2->num_of_conflicts;  // n1 > n2 if it has more conflicts
+			return n1->label <= n2->label; // n1 > n2 if it has a larger label (i.e., higher priority)
+			
 		}
 	};  // used by FOCAL (heap) to compare nodes (top of the heap has min number-of-conflicts)
 
+
+	
 
 	LLNode() {}
 	LLNode(int location, int g_val, int h_val, LLNode* parent, int timestep, int num_of_conflicts) :
 		location(location), g_val(g_val), h_val(h_val), parent(parent), timestep(timestep),
 		num_of_conflicts(num_of_conflicts) {}
+	LLNode(int location, int g_val, int h_val, LLNode* parent, int timestep, int label, int traj_step) :
+		location(location), g_val(g_val), h_val(h_val), parent(parent), timestep(timestep), traj_step(traj_step),
+		label(label) {}
+	
 	LLNode(const LLNode& other) { copy(other); }
     ~LLNode()= default;
 
@@ -71,6 +89,9 @@ public:
 		num_of_conflicts = other.num_of_conflicts;
 		wait_at_goal = other.wait_at_goal;
 		is_goal = other.is_goal;
+		traj_step = other.traj_step;
+		label = other.label;
+		conflict_step = other.conflict_step;
 	}
     inline int getFVal() const { return g_val + h_val; }
 };

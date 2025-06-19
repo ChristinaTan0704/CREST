@@ -49,7 +49,10 @@ typedef std::chrono::duration<float> fsec;
 struct PathEntry
 {
 	int location = -1;
+    int label = -1; // for SIPP, label is the timestep of the node in the path
+    int traj_step = -1; // for SIPP, traj_step is the index of the trajectory location in the path
 	explicit PathEntry(int loc = -1) { location = loc; }
+    explicit PathEntry(int loc, int label) : location(loc), label(label) {}
 };
 
 typedef vector<PathEntry> Path;

@@ -424,7 +424,7 @@ public:
                             auto check_time4_3_2_2_2 = std::chrono::system_clock::now();
                             curr_graph.removeNode(curr_shelf_vID);
                             debug_time["TPG -- move other : udpating indegree 0 nodes : graph update "] += std::chrono::duration<double>(std::chrono::system_clock::now() - check_time4_3_2_2_2).count();
-                            if (print_debug) cout << " increment taskLoc " << shelf_i << " from " << taskLoc[shelf_i] << " to " << taskLoc[shelf_i] + 1 << endl;
+                            if (print_debug) cout << "TPG: increment taskLoc " << shelf_i << " from " << taskLoc[shelf_i] << " to " << taskLoc[shelf_i] + 1 << endl;
                             taskLoc[shelf_i] += 1;
                             debug_time["TPG -- move other : udpating indegree 0 nodes "] += std::chrono::duration<double>(std::chrono::system_clock::now() - check_time4_3_2_2).count();
                         }
