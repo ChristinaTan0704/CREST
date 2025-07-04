@@ -594,6 +594,10 @@ AgentAssigner::AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, 
     }
 
     lowMap_with_shelves = lowMap; // save the map with shelves
+    for (auto oneAgent : agent)
+    {
+        lowMap_with_shelves[oneAgent.first][oneAgent.second] = true;
+    }
     for (int shelf_i = 0; shelf_i < taskNum; ++shelf_i)
     {
         if (isTaskFinished(shelf_i)){
@@ -2600,7 +2604,7 @@ void AgentAssigner::PlanPaths()
         }
         // TODO add replan path here
         else
-        { // skip
+        {// skip
             if (print_debug)
                 cout << "PlanPaths: BREAK : " << "agent " << agentID << " is carrying task " << agent_assignTask[agentID] << " till step " << taskPlannedStep[taskID] << " / " << taskTrajInfo[taskID].size() - 1 << endl;
             heap.update({agentID, replan_agent.time, false});
@@ -2940,6 +2944,21 @@ int AgentAssigner::MoveAgents()
         }
     }
 
+    if (print_debug){
+        cout << "avail_agents ";
+        for (auto i : avail_agents)
+        {
+            cout << i << " ";
+        }
+        cout << endl;
+        cout << "idle_agents ";
+        for (auto i : idle_agents)
+        {
+            cout << i << " ";
+        }
+        cout << endl;
+    }
+
     if (active_to_free_step != INT_MAX || free_to_active_step != INT_MAX)
     {
         move_timestep = min(active_to_free_step, free_to_active_step);
@@ -2980,6 +2999,7 @@ int AgentAssigner::MoveAgents()
         {
             agent_Paths[one_idle].push_back(last_loc);
             agent_prePaths[one_idle].push_back(last_loc);
+            agentDummyLen[one_idle] += 1; // increase the dummy length
         }
         if (print_debug)
         {
@@ -3314,8 +3334,10 @@ int AgentAssigner::MoveAgents()
 
 void AgentAssigner::printTraj()
 {
+    int debug_len = resultTrack[0].size();
     for (int i = 0; i < resultTrack.size(); ++i)
     {
+
         cout << "result path for agent " << i << " (length " << findLastIndex(resultTrack[i]) << " / " << resultTrack[i].size() << ") : ";
         int sys_t = 0;
         for (auto &loc : resultTrack[i])
@@ -3324,6 +3346,29 @@ void AgentAssigner::printTraj()
             sys_t += 1;
         }
         cout << endl;
+        if (debug_len != resultTrack[i].size())
+        {
+            cout << "Error : agent " << i << " resultTrack size " << resultTrack[i].size() << " is not equal to debug_len " << debug_len << endl;
+            cout << "avail_agents : ";
+            for (auto agent : avail_agents)
+            {
+                cout << agent << " ";
+            }
+            cout << endl;
+            cout << "idle_agents : ";
+            for (auto agent : idle_agents)
+            {
+                cout << agent << " ";
+            }
+            cout << endl;
+            cout << "assignment : ";
+            for (int j = 0; j < agent_assignTask.size(); ++j)
+            {
+                cout << " agent " << j << " task " << agent_assignTask[j] << " ";
+            }
+            cout << endl;
+            exit(1);
+        }
     }
 
     int makespan = 0;
@@ -4081,7 +4126,6 @@ bool AgentAssigner::trajReplanGroup(int agentID, set<int> &finished_shelves, vec
             continue; // skip finished shelves or the ones in removal set
         }
         path_table.insertPathAllowAfter(shelf_i,  mapf_solution[shelf_i], lowMap[0].size(), 0, traj_one_robust);
-        // path_table.insertPathXY(shelf_i, mapf_solution[shelf_i], lowMap[0].size());
     }
 
     // hold the planned steps for the carrying task
@@ -4139,7 +4183,6 @@ bool AgentAssigner::trajReplanGroup(int agentID, set<int> &finished_shelves, vec
             }
             shelf_newPath[shelf_i] = new_path;
             path_table.insertPathAllowAfter(shelf_i, new_path, lowMap[0].size(), 0, traj_one_robust);
-            // path_table.insertPathXY(shelf_i, new_path, lowMap[0].size());
         }
     }
 
@@ -5080,14 +5123,14 @@ bool AgentAssigner::SingleAgentPlanPathAdv(int agentID, int taskID)
     // check if need to release previous task frist
     int AGENT_STATE = 0; // (0) agent to pickup the first task; (1) agent continue pickup
     // agent_start_time_norm need to be consistent with the time in constraint table; A* timestep 0 is the at agent_Paths[agentID][0]; "-1" because the index start from 0
-    int agent_start_time_norm = max(0, (int)agent_Paths[agentID].size() - agentDummyLen[agentID] - release_offset - 1);
+    int agent_start_loc_index = max(0, (int)agent_Paths[agentID].size() - agentDummyLen[agentID] - release_offset - 1); // agent start from the location before relasing the shelf
     XY agent_curr_loc;
     if (agentCarryLen[agentID] > 0)
     {
         AGENT_STATE = 1;
         if (print_debug)
             cout << " AGENT_STATE " << AGENT_STATE << " agent " << agentID << " continue carrying the same task " << taskID << " at step " << taskPlannedStep[taskID] << endl;
-        agent_curr_loc = agent_Paths[agentID][agent_start_time_norm];
+        agent_curr_loc = agent_Paths[agentID][agent_start_loc_index];  // agent start from the location before relasing the shelf OR start from the last location of the task
     }
     else
     {
@@ -5139,19 +5182,27 @@ bool AgentAssigner::SingleAgentPlanPathAdv(int agentID, int taskID)
 
     if (print_debug && futureShelfTraj.size() <= 1)
     {
-        cout << "futureShelfTraj.size() <= 1 taskHasDep " << taskID << " : " << taskHasDep(taskID) << endl;
+        cout << "futureShelfTraj.size() <= 1 taskHasDep " << taskID << " : " << taskHasDep(taskID) <<  " AGENT_STATE " << AGENT_STATE << endl;
     }
 
-    if (futureShelfTraj.size() <= 1 || carrying_task_wait_time >= release_offset + pickup_offset){ // wait too much 
+    if (futureShelfTraj.size() <= 1 || (carrying_task_wait_time > 0 && carrying_task_wait_time >= release_offset + pickup_offset && AGENT_STATE == 1)){ // wait too much
         return false;
     }
 
     
     
     bool succ = false;
-    auto agent_loc_map = lowMap;
-    agent_loc_map[parkLoc[agentID].first][parkLoc[agentID].second] = false; // mark the agent's parking location as free
-    SIPP path_planner(agent_loc_map, agent_curr_loc, first_goal_loc); // TODO 
+    auto agent_loc_map = lowMap; 
+    for (int agent_id = 0; agent_id < agentNum; ++agent_id)
+    {
+        if (agent_id == agentID)
+        {
+            continue; // skip the current agent
+        }
+        // mark the agent's parking location as occupied
+        agent_loc_map[parkLoc[agent_id].first][parkLoc[agent_id].second] = true;
+    }
+    SIPP path_planner(agent_loc_map, agent_curr_loc, first_goal_loc); 
     PathTable path_table(path_planner.map_size, path_planner.map_size);
     for (int agent_i = 0; agent_i < agentNum; ++agent_i)
     {
@@ -5159,7 +5210,9 @@ bool AgentAssigner::SingleAgentPlanPathAdv(int agentID, int taskID)
         {
             continue; // skip the current agent and idle agents
         }
-        path_table.insertPathAllowAfter(agent_i,  agent_Paths[agent_i], lowMap[0].size(), 0, traj_one_robust);
+        auto agent_path_temp = agent_Paths[agent_i];
+        agent_path_temp.insert(agent_path_temp.begin(), get<0>(resultTrack[agent_i].back())); // step 0 is the last moved location
+        path_table.insertPathAllowAfter(agent_i,  agent_path_temp, lowMap[0].size(), 0, traj_one_robust); // insert the current location to the path
     }
     ConstraintTable constraint_table(lowMap[0].size(), path_planner.map_size, &path_table);
 
@@ -5167,7 +5220,7 @@ bool AgentAssigner::SingleAgentPlanPathAdv(int agentID, int taskID)
     if (AGENT_STATE == 0) // pickup the first task
     {
         // future trajectory = pickup + shelf + release
-        int task_earlist_start_time_norm = max(0, task_avail_time[taskID] - sys_time);
+        int task_earlist_start_time_norm = max(0, task_avail_time[taskID] - (sys_time - 1));
         for (int i = 0; i < pickup_offset; i++)
         {
             futureShelfTraj.insert(futureShelfTraj.begin(), taskTrajInfo[taskID][taskLoc[taskID]].loc);
@@ -5178,11 +5231,14 @@ bool AgentAssigner::SingleAgentPlanPathAdv(int agentID, int taskID)
             futureShelfTraj.push_back(taskTrajInfo[taskID][trajFinsihTime].loc);
             futureTraj_loc_step.push_back(make_pair(taskTrajInfo[taskID][trajFinsihTime].loc, trajFinsihTime));
         }
-        succ = path_planner.MultiLabelPathFinding(constraint_table, agent_start_time_norm, task_earlist_start_time_norm, false, first_goal_loc, futureShelfTraj, parkLoc[agentID], pickupPath, carryPath, carrySteps, dummyPath);
+        if (agent_start_loc_index != 0){
+            cout << " Warning : agent_start_loc_index " << agent_start_loc_index << " is not 0 for AGENT_STATE 0" << endl;
+        }
+        succ = path_planner.MultiLabelPathFinding(constraint_table, 0, task_earlist_start_time_norm, false, first_goal_loc, futureShelfTraj, parkLoc[agentID], pickupPath, carryPath, carrySteps, dummyPath);
     }
-    else if (AGENT_STATE == 1 && carrying_task_wait_time < release_offset + pickup_offset) // continue carrying the same task
-    {                                                             // continue carrying the same task
-        int task_earlist_start_time_norm = max(agent_start_time_norm, task_avail_time[taskID] - sys_time); ; // for carrying task it just start from the agent start time step
+    else if (AGENT_STATE == 1 && (carrying_task_wait_time == 0 || carrying_task_wait_time < release_offset + pickup_offset)) // continue carrying the same task
+{       // continue carrying the same task; agent_start_loc_index is the index in agent_Paths, + 1 becuase we add the already visited location in the beginning of agents' path and then equals the SIPP timestep
+        int task_earlist_start_time_norm = max(agent_start_loc_index + 1, task_avail_time[taskID] - (sys_time - 1)); // for carrying task it just start from the agent start time step
         // future trajectory = holding (for task_earlist_start_time_norm) + shelf + release
         for (int i = 0; i < carrying_task_wait_time; i++)
         {
@@ -5198,7 +5254,7 @@ bool AgentAssigner::SingleAgentPlanPathAdv(int agentID, int taskID)
             futureShelfTraj.push_back(taskTrajInfo[taskID][trajFinsihTime].loc);
             futureTraj_loc_step.push_back(make_pair(taskTrajInfo[taskID][trajFinsihTime].loc, trajFinsihTime));
         }
-        succ = path_planner.MultiLabelPathFinding(constraint_table, agent_start_time_norm, task_earlist_start_time_norm, true, first_goal_loc, futureShelfTraj, parkLoc[agentID], pickupPath, carryPath, carrySteps, dummyPath);
+        succ = path_planner.MultiLabelPathFinding(constraint_table, agent_start_loc_index + 1, task_earlist_start_time_norm, true, first_goal_loc, futureShelfTraj, parkLoc[agentID], pickupPath, carryPath, carrySteps, dummyPath);
     }
     else
     {
@@ -5250,16 +5306,18 @@ bool AgentAssigner::SingleAgentPlanPathAdv(int agentID, int taskID)
         }
         // get full_path from pickupPath + futureShelfTraj + dummyPath
         full_path = pickupPath;
-        if (AGENT_STATE == 0) // pick up task
-        {
-            full_path.insert(full_path.end(), futureShelfTraj.begin(), futureShelfTraj.end());
-        }
-        else // continue carrying exclude the first trajectory step
-        {
-            full_path.insert(full_path.end(), futureShelfTraj.begin() + 1, futureShelfTraj.end()); // skip the first step
-            futureTraj_step.erase(futureTraj_step.begin());                                        // skip the first step
-        }
+        full_path.insert(full_path.end(), futureShelfTraj.begin(), futureShelfTraj.end());
+        // if (AGENT_STATE == 0) // pick up task
+        // {
+        //     full_path.insert(full_path.end(), futureShelfTraj.begin(), futureShelfTraj.end());
+        // }
+        // else // continue carrying exclude the first trajectory step
+        // {
+        //     full_path.insert(full_path.end(), futureShelfTraj.begin() + 1, futureShelfTraj.end()); // skip the first step
+        //     futureTraj_step.erase(futureTraj_step.begin());                                        // skip the first step
+        // }
         full_path.insert(full_path.end(), dummyPath.begin(), dummyPath.end());
+
 
         if (print_debug)
         {
@@ -5328,7 +5386,7 @@ bool AgentAssigner::SingleAgentPlanPathAdv(int agentID, int taskID)
             agent_Paths[agentID].insert(agent_Paths[agentID].end(), full_path.begin(), full_path.end());
             agent_prePaths[agentID] = agent_Paths[agentID];
 
-            agentCarryLen[agentID] = agentCarryLen[agentID] - release_offset + futureShelfTraj.size() - 1;
+            agentCarryLen[agentID] = agentCarryLen[agentID] - release_offset + futureShelfTraj.size();
             agentDummyLen[agentID] = dummyPath.size();                                             // update the dummy length with the new path
             agentCarryingStep[agentID].resize(agentCarryingStep[agentID].size() - release_offset); // remove the release offset
             agentCarryingStep[agentID].insert(agentCarryingStep[agentID].end(), futureTraj_step.begin(), futureTraj_step.end());

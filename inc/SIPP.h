@@ -94,16 +94,34 @@ vector<bool> my_map;
 	list<tuple<int,int,int>> getNeighborsShelfCarrying(int curr, int label, vector<int> trajectory, int curr_traj_step, int agent_park_linear, int task_earlist_start_time_norm, int curr_time) const
 	{
 		list<tuple<int,int,int>> neighbors;
-		if (label == 1){
-			// neighbors.emplace_back(make_tuple(curr, curr_traj_step, label)); // stay at the current location
-			// if (curr_traj_step >= 1){ // move to the previous trajectory location
-			// 	neighbors.emplace_back(make_tuple(trajectory[curr_traj_step - 1], curr_traj_step - 1, label)); // add the previous trajectory location
-			// }
-			if (curr_traj_step < trajectory.size() - 1){ // move to the next trajectory location
-				neighbors.emplace_back(make_tuple(trajectory[curr_traj_step + 1], curr_traj_step + 1, label)); // add the next trajectory location
+		if (label == 0){
+			int candidates[5] = {curr, curr + 1, curr - 1, curr + num_of_cols, curr - num_of_cols};
+			for (int next : candidates) // next can be pickup location
+			{
+				if (validMove(curr, next) && next == trajectory[0]){
+					neighbors.emplace_back(make_tuple(next, curr_traj_step, 1));
+					break;
+				}
 			}
-			// switch to moving to the parking location
-			if (curr_traj_step == trajectory.size() - 1){
+
+			for (int next : candidates) // next location with label 0
+			{
+				if (validMove(curr, next)){
+					neighbors.emplace_back(make_tuple(next, curr_traj_step, 0));
+				}
+			}
+		}
+		else if (label == 1){
+			if (curr_traj_step < trajectory.size() - 1){ // move to the next trajectory location
+				// neighbors.emplace_back(make_tuple(curr, curr_traj_step, 1)); // stay at the current location
+				// if (curr_traj_step >= 1){ // move to the previous trajectory location
+				// 	neighbors.emplace_back(make_tuple(trajectory[curr_traj_step - 1], curr_traj_step - 1, 1)); // add the previous trajectory location
+				// }
+				if (validMove(trajectory[curr_traj_step], trajectory[curr_traj_step + 1])){
+					neighbors.emplace_back(make_tuple(trajectory[curr_traj_step + 1], curr_traj_step + 1, 1)); // add the next trajectory location
+				}
+			}
+			else if (curr_traj_step == trajectory.size() - 1){ // switch to moving to the parking location
 				int candidates[5] = {curr, curr + 1, curr - 1, curr + num_of_cols, curr - num_of_cols};
 				for (int next : candidates)
 				{
@@ -111,20 +129,15 @@ vector<bool> my_map;
 						neighbors.emplace_back(make_tuple(next, curr_traj_step, 2)); // switch to parking
 				}
 			}
-		}else{ // to pickup (0) or to park (2)
+		}
+		else if (label == 2){
 			int candidates[5] = {curr, curr + 1, curr - 1, curr + num_of_cols, curr - num_of_cols};
 			for (int next : candidates)
 			{
 				if (validMove(curr, next)){
-					neighbors.emplace_back(make_tuple(next, curr_traj_step, label));
-					if (label == 0 && curr_time >= task_earlist_start_time_norm && next == trajectory[0]) // start picking up
-					{
-						neighbors.emplace_back(make_tuple(next, curr_traj_step, 1)); // switch to parking
-					}
+					neighbors.emplace_back(make_tuple(next, curr_traj_step, 2));
 				}
-					
 			}
-			
 		}
 		
 		return neighbors;

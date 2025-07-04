@@ -365,7 +365,7 @@ bool ReservationTable::find_safe_interval(Interval& interval, size_t location, i
 		return false;
     if (sit[location].empty())
 	    updateSIT(location);
-    for( auto & i : sit[location])
+    for( auto & i : sit[location]) // i : [t_min, t_max, num_of_collisions]
     {
         if ((int)get<0>(i) <= t_min && t_min < (int)get<1>(i))
         {

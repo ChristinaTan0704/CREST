@@ -771,7 +771,7 @@ public:
         }
         
     }
-    int print_debug = 0;
+    bool print_debug = false;
 
 private:
     
