@@ -290,6 +290,7 @@ AgentAssigner::AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, 
     // run for main track
     auto start = std::chrono::system_clock::now();
     bool rawSucc = runCBS(lowMap, task, rawConstraints, rawSolution, initR);
+    init_sol_time = std::chrono::duration<double>(std::chrono::system_clock::now() - start).count();
     if (!rawSucc)
     {
         cout << "raw task do not have valid solution" << endl;
@@ -611,6 +612,7 @@ AgentAssigner::AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, 
     cout << "preplan done" << endl;
     initTime = std::chrono::system_clock::now() - start;
     cout << "initTime " << std::chrono::duration<double>(std::chrono::system_clock::now() - program_start_time).count() << " seconds" << endl;
+    init_time = std::chrono::duration<double>(std::chrono::system_clock::now() - start).count();
 }
 
 int AgentAssigner::fail()
@@ -3403,7 +3405,7 @@ void AgentAssigner::printTraj()
         traj_sum += taskTrajInfo[i].size();
     }
     auto program_time = std::chrono::duration<double>(std::chrono::system_clock::now() - program_start_time).count();
-    cout << "makespan: " << makespan << " sum_of_cost: " << sum_of_cost << " pickup_count: " << pickup_count << " succ_rate : " << (float)switch_succ_count / (float)switch_count << " switch_succ_count : " << switch_succ_count << " switch_count : " << switch_count << " traj_sum : " << traj_sum << " travel_dis : " << sum_of_cost - traj_sum << " runtime : " << program_time << endl;
+    cout << "makespan: " << makespan << " sum_of_cost: " << sum_of_cost << " pickup_count: " << pickup_count << " succ_rate : " << (float)switch_succ_count / (float)switch_count << " switch_succ_count : " << switch_succ_count << " switch_count : " << switch_count << " traj_sum : " << traj_sum << " travel_dis : " << sum_of_cost - traj_sum << " runtime : " << program_time << " agent_path_finding_time : " << agent_path_finding_time << " init_sol_time : " << init_sol_time << " init_time : " << init_time << endl;
 
 }
 
@@ -5190,7 +5192,9 @@ bool AgentAssigner::SingleAgentPlanPathAdv(int agentID, int taskID)
         if (agent_start_loc_index != 0){
             cout << " Warning : agent_start_loc_index " << agent_start_loc_index << " is not 0 for AGENT_STATE 0" << endl;
         }
+        auto path_planner_time = std::chrono::system_clock::now();
         succ = path_planner.MultiLabelPathFinding(constraint_table, 0, task_earlist_start_time_norm, false, first_goal_loc, futureShelfTraj, parkLoc[agentID], pickupPath, carryPath, carrySteps, dummyPath);
+        agent_path_finding_time += std::chrono::duration<double>(std::chrono::system_clock::now() - path_planner_time).count(); // update the time for path finding
     }
     else if (AGENT_STATE == 1 && (carrying_task_wait_time == 0 || carrying_task_wait_time < release_offset + pickup_offset)) // continue carrying the same task
 {       // continue carrying the same task; agent_start_loc_index is the index in agent_Paths, + 1 becuase we add the already visited location in the beginning of agents' path and then equals the SIPP timestep
@@ -5210,7 +5214,10 @@ bool AgentAssigner::SingleAgentPlanPathAdv(int agentID, int taskID)
             futureShelfTraj.push_back(taskTrajInfo[taskID][trajFinsihTime].loc);
             futureTraj_loc_step.push_back(make_pair(taskTrajInfo[taskID][trajFinsihTime].loc, trajFinsihTime));
         }
+        auto path_planner_time = std::chrono::system_clock::now();
         succ = path_planner.MultiLabelPathFinding(constraint_table, agent_start_loc_index + 1, task_earlist_start_time_norm, true, first_goal_loc, futureShelfTraj, parkLoc[agentID], pickupPath, carryPath, carrySteps, dummyPath);
+        agent_path_finding_time += std::chrono::duration<double>(std::chrono::system_clock::now() - path_planner_time).count(); // update the time for path finding
+
     }
     else
     {
