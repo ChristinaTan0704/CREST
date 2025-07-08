@@ -23,6 +23,7 @@ int main(int argc, char** argv)
 		("help", "produce help message")
 		// advanced 
 		("traj_replan_option", po::value<int>()->default_value(0), "(0) no replan; (1) replan all agents; (2) replan only the finished / blocked agents")
+		("heap_threshold", po::value<int>()->default_value(3), "(0) no replan; (1) replan all agents; (2) replan only the finished / blocked agents")
 		("switch", po::value<int>()->default_value(2), "(0) non-switchable ; (1) simple switchable for one edge (2) advanced switchable by breaking cycle")
 		("complete", po::value<bool>()->default_value(true), "gaurantee completeness or not")
 		("option", po::value<int>()->default_value(0), "(0) original verion, replan free agent when state change (1) greedy match ")
@@ -244,6 +245,7 @@ int main(int argc, char** argv)
 		agentAssigner.switch_simp_graph = vm["switch_simp_graph"].as<bool>();
 		agentAssigner.trail_threshold = vm["trail_threshold"].as<int>();
 		agentAssigner.TRAJ_PLAN_OPTION = vm["traj_replan_option"].as<int>();
+		agentAssigner.heap_threshold = vm["heap_threshold"].as<int>();
 
 		//run
 		int f1 = agentAssigner.fail();

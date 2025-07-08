@@ -353,21 +353,21 @@ AgentAssigner::AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, 
             std::vector<std::pair<int, int>> simplified;
             simplified.push_back(innerVec[0]);
             oriTaskStep2simpTaskStep[make_pair(j, 0)] = make_tuple(j, simplified.size() - 1);
-            cout << " ori " << j << " " << 0 << " new " << j << " " << simplified.size() - 1 << endl;
+            if (print_debug) cout << " ori " << j << " " << 0 << " new " << j << " " << simplified.size() - 1 << endl;
             for (size_t i = 1; i < innerVec.size(); ++i)
             {
                 // If current element is the same as the last one in simplified, skip
                 if (innerVec[i] == simplified.back())
                 {
                     oriTaskStep2simpTaskStep[make_pair(j, i)] = make_tuple(j, simplified.size() - 1);
-                    cout << " ori " << j << " " << i << " new " << j << " " << simplified.size() - 1 << endl;
+                    if (print_debug) cout << " ori " << j << " " << i << " new " << j << " " << simplified.size() - 1 << endl;
                     continue;
                 }
                 else
                 {
                     simplified.push_back(innerVec[i]);
                     oriTaskStep2simpTaskStep[make_pair(j, i)] = make_tuple(j, simplified.size() - 1);
-                    cout << " ori " << j << " " << i << " new " << j << " " << simplified.size() - 1 << endl;
+                    if (print_debug) cout << " ori " << j << " " << i << " new " << j << " " << simplified.size() - 1 << endl;
                 }
             }
             simp_rawSolution[j].clear();
@@ -438,7 +438,7 @@ AgentAssigner::AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, 
 
                                 if (find(simp_taskTrajInfo[get<0>(simp_pointL)][get<1>(simp_pointL)].deps.begin(), simp_taskTrajInfo[get<0>(simp_pointL)][get<1>(simp_pointL)].deps.end(), make_pair(get<0>(simp_pointR), get<1>(simp_pointR))) != simp_taskTrajInfo[get<0>(simp_pointL)][get<1>(simp_pointL)].deps.end())
                                 {
-                                    cout << "Already added dep " << get<0>(simp_pointL) << " at time " << get<1>(simp_pointL) << " to " << get<0>(simp_pointR) << " at time " << get<1>(simp_pointR) << endl;
+                                    if (print_debug) cout << "Already added dep " << get<0>(simp_pointL) << " at time " << get<1>(simp_pointL) << " to " << get<0>(simp_pointR) << " at time " << get<1>(simp_pointR) << endl;
                                     continue;
                                 }
                                 
@@ -446,8 +446,8 @@ AgentAssigner::AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, 
                                 {
                                     simp_taskTrajInfo[get<0>(simp_pointL)][get<1>(simp_pointL)].deps.emplace_back(make_pair(get<0>(simp_pointR), get<1>(simp_pointR)));
                                 }
-                                cout << "ori dep " << pointLID << " at time " << pointLTime << " to " << pointRID << " at time " << pointRTime << endl;
-                                cout << "new dep " << get<0>(simp_pointL) << " at time " << get<1>(simp_pointL) << " to " << get<0>(simp_pointR) << " at time " << get<1>(simp_pointR) << endl;
+                                if (print_debug) cout << "ori dep " << pointLID << " at time " << pointLTime << " to " << pointRID << " at time " << pointRTime << endl;
+                                if (print_debug) cout << "new dep " << get<0>(simp_pointL) << " at time " << get<1>(simp_pointL) << " to " << get<0>(simp_pointR) << " at time " << get<1>(simp_pointR) << endl;
                             }
                             else
                             {
@@ -516,7 +516,7 @@ AgentAssigner::AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, 
                 {
                     for (auto dep : taskTrajInfo[i][j].deps)
                     {
-                        cout << i << " at time " << j << " share same loc with " << dep.first << " at time" << dep.second << endl;
+                        if (print_debug) cout << i << " at time " << j << " share same loc with " << dep.first << " at time" << dep.second << endl;
                         dep_edge_num += 1;
                         if (dep.second + 1 >= taskTrajInfo[dep.first].size())
                         {
@@ -530,21 +530,21 @@ AgentAssigner::AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, 
         }
     }
 
-    if (print_debug)
+    // if (print_debug)
+    // {
+    cout << "Shelf trajectory: " << endl;
+    for (int i = 0; i < taskTrajInfo.size(); ++i)
     {
-        cout << "Shelf trajectory: " << endl;
-        for (int i = 0; i < taskTrajInfo.size(); ++i)
+        cout << "task " << i << " (length " << taskTrajInfo[i].size() << ") : ";
+        int traj_t = 0;
+        for (auto &loc : taskTrajInfo[i])
         {
-            cout << "task " << i << " (length " << taskTrajInfo[i].size() << ") : ";
-            int traj_t = 0;
-            for (auto &loc : taskTrajInfo[i])
-            {
-                cout << "(t " << traj_t << ")" << loc.loc.first << "," << loc.loc.second << "-->";
-                traj_t += 1;
-            }
-            cout << endl;
+            cout << "(t " << traj_t << ")" << loc.loc.first << "," << loc.loc.second << "-->";
+            traj_t += 1;
         }
+        cout << endl;
     }
+    // }
 
     // initilize variables
     agentIdle = vector<bool>(agentNum, false);
@@ -1266,7 +1266,7 @@ void AgentAssigner::printInfo(std::vector<std::vector<bool>> &map,
 
 // returns true if there's no cycle or only one cycle
 // SwitchVertex will switch all the type-2 in_edges of (taskID, taskStep); so the original cycle must be broken; but there could be new cycles introduced by other task's dependencies
-bool AgentAssigner::SwitchVertex(DirectedGraph &copiedGraph, vector<int> &cycle, int taskID, int taskStep)
+bool AgentAssigner::SwitchVertex(DirectedGraph &copiedGraph, vector<int> &cycle, int taskID, int taskStep, vector<pair<int,int>> & added_fromTo_edge, vector<pair<int,int>> & removed_fromTo_edge)
 {
 
     int ori_to_TaskID = taskID;
@@ -1308,7 +1308,11 @@ bool AgentAssigner::SwitchVertex(DirectedGraph &copiedGraph, vector<int> &cycle,
 
         copiedGraph.removeEdge(ori_from_vID, ori_to_vID);
         copiedGraph.addEdge(new_from_vertexID, new_to_vertexID);
+        added_fromTo_edge.push_back(make_pair(new_from_vertexID, new_to_vertexID));
+        removed_fromTo_edge.push_back(make_pair(ori_from_vID, ori_to_vID));
+        auto get_cycle_start = std::chrono::system_clock::now();
         auto cycles = copiedGraph.getCycleInGraph(new_from_vertexID);
+        debug_time["SWITCH -- switch vertex -- getCycle "] += std::chrono::duration<double>(std::chrono::system_clock::now() - get_cycle_start).count();
         if (cycles.size() > 0 && num_of_cycle == 0)
         {
             // auto cycles = copiedGraph.getCycleInGraph(new_from_vertexID);
@@ -1393,7 +1397,7 @@ bool AgentAssigner::SwitchVertex(DirectedGraph &copiedGraph, vector<int> &cycle,
 }
 
 // returns true if there's no cycle or only one cycle
-bool AgentAssigner::SwitchEdge(DirectedGraph &copiedGraph, vector<int> &cycle, int ori_from_TaskID, int ori_from_TaskStep, int ori_to_TaskID, int ori_to_TaskStep)
+bool AgentAssigner::SwitchEdge(DirectedGraph &copiedGraph, vector<int> &cycle, int ori_from_TaskID, int ori_from_TaskStep, int ori_to_TaskID, int ori_to_TaskStep, vector<pair<int,int>> & added_fromTo_edge, vector<pair<int,int>> & removed_fromTo_edge)
 {
     int ori_to_vID = taskStep2id[make_tuple(ori_to_TaskID, ori_to_TaskStep)];
     int ori_from_vID = taskStep2id[make_tuple(ori_from_TaskID, ori_from_TaskStep)];
@@ -1422,7 +1426,11 @@ bool AgentAssigner::SwitchEdge(DirectedGraph &copiedGraph, vector<int> &cycle, i
 
     copiedGraph.removeEdge(ori_from_vID, ori_to_vID);
     copiedGraph.addEdge(new_from_vertexID, new_to_vertexID);
+    added_fromTo_edge.push_back(make_pair(new_from_vertexID, new_to_vertexID));
+    removed_fromTo_edge.push_back(make_pair(ori_from_vID, ori_to_vID));
+    auto start_time = std::chrono::system_clock::now();
     auto cycles = copiedGraph.getCycleInGraph(new_from_vertexID);
+    debug_time["SWITCH -- switch edge -- getCycle"] +=  std::chrono::duration<double>(std::chrono::system_clock::now() - start_time).count();
     bool succ = false;
     if (cycles.size() > 1)
     {
@@ -1444,29 +1452,6 @@ bool AgentAssigner::SwitchEdge(DirectedGraph &copiedGraph, vector<int> &cycle, i
     else if (cycles.size() == 1)
     { // get the cycle and try to break it later on
         cycle = cycles[0];
-
-        // if (print_debug)
-        // { // TODO delete this
-        //     auto debug_cycles = copiedGraph.getAllCycles();
-        //     cout << "debug_cycles size : " << debug_cycles.size() << endl;
-        //     for (auto one_cycle : debug_cycles)
-        //     {
-        //         cout << "debug cycle : ";
-        //         for (auto node : one_cycle)
-        //         {
-        //             cout << node << " ";
-        //         }
-        //         cout << endl;
-        //     }
-        // }
-
-        // cout << " found the first cycle : ";
-        // for (auto node : cycle)
-        // {
-        //     cout << node << " ";
-        // }
-        // cout << endl;
-
         if (cycle.size() <= 2)
         {
             cout << " Warning : cycle size is less than 2 : " << cycle.size() << endl;
@@ -1485,6 +1470,7 @@ bool AgentAssigner::SwitchEdge(DirectedGraph &copiedGraph, vector<int> &cycle, i
     }
     else if (cycles.size() == 0)
     {
+        
         succ = true;
     }
 
@@ -1494,9 +1480,12 @@ bool AgentAssigner::SwitchEdge(DirectedGraph &copiedGraph, vector<int> &cycle, i
     return succ;
 }
 
-bool AgentAssigner::AdvSwitchable(DirectedGraph graph, int fromTask, int fromTaskStep, int taskID, int taskStep, int depth, vector<pair<pair<int, int>, pair<int, int>>> &updated_task_step, std::unordered_set<std::pair<int, int>, pair_hash_map> & created_edges)
+bool AgentAssigner::AdvSwitchable(DirectedGraph & graph, int fromTask, int fromTaskStep, int taskID, int taskStep, int depth, vector<pair<pair<int, int>, pair<int, int>>> &updated_task_step, std::unordered_set<std::pair<int, int>, pair_hash_map> & created_edges)
 {
-    debug_time["SWITCH -- AdvSwitchable -- copyGraph"] += graph.debug_build_time;
+
+    vector<pair<int,int>> added_fromTo_edge;
+    vector<pair<int,int>> removed_fromTo_edge;
+    // debug_time["SWITCH -- AdvSwitchable -- copyGraph"] += graph.debug_build_time;
     auto part1_start_time = std::chrono::system_clock::now();
     if (print_debug) cout << "AdvSwitchable : tying to swtich for task " << taskID << " at step " << taskStep << " depth " << depth << endl;
 
@@ -1534,13 +1523,13 @@ bool AgentAssigner::AdvSwitchable(DirectedGraph graph, int fromTask, int fromTas
     if (SWITCH == 4 && fromTask != -1 && fromTaskStep != -1)
     {
         auto start_time = std::chrono::system_clock::now();
-        succ = SwitchEdge(graph, cycle, fromTask, fromTaskStep, taskID, taskStep);
+        succ = SwitchEdge(graph, cycle, fromTask, fromTaskStep, taskID, taskStep, added_fromTo_edge, removed_fromTo_edge);
         debug_time["SWITCH -- switch edge total "] +=  std::chrono::duration<double>(std::chrono::system_clock::now() - start_time).count();
     }
     else
     {
         auto start_time = std::chrono::system_clock::now();
-        succ = SwitchVertex(graph, cycle, taskID, taskStep); // returns true if there's no cycle OR only one cycle
+        succ = SwitchVertex(graph, cycle, taskID, taskStep, added_fromTo_edge, removed_fromTo_edge); // returns true if there's no cycle OR only one cycle
         debug_time["SWITCH -- switch vertex total "] +=  std::chrono::duration<double>(std::chrono::system_clock::now() - start_time).count();
     }
     updated_task_step.push_back(make_pair(make_pair(fromTask, fromTaskStep), make_pair(taskID, taskStep))); // push back the current task step
@@ -1565,7 +1554,6 @@ bool AgentAssigner::AdvSwitchable(DirectedGraph graph, int fromTask, int fromTas
             }
             cout << "debug has cycle : " << graph.hasCycle() << endl;
         }
-        curr_graph = graph; // NOTE : update the current graph
         debug_time["SWITCH -- AdvSwitchable -- part2"] += std::chrono::duration<double>(std::chrono::system_clock::now() - part2_start_time).count();
         return true;
     }
@@ -1612,7 +1600,16 @@ bool AgentAssigner::AdvSwitchable(DirectedGraph graph, int fromTask, int fromTas
     if (print_debug) cout << "pop updated_task_step " << updated_task_step.size() << " taskID " << get<0>(updated_task_step.back().second) << " taskStep " << get<1>(updated_task_step.back().second) << endl;
 
     updated_task_step.pop_back();
-
+    for (auto one_edge : added_fromTo_edge)
+    {
+        graph.removeEdge(one_edge.first, one_edge.second);
+        if (print_debug) cout << "remove edge " << one_edge.first << " to " << one_edge.second << endl;
+    }
+    for (auto one_edge : removed_fromTo_edge)
+    {
+        graph.addEdge(one_edge.first, one_edge.second);
+        if (print_debug) cout << "add edge " << one_edge.first << " to " << one_edge.second << endl;
+    }
     return false;
 }
 
@@ -2019,16 +2016,35 @@ bool AgentAssigner::Run()
     }
 
     vector<int> agent_task_match;
+
+    int TRAJ_PLAN_OPTION_copy = TRAJ_PLAN_OPTION;
+    int SWITCH_copy = SWITCH;
+    cout << "graph_size : " << "edge size " << curr_graph.getEdgeCount() << " node size " << id2taskStep.size() << endl;
+    
+
     while (finished_shelves.size() < taskNum)
     {
+
+        double finished_shelves_ratio = (1.0 * finished_shelves.size()) / taskNum;
+        if ( finished_shelves_ratio < swtich_replan_start){
+            TRAJ_PLAN_OPTION = 0; // no traj plan
+            SWITCH = 0;           // no switch
+        }
+        else{
+            TRAJ_PLAN_OPTION = TRAJ_PLAN_OPTION_copy; // reset traj plan option
+            SWITCH = SWITCH_copy;                     // reset switch option
+        }
+
         debug_time.clear();
         debug_time["SWITCH -- total"] = 0.0;
         debug_time["SWITCH -- update result"] = 0.0;
         debug_time["SWITCH -- switch edge total "] = 0.0;
         debug_time["SWITCH -- switch vertex total "] = 0.0;
+        debug_time["SWITCH -- switch vertex -- getCycle "] = 0.0;
         debug_time["SWITCH -- switch edge -- preSwitchCheck"] = 0.0;
+        debug_time["SWITCH -- switch edge -- getCycle"] = 0.0;
         debug_time["SWITCH -- AdvSwitchable"] = 0.0;
-        debug_time["SWITCH -- AdvSwitchable -- copyGraph"] = 0.0;
+        // debug_time["SWITCH -- AdvSwitchable -- copyGraph"] = 0.0;
         debug_time["SWITCH -- AdvSwitchable -- part1"] = 0.0;
         debug_time["SWITCH -- AdvSwitchable -- part2"] = 0.0;
         debug_time["SWITCH -- AdvSwitchable -- part3"] = 0.0;
@@ -2036,7 +2052,7 @@ bool AgentAssigner::Run()
         debug_time["pathFinding -- A*"] = 0.0;
         debug_time["continue moving"] = 0.0;
         auto run_time1 = std::chrono::system_clock::now();
-        cout << "current sys_time : " << sys_time + 1 << "=========================" << finished_shelves.size() << "/" << taskNum << endl;
+        cout << "current sys_time : " << sys_time + 1 << "=========================" << finished_shelves.size() << "/" << taskNum <<  " finished_ratio" << finished_shelves_ratio << endl;
         if (print_debug)
         {
             for (int i = 0; i < taskNum; ++i)
@@ -2510,7 +2526,7 @@ vector<int> AgentAssigner::GetPriority()
 void AgentAssigner::PlanPaths()
 {
 
-    UpdatableAgentHeap heap;
+    UpdatableAgentHeap heap(heap_threshold);
     vector<int> heap_agents;
     for (int agent_id = 0; agent_id < agentNum; ++agent_id)
     {
@@ -2523,12 +2539,12 @@ void AgentAssigner::PlanPaths()
         // available and assigned agent
         if (avail_agents.find(agent_id) != avail_agents.end())
         {
-            heap.push({agent_id, 0, true});
+            heap.push({agent_id, 0, true, 0});
         }
         // previously assigned agent
         else
         {
-            heap.push({agent_id, (int)agent_Paths[agent_id].size() - agentDummyLen[agent_id] - release_offset, true});
+            heap.push({agent_id, (int)agent_Paths[agent_id].size() - agentDummyLen[agent_id] - release_offset, true, 0});
         }
         heap_agents.push_back(agent_id);
     }
@@ -2543,11 +2559,12 @@ void AgentAssigner::PlanPaths()
         AgentTime replan_agent = heap.top();
         int agentID = replan_agent.agentId;
         int taskID = agent_assignTask[agentID];
+        int failed_count = replan_agent.fail_count;
 
         // if the end point is already the end of the trajectory; not movable and skip
         if (taskPlannedStep[taskID] >= taskTrajInfo[taskID].size() - 1)
         {
-            heap.update({agentID, replan_agent.time, false});
+            heap.update({agentID, replan_agent.time, false, failed_count+1});
             finished_agents.insert(agentID);
             if (print_debug)
                 cout << "BREAK : " << "agent " << agentID << " is carrying task  " << agent_assignTask[agentID] << " to the end " << taskPlannedStep[taskID] << " / " << taskTrajInfo[taskID].size() - 1 << endl;
@@ -2575,12 +2592,12 @@ void AgentAssigner::PlanPaths()
             {
                 heap.makeAllMovable(finished_agents);
                 int agent_time = agent_Paths[agentID].size() - agentDummyLen[agentID] - release_offset;
-                heap.update({agentID, agent_time, false});
+                heap.update({agentID, agent_time, false, failed_count+1});
             }
             else
             {
                 cout << "PlanPaths: not successfully planned path for agent " << agentID << " taskID " << taskID << " at step " << taskPlannedStep[taskID] << endl;
-                heap.update({agentID, replan_agent.time, false});
+                heap.update({agentID, replan_agent.time, false, failed_count+1});
             }
             debug_time["continue moving"] += std::chrono::duration<double>(std::chrono::system_clock::now() - start_time_1).count();
         }
@@ -2594,12 +2611,12 @@ void AgentAssigner::PlanPaths()
             {
                 heap.makeAllMovable(finished_agents);
                 int agent_time = agent_Paths[agentID].size() - agentDummyLen[agentID] - release_offset;
-                heap.update({agentID, agent_time, false});
+                heap.update({agentID, agent_time, false, failed_count+1});
             }
             else
             {
                 cout << "PlanPaths: not successfully planned path for agent " << agentID << " taskID " << taskID << " at step " << taskPlannedStep[taskID] << endl;
-                heap.update({agentID, replan_agent.time, false});
+                heap.update({agentID, replan_agent.time, false, failed_count+1});
             }
         }
         // TODO add replan path here
@@ -2607,7 +2624,7 @@ void AgentAssigner::PlanPaths()
         {// skip
             if (print_debug)
                 cout << "PlanPaths: BREAK : " << "agent " << agentID << " is carrying task " << agent_assignTask[agentID] << " till step " << taskPlannedStep[taskID] << " / " << taskTrajInfo[taskID].size() - 1 << endl;
-            heap.update({agentID, replan_agent.time, false});
+            heap.update({agentID, replan_agent.time, false, failed_count+1});
         }
     }
     
@@ -4082,9 +4099,11 @@ bool AgentAssigner::SwitchEdgeCycles(DirectedGraph &copiedGraph, vector<vector<i
     return true;
 }
 
-bool AgentAssigner::trajReplanGroup(int agentID, set<int> &finished_shelves, vector<vector<bool>> & mapf_map, int normalized_start_step, vector<vector<pair<int, int>>> &mapf_solution, TPG &TPG)
+bool AgentAssigner::trajReplanGroup(int agentID, set<int> &finished_shelves, vector<vector<bool>> & mapf_map, vector<vector<pair<int, int>>> &mapf_solution, TPG &TPG)
 {
     int taskID = agent_assignTask[agentID];
+    auto build_table_start_time = std::chrono::system_clock::now();
+
     SIPP path_planner(mapf_map, mapf_solution[taskID][0], mapf_solution[taskID].back());
 
     // build PathTable
@@ -4111,6 +4130,7 @@ bool AgentAssigner::trajReplanGroup(int agentID, set<int> &finished_shelves, vec
     }
 
     if (removal_set.size() == 0){
+        debug_time["trajRelan -- pathtable total"] += std::chrono::duration<double>(std::chrono::system_clock::now() - build_table_start_time).count();
         return false;
     }
 
@@ -4133,7 +4153,7 @@ bool AgentAssigner::trajReplanGroup(int agentID, set<int> &finished_shelves, vec
     {
         if (shelf_i != taskID && shelf_i >= 0)
         {
-            int hold_step = max(TPG.shelf_constrain_t[shelf_i] - normalized_start_step, 0); // hold the step for the shelf to be carried
+            int hold_step = max(TPG.shelf_constrain_t[shelf_i], 0); // hold the step for the shelf to be carried
             if (print_debug)
                 cout << "hold_step for shelf " << shelf_i << " hold to mapf_t " << hold_step << " taskPlannedStep[shelf_i] " << taskPlannedStep[shelf_i] << " planned step loc (" << taskTrajInfo[shelf_i][taskPlannedStep[shelf_i]].loc.first << "," << taskTrajInfo[shelf_i][taskPlannedStep[shelf_i]].loc.second << ") and task current step :  " << taskLoc[shelf_i] << " TPG.shelf_constrain_t[shelf_i] " << TPG.shelf_constrain_t[shelf_i] << endl;
             assert(hold_step >= 0);
@@ -4144,11 +4164,13 @@ bool AgentAssigner::trajReplanGroup(int agentID, set<int> &finished_shelves, vec
 
 
     // hold the traj_replan_window for current task
-    int hold_end_step = max(TPG.shelf_constrain_t[taskID] - normalized_start_step, 0); // hold the step for the shelf to be carried
+    int hold_end_step = max(TPG.shelf_constrain_t[taskID], 0); // hold the step for the shelf to be carried
     int additional_holding_end_step = getTrajStep(mapf_solution[taskID], hold_end_step);
     if (print_debug)
         cout << "hold_end_step for shelf " << taskID << " is " << hold_end_step << " additional_holding_end_step " << additional_holding_end_step << " taskPlannedStep[taskID] " << taskPlannedStep[taskID] << " planned step loc (" << taskTrajInfo[taskID][taskPlannedStep[taskID]].loc.first << "," << taskTrajInfo[taskID][taskPlannedStep[taskID]].loc.second << ") and task current step :  " << taskLoc[taskID] << " TPG.shelf_constrain_t[taskID] " << TPG.shelf_constrain_t[taskID] << endl;
     path_table.insertPathAllowAfter(taskID, mapf_solution[taskID], lowMap[0].size(), additional_holding_end_step, traj_one_robust);
+    debug_time["trajRelan -- pathtable total"] += std::chrono::duration<double>(std::chrono::system_clock::now() - build_table_start_time).count();
+
     // random replan priority
     std::vector<int> removal_vec(removal_set.begin(), removal_set.end());
     std::shuffle(removal_vec.begin(), removal_vec.end(), g);
@@ -4284,6 +4306,7 @@ bool AgentAssigner::trajReplanGroup(int agentID, set<int> &finished_shelves, vec
         set<XY> new_pass_locs; // save the new pass locations for the shelves in removal_vec
         map<pair<int, int>, pair<int, int>> oriTaskStep_simpTaskStep; // map from (taskID, taskStep) to (vertexID, loc)
         map<int, vector<XY>> shelf_newSimpTraj; // save the step and the sat time for the task
+        auto part1_start_time = std::chrono::system_clock::now();
         // SEC remove information 
         for (int one_remove_shelf : removal_vec)
         {
@@ -4429,6 +4452,9 @@ bool AgentAssigner::trajReplanGroup(int agentID, set<int> &finished_shelves, vec
             
         }
 
+        debug_time["trajRelan -- part1"] += std::chrono::duration<double>(std::chrono::system_clock::now() - part1_start_time).count();
+
+        auto part2_start_time = std::chrono::system_clock::now();
         // SEC initialize taskTrajInfo for adding location information and type-1 edges
         for (int one_remove_shelf : removal_vec)
         {
@@ -4450,6 +4476,7 @@ bool AgentAssigner::trajReplanGroup(int agentID, set<int> &finished_shelves, vec
                 }
             }
         }
+        debug_time["trajRelan -- part2"] += std::chrono::duration<double>(std::chrono::system_clock::now() - part2_start_time).count();
 
 
         if (print_debug){ 
@@ -4477,6 +4504,7 @@ bool AgentAssigner::trajReplanGroup(int agentID, set<int> &finished_shelves, vec
 
         }
         
+        auto part3_start_time = std::chrono::system_clock::now();
         vector<vector<vector<pair<int, int>>>> sameLoc(
             rowNum, vector<vector<pair<int, int>>>(
                         colNum, vector<pair<int, int>>(0))); // save when one agent pass a location(vetex) in this solution
@@ -4491,8 +4519,8 @@ bool AgentAssigner::trajReplanGroup(int agentID, set<int> &finished_shelves, vec
             }
         }
 
-
-
+        debug_time["trajRelan -- part3"] += std::chrono::duration<double>(std::chrono::system_clock::now() - part3_start_time).count();
+        auto part4_start_time = std::chrono::system_clock::now();
         for (auto loc : new_pass_locs){
             
             // sort the sameLoc by the first element of the pair
@@ -4522,7 +4550,7 @@ bool AgentAssigner::trajReplanGroup(int agentID, set<int> &finished_shelves, vec
 
                         if (find(removal_vec.begin(), removal_vec.end(), from_shelfID) == removal_vec.end())
                         {
-                            from_step = TPG.mapf_oriStep[from_shelfID][normalized_start_step + from_shelfTime] + 1; // get the original step for the shelf in the mapf_solution
+                            from_step = TPG.mapf_oriStep[from_shelfID][from_shelfTime] + 1; // get the original step for the shelf in the mapf_solution
                         }
                         else // get the simplified step from oriTaskStep_simpTaskStep
                         {
@@ -4531,19 +4559,12 @@ bool AgentAssigner::trajReplanGroup(int agentID, set<int> &finished_shelves, vec
 
                         if (find(removal_vec.begin(), removal_vec.end(), to_shelfID) == removal_vec.end())
                         {
-                            to_step = TPG.mapf_oriStep[to_shelfID][normalized_start_step + to_shelfTime]; // get the original step for the shelf in the mapf_solution
+                            to_step = TPG.mapf_oriStep[to_shelfID][to_shelfTime]; // get the original step for the shelf in the mapf_solution
                         }
                         else // get the simplified step from oriTaskStep_simpTaskStep
                         {
                             to_step = oriTaskStep_simpTaskStep[make_pair(to_shelfID, to_shelfTime)].second; // get the simplified step for the shelf in the mapf_solution
                         }
-
-
-                        // if (find(taskTrajInfo[to_shelfID][to_step].deps.begin(), taskTrajInfo[to_shelfID][to_step].deps.end(), make_pair(from_shelfID, from_shelfTime)) != taskTrajInfo[to_shelfID][to_step].deps.end())
-                        // {
-                        //     cout << "Wanring : dep from shelf " << from_shelfID << " step " << from_shelfTime << " to shelf " << to_shelfID << " step " << to_step << " already exists, skip" << endl;
-                        //     continue; // skip if the dep already exists
-                        // }
 
                         if (print_debug)
                         {
@@ -4555,8 +4576,6 @@ bool AgentAssigner::trajReplanGroup(int agentID, set<int> &finished_shelves, vec
                                 cout << "OK : dep from shelf " << from_shelfID << " step " << from_step - 1 << " loc ( " << taskTrajInfo[from_shelfID][from_step - 1].loc.first << "," << taskTrajInfo[from_shelfID][from_step - 1].loc.second << " ) to shelf " << to_shelfID << " step " << to_step << " loc ( " << taskTrajInfo[to_shelfID][to_step].loc.first << "," << taskTrajInfo[to_shelfID][to_step].loc.second << " ) is the same" << endl;
                             }
                         }
-
-                        
 
                         if (print_debug && (to_step <= taskPlannedStep[to_shelfID]))
                         {
@@ -4573,16 +4592,30 @@ bool AgentAssigner::trajReplanGroup(int agentID, set<int> &finished_shelves, vec
                             }
                         }
 
-                        
+                        // auto part4_1_start_time = std::chrono::system_clock::now();
                         curr_graph.addEdge(taskStep2id[make_tuple(from_shelfID, from_step)], taskStep2id[make_tuple(to_shelfID, to_step)]); // add the edge to the graph
-                        if (curr_graph.hasCycleFromNode(taskStep2id[make_tuple(to_shelfID, to_step)]))
-                        {
-                            cout << "replan fail : adding type-2 edge from shelf " << from_shelfID << " step " << from_step - 1 << " to step " << to_step << " creates a cycle, replan failed" << endl;
-                            curr_graph = graph_copy; // reset the graph to the original one
-                            taskTrajInfo = taskTrajInfo_copy; // reset the taskTrajInfo to the original one
-                            trajStep_Sat = trajStep_Sat_copy; // reset the trajStep_Sat to the original one
-                            return false; // return false if the graph has cycle
-                        }
+                        // if (curr_graph.hasCycleFromNode(taskStep2id[make_tuple(to_shelfID, to_step)]))
+                        // {
+                        //     auto part4_2_start_time = std::chrono::system_clock::now();
+                        //     auto debug_cycles = curr_graph.getAllCycles();
+                        //     cout << "debug_cycles size : " << debug_cycles.size() << endl;
+                        //     for (auto one_cycle : debug_cycles)
+                        //     {
+                        //         cout << "cycle : ";
+                        //         for (auto node : one_cycle)
+                        //         {
+                        //             cout << node << " ";
+                        //         }
+                        //         cout << endl;
+                        //     }
+                        //     cout << "replan fail : adding type-2 edge from shelf " << from_shelfID << " step " << from_step - 1 << " to shelf " << to_shelfID << " step " << to_step << " creates a cycle, replan failed" << endl;
+                        //     curr_graph = graph_copy; // reset the graph to the original one
+                        //     taskTrajInfo = taskTrajInfo_copy; // reset the taskTrajInfo to the original one
+                        //     trajStep_Sat = trajStep_Sat_copy; // reset the trajStep_Sat to the original one
+                        //     debug_time["trajRelan -- part4_2"] += std::chrono::duration<double>(std::chrono::system_clock::now() - part4_2_start_time).count();
+                        //     return false; // return false if the graph has cycle
+                        // }
+                        // debug_time["trajRelan -- part4_1"] += std::chrono::duration<double>(std::chrono::system_clock::now() - part4_1_start_time).count();
 
                       
                     }
@@ -4590,6 +4623,30 @@ bool AgentAssigner::trajReplanGroup(int agentID, set<int> &finished_shelves, vec
             }
             
         }
+
+        auto part4_1_start_time = std::chrono::system_clock::now();
+        if (curr_graph.hasCycle())
+        {
+            // auto debug_cycles = curr_graph.getAllCycles();
+            // cout << "debug_cycles size : " << debug_cycles.size() << endl;
+            // for (auto one_cycle : debug_cycles)
+            // {
+            //     cout << "cycle : ";
+            //     for (auto node : one_cycle)
+            //     {
+            //         cout << node << " ";
+            //     }
+            //     cout << endl;
+            // }
+            curr_graph = graph_copy; // reset the graph to the original one
+            taskTrajInfo = taskTrajInfo_copy; // reset the taskTrajInfo to the original one
+            trajStep_Sat = trajStep_Sat_copy; // reset the trajStep_Sat to the original one
+            return false; // return false if the graph has cycle
+        }
+        debug_time["trajRelan -- part4_2"] += std::chrono::duration<double>(std::chrono::system_clock::now() - part4_1_start_time).count();
+
+
+        debug_time["trajRelan -- part4"] += std::chrono::duration<double>(std::chrono::system_clock::now() - part4_start_time).count();
 
         if (print_debug){
             if (curr_graph.hasCycle()){
@@ -4626,11 +4683,8 @@ bool AgentAssigner::trajReplanGroup(int agentID, set<int> &finished_shelves, vec
 
 bool AgentAssigner::trajReplan(int agentID, TPG & TPG)
 {
-    // return false; // TODO del
     
     auto runtime1 = std::chrono::system_clock::now();
-
-
     if (update_TPG){
         TPG_build_count += 1; // increase the TPG build count
         
@@ -4656,99 +4710,20 @@ bool AgentAssigner::trajReplan(int agentID, TPG & TPG)
         }
     }
 
-    // int normalized_start_step = max(0, TPG.earlist_agent_avail_time - 1); // the start step for the replan
-    // auto mapf_solution = TPG.get_normalized_mapf(normalized_start_step);  // normlized from the 1 timestep before the earlist agent available time to include the start location
-    int normalized_start_step = 0;
     auto mapf_solution = TPG.mapf;  // normlized from the 1 timestep before the earlist agent available time to include the start location
-    // set<int> finished_shelves;
-
-    // // get finished_shelves
-    // for (int shelf_i = 0; shelf_i < taskTrajInfo.size(); ++shelf_i)
-    // {
-    //     if (isTaskFinished(shelf_i))
-    //     {
-    //         finished_shelves.insert(shelf_i);
-    //     }
-    // }
-
-    // if (print_debug)
-    // {
-    //     cout << "replan traj for agent " << agentID << " taskID " << taskID << endl;
-    //     cout << "agent planned paths    : " << endl;
-    //     for (int i = 0; i < agentNum; ++i)
-    //     {
-    //         cout << "agent " << i << " : ";
-    //         for (int j = 0; j < agent_Paths[i].size(); ++j)
-    //         {
-    //             cout << "(" << agent_Paths[i][j].first << "," << agent_Paths[i][j].second << " @ " << j << ") --> ";
-    //         }
-    //         cout << endl;
-    //     }
-    //     cout << " normalized timestep : " << normalized_start_step << endl;
-    //     for (int i = 0; i < agent_assignTask.size(); ++i)
-    //     {
-    //         if (agent_assignTask[i] != -1)
-    //         {
-    //             int taskID = agent_assignTask[i];
-    //             cout << " normalized mapf_solution for agent " << i << " taskID " << taskID << " : ";
-    //             for (int j = 0; j < mapf_solution[taskID].size(); ++j)
-    //             {
-    //                 cout << " t " << j << " @ (" << mapf_solution[taskID][j].first << "," << mapf_solution[taskID][j].second << ") --> ";
-    //             }
-    //             cout << endl;
-    //         }
-    //     }
-    // }
-
-    // get the path planner
-    // add finished shelves to obstacles; lowMap[loc] == ture means the location is occupied
-    // auto lowMap_copied = lowMap;
-    // for (auto one_finished_shelf : finished_shelves)
-    // {
-    //     if (print_debug)
-    //         cout << "finished shelf " << one_finished_shelf << " is added to space_time_obstacles" << endl;
-    //     auto shelf_loc = taskTrajInfo[one_finished_shelf].back().loc;
-    //     lowMap_copied[shelf_loc.first][shelf_loc.second] = true; // mark the location as occupied
-    // }
-
-    // if (print_debug){ // TODO del
-    //     cout << " ====== check graph before trajReplanGroup " << endl;
-    //     // print the current graph 
-    //     cout << "curr_graph.fromTo.size() " << curr_graph.fromTo.size() << " curr_graph.toFrom.size() " << curr_graph.toFrom.size() << endl;
-
-    //     if (print_debug){
-    //         for (auto from_node : curr_graph.fromTo)
-    //         {
-    //             cout << "from node " << from_node.first << " ( task " << get<0>(id2taskStep[from_node.first]) << " step " << get<1>(id2taskStep[from_node.first]) << " ) to nodes : ";
-    //             for (auto to_node : from_node.second)
-    //             {
-    //                 cout << to_node << " ( task " << get<0>(id2taskStep[to_node]) << " step " << get<1>(id2taskStep[to_node]) << " ) ";
-    //             }
-    //             cout << endl;
-    //         }
-
-    //         for (auto to_node : curr_graph.toFrom)
-    //         {
-    //             cout << "to node " << to_node.first << " ( task " << get<0>(id2taskStep[to_node.first]) << " step " << get<1>(id2taskStep[to_node.first]) << " ) from nodes : ";
-    //             for (auto from_node : to_node.second)
-    //             {
-    //                 cout << from_node << " ( task " << get<0>(id2taskStep[from_node]) << " step " << get<1>(id2taskStep[from_node]) << " ) ";
-    //             }
-    //             cout << endl;
-    //         }
-    //     }
-    // }
+    
 
     auto runtime2 = std::chrono::system_clock::now();
 
     bool replan_succ = false;
-    if (TRAJ_PLAN_OPTION == 1)
+    // if (TRAJ_PLAN_OPTION == 1)
+    // {
+    //     replan_succ = trajReplanSingle(agentID, finished_shelves, lowMap_with_shelves, mapf_solution, TPG);
+    // }
+    // else if (TRAJ_PLAN_OPTION == 2)
+    if (TRAJ_PLAN_OPTION == 2)
     {
-        replan_succ = trajReplanSingle(agentID, finished_shelves, lowMap_with_shelves, normalized_start_step, mapf_solution, TPG);
-    }
-    else if (TRAJ_PLAN_OPTION == 2)
-    {
-        replan_succ = trajReplanGroup(agentID, finished_shelves, lowMap_with_shelves, normalized_start_step, mapf_solution, TPG);
+        replan_succ = trajReplanGroup(agentID, finished_shelves, lowMap_with_shelves, mapf_solution, TPG);
     }
     debug_time["trajRelan -- planpath total"] += std::chrono::duration<double>(std::chrono::system_clock::now() - runtime2).count(); // update the time for trajReplan
 
@@ -4759,138 +4734,111 @@ bool AgentAssigner::trajReplan(int agentID, TPG & TPG)
         cout << "replan_FAIL : shelves in removal set failed" << endl;
     }
 
-    // if (print_debug){ // TODO del
-    //     cout << " ====== check graph after trajReplanGroup " << endl;
-    //     // print the current graph 
-    //     cout << "curr_graph.fromTo.size() " << curr_graph.fromTo.size() << " curr_graph.toFrom.size() " << curr_graph.toFrom.size() << endl;
-
-    //     if (print_debug){
-    //         for (auto from_node : curr_graph.fromTo)
-    //         {
-    //             cout << "from node " << from_node.first << " ( task " << get<0>(id2taskStep[from_node.first]) << " step " << get<1>(id2taskStep[from_node.first]) << " ) to nodes : ";
-    //             for (auto to_node : from_node.second)
-    //             {
-    //                 cout << to_node << " ( task " << get<0>(id2taskStep[to_node]) << " step " << get<1>(id2taskStep[to_node]) << " ) ";
-    //             }
-    //             cout << endl;
-    //         }
-
-    //         for (auto to_node : curr_graph.toFrom)
-    //         {
-    //             cout << "to node " << to_node.first << " ( task " << get<0>(id2taskStep[to_node.first]) << " step " << get<1>(id2taskStep[to_node.first]) << " ) from nodes : ";
-    //             for (auto from_node : to_node.second)
-    //             {
-    //                 cout << from_node << " ( task " << get<0>(id2taskStep[from_node]) << " step " << get<1>(id2taskStep[from_node]) << " ) ";
-    //             }
-    //             cout << endl;
-    //         }
-    //     }
-    // }
     debug_time["trajReplan"] += std::chrono::duration<double>(std::chrono::system_clock::now() - runtime1).count(); // update the time for trajReplan
     return replan_succ; // TODO udpate this later
 }
 
-bool AgentAssigner::trajReplanSingle(int agentID, set<int> &finished_shelves, vector<vector<bool>> mapf_map, int normalized_start_step, vector<vector<pair<int, int>>> &mapf_solution, TPG &TPG)
-{
-    int taskID = agent_assignTask[agentID];
+// bool AgentAssigner::trajReplanSingle(int agentID, set<int> &finished_shelves, vector<vector<bool>> mapf_map, vector<vector<pair<int, int>>> &mapf_solution, TPG &TPG)
+// {
+//     int taskID = agent_assignTask[agentID];
 
-    // build PathTable
-    int mapf_start_t = max(0, TPG.shelf_constrain_t[taskID] - release_offset - normalized_start_step); // the start time for the path planner
-    int mapf_end_t = mapf_start_t + traj_replan_window;                                        // the end time for the path planner; TODO update this later
-    int max_step = mapf_solution[taskID].size() + 1;
-    SIPP path_planner(mapf_map, taskTrajInfo[taskID][taskPlannedStep[taskID]].loc, mapf_solution[taskID].back());
-    PathTable path_table(path_planner.map_size, max_step);
+//     // build PathTable
+//     int mapf_start_t = max(0, TPG.shelf_constrain_t[taskID] - release_offset); // the start time for the path planner
+//     int mapf_end_t = mapf_start_t + traj_replan_window;                                        // the end time for the path planner; TODO update this later
+//     int max_step = mapf_solution[taskID].size() + 1;
+//     SIPP path_planner(mapf_map, taskTrajInfo[taskID][taskPlannedStep[taskID]].loc, mapf_solution[taskID].back());
+//     PathTable path_table(path_planner.map_size, max_step);
 
-    if (print_debug)
-        cout << "mapf_start_t for task " << taskID << " is " << mapf_start_t << " mapf_end_t " << mapf_end_t << " planned step loc (" << taskTrajInfo[taskID][taskPlannedStep[taskID]].loc.first << "," << taskTrajInfo[taskID][taskPlannedStep[taskID]].loc.second << ") and task current step :  " << taskLoc[taskID] << " TPG.shelf_constrain_t[taskID] " << TPG.shelf_constrain_t[taskID] << " taskPlannedStep " << taskPlannedStep[taskID] << " normalized_start_step " << normalized_start_step << endl;
-    for (int shelf_i = 0; shelf_i < taskTrajInfo.size(); ++shelf_i)
-    {
-        if (finished_shelves.find(shelf_i) != finished_shelves.end() || shelf_i == taskID)
-        {
-            if (print_debug)
-                cout << "shelf " << shelf_i << " is finished " << (finished_shelves.find(shelf_i) != finished_shelves.end()) << " or is the current task " << (shelf_i == taskID) << endl;
-            continue; // skip finished shelves or the current task
-        }
-        auto shelf_path = mapf_solution[shelf_i];
-        if (shelf_path.size() == 0)
-        {
-            cout << "Warning : shelf " << shelf_i << " has no path" << endl;
-            continue;
-        }
-        path_table.insertPathAllowBefore(shelf_i, shelf_path, lowMap[0].size(), mapf_end_t, traj_one_robust); // for steps for all shelves before mapf_end_t only allow agent pass through the location before them
-    }
+//     if (print_debug)
+//         cout << "mapf_start_t for task " << taskID << " is " << mapf_start_t << " mapf_end_t " << mapf_end_t << " planned step loc (" << taskTrajInfo[taskID][taskPlannedStep[taskID]].loc.first << "," << taskTrajInfo[taskID][taskPlannedStep[taskID]].loc.second << ") and task current step :  " << taskLoc[taskID] << " TPG.shelf_constrain_t[taskID] " << TPG.shelf_constrain_t[taskID] << " taskPlannedStep " << taskPlannedStep[taskID]<< endl;
+//     for (int shelf_i = 0; shelf_i < taskTrajInfo.size(); ++shelf_i)
+//     {
+//         if (finished_shelves.find(shelf_i) != finished_shelves.end() || shelf_i == taskID)
+//         {
+//             if (print_debug)
+//                 cout << "shelf " << shelf_i << " is finished " << (finished_shelves.find(shelf_i) != finished_shelves.end()) << " or is the current task " << (shelf_i == taskID) << endl;
+//             continue; // skip finished shelves or the current task
+//         }
+//         auto shelf_path = mapf_solution[shelf_i];
+//         if (shelf_path.size() == 0)
+//         {
+//             cout << "Warning : shelf " << shelf_i << " has no path" << endl;
+//             continue;
+//         }
+//         path_table.insertPathAllowBefore(shelf_i, shelf_path, lowMap[0].size(), mapf_end_t, traj_one_robust); // for steps for all shelves before mapf_end_t only allow agent pass through the location before them
+//     }
 
-    // build constraint table
-    ConstraintTable constraint_table(lowMap[0].size(), path_planner.map_size, &path_table);
-    constraint_table.length_max = max_step;
+//     // build constraint table
+//     ConstraintTable constraint_table(lowMap[0].size(), path_planner.map_size, &path_table);
+//     constraint_table.length_max = max_step;
 
-    // find path
-    auto newTraj = path_planner.findPathTraj(constraint_table, mapf_start_t);
+//     // find path
+//     auto newTraj = path_planner.findPathTraj(constraint_table, mapf_start_t);
 
-    if (newTraj.size() == 0)
-    {
-        cout << "Error : path planner failed to find a path for agent " << agentID << " taskID " << taskID << endl;
-        return false; // no path found
-    }
-    else
-    {
+//     if (newTraj.size() == 0)
+//     {
+//         cout << "Error : path planner failed to find a path for agent " << agentID << " taskID " << taskID << endl;
+//         return false; // no path found
+//     }
+//     else
+//     {
 
 
-        vector<pair<int, int>> updatePath;
-        if (print_debug)
-        {
-            updatePath = path_planner.formatPath(newTraj, true);
-        }
-        else
-        {
-            updatePath = path_planner.formatPath(newTraj, false); // no debug info
-        }
+//         vector<pair<int, int>> updatePath;
+//         if (print_debug)
+//         {
+//             updatePath = path_planner.formatPath(newTraj, true);
+//         }
+//         else
+//         {
+//             updatePath = path_planner.formatPath(newTraj, false); // no debug info
+//         }
 
-        vector<XY> full_path;
-        full_path.assign(mapf_solution[taskID].begin(), mapf_solution[taskID].begin() + mapf_start_t); // copy the original path
-        full_path.insert(full_path.end(), updatePath.begin(), updatePath.end());                           // add the new path
+//         vector<XY> full_path;
+//         full_path.assign(mapf_solution[taskID].begin(), mapf_solution[taskID].begin() + mapf_start_t); // copy the original path
+//         full_path.insert(full_path.end(), updatePath.begin(), updatePath.end());                           // add the new path
 
-        if (print_debug)
-        {
-            cout << "full_path size : " << full_path.size() << endl;
-            for (int i = 0; i < full_path.size(); ++i)
-            {
-                cout << "(" << full_path[i].first << "," << full_path[i].second << ") --> ";
-            }
-            cout << endl;
-        }
+//         if (print_debug)
+//         {
+//             cout << "full_path size : " << full_path.size() << endl;
+//             for (int i = 0; i < full_path.size(); ++i)
+//             {
+//                 cout << "(" << full_path[i].first << "," << full_path[i].second << ") --> ";
+//             }
+//             cout << endl;
+//         }
 
-        int new_traj_size = full_path.size();
-        auto simp_path = getSimpTraj(full_path); // get the simplified path
-        int simp_traj_size = simp_path.size();
-        int ori_traj_size = mapf_solution[taskID].size();
-        int simp_ori_traj_size = getSimpTraj(mapf_solution[taskID]).size();
+//         int new_traj_size = full_path.size();
+//         auto simp_path = getSimpTraj(full_path); // get the simplified path
+//         int simp_traj_size = simp_path.size();
+//         int ori_traj_size = mapf_solution[taskID].size();
+//         int simp_ori_traj_size = getSimpTraj(mapf_solution[taskID]).size();
 
-        if (new_traj_size <= ori_traj_size && simp_traj_size <= simp_ori_traj_size)
-        {
-            cout << "replan_SUCC : new_traj_size " << new_traj_size << " <= ori_traj_size " << ori_traj_size << " and simp_traj_size " << simp_traj_size << " <= simp_ori_traj_size " << simp_ori_traj_size << endl;
-            mapf_solution[taskID].clear();     // clear the original path
-            mapf_solution[taskID] = full_path; // update the path with the new path
+//         if (new_traj_size <= ori_traj_size && simp_traj_size <= simp_ori_traj_size)
+//         {
+//             cout << "replan_SUCC : new_traj_size " << new_traj_size << " <= ori_traj_size " << ori_traj_size << " and simp_traj_size " << simp_traj_size << " <= simp_ori_traj_size " << simp_ori_traj_size << endl;
+//             mapf_solution[taskID].clear();     // clear the original path
+//             mapf_solution[taskID] = full_path; // update the path with the new path
 
-            if (print_debug)
-            {
-                TPG.mapf_collision_check(mapf_solution);
-                cout << "mapf_solution for agent " << agentID << " taskID " << taskID << " after replan : ";
-                for (int j = 0; j < mapf_solution[taskID].size(); ++j)
-                {
-                    cout << " t " << j << " @ (" << mapf_solution[taskID][j].first << "," << mapf_solution[taskID][j].second << ") --> ";
-                }
-                cout << endl;
-            }
-            return true; // replan success
-        }
-        else
-        {
-            cout << "replan_FAIL : new_traj_size " << new_traj_size << " > ori_traj_size " << ori_traj_size << " or simp_traj_size " << simp_traj_size << " > simp_ori_traj_size " << simp_ori_traj_size << endl;
-            return false; // replan failed
-        }
-    }
-}
+//             if (print_debug)
+//             {
+//                 TPG.mapf_collision_check(mapf_solution);
+//                 cout << "mapf_solution for agent " << agentID << " taskID " << taskID << " after replan : ";
+//                 for (int j = 0; j < mapf_solution[taskID].size(); ++j)
+//                 {
+//                     cout << " t " << j << " @ (" << mapf_solution[taskID][j].first << "," << mapf_solution[taskID][j].second << ") --> ";
+//                 }
+//                 cout << endl;
+//             }
+//             return true; // replan success
+//         }
+//         else
+//         {
+//             cout << "replan_FAIL : new_traj_size " << new_traj_size << " > ori_traj_size " << ori_traj_size << " or simp_traj_size " << simp_traj_size << " > simp_ori_traj_size " << simp_ori_traj_size << endl;
+//             return false; // replan failed
+//         }
+//     }
+// }
 
 void AgentAssigner::trajReplanMain()
 {
@@ -4906,13 +4854,20 @@ void AgentAssigner::trajReplanMain()
     debug_time["trajRelan -- TPG inner"] = 0;
     debug_time["trajRelan -- planpath total"] = 0;
     debug_time["trajRelan -- SIPP total"] = 0;
+    debug_time["trajRelan -- pathtable total"] = 0;
+    debug_time["trajRelan -- part1"] = 0;
+    debug_time["trajRelan -- part2"] = 0;
+    debug_time["trajRelan -- part3"] = 0;
+    debug_time["trajRelan -- part4"] = 0;
+    debug_time["trajRelan -- part4_1"] = 0;
+    debug_time["trajRelan -- part4_2"] = 0;
 
     cout << " ############ trajReplanMain ############ " << endl;
     int test = 0;
     TPG TPG;
     TPG.print_debug = print_debug;
     update_TPG = true;
-    UpdatableAgentHeap heap;
+    UpdatableAgentHeap heap(heap_threshold);
     vector<int> heap_agents;
     for (int agent_id = 0; agent_id < agentNum; ++agent_id)
     {
@@ -4925,12 +4880,12 @@ void AgentAssigner::trajReplanMain()
         // available and assigned agent
         if (avail_agents.find(agent_id) != avail_agents.end())
         {
-            heap.push({agent_id, 0, true});
+            heap.push({agent_id, 0, true, 0});
         }
         // previously assigned agent
         else
         {
-            heap.push({agent_id, (int)agent_Paths[agent_id].size() - agentDummyLen[agent_id] - release_offset, true});
+            heap.push({agent_id, (int)agent_Paths[agent_id].size() - agentDummyLen[agent_id] - release_offset, true, 0});
         }
         heap_agents.push_back(agent_id);
     }
@@ -4946,11 +4901,12 @@ void AgentAssigner::trajReplanMain()
         AgentTime replan_agent = heap.top();
         int agentID = replan_agent.agentId;
         int taskID = agent_assignTask[agentID];
+        int failed_count = replan_agent.fail_count;
 
         // if the end point is already the end of the trajectory; not movable and skip
         if (taskPlannedStep[taskID] >= taskTrajInfo[taskID].size() - 1)
         {
-            heap.update({agentID, replan_agent.time, false});
+            heap.update({agentID, replan_agent.time, false, failed_count + 1});
             finished_agents.insert(agentID);
             if (print_debug)
                 cout << "BREAK : " << "agent " << agentID << " is carrying task  " << agent_assignTask[agentID] << " to the end " << taskPlannedStep[taskID] << " / " << taskTrajInfo[taskID].size() - 1 << endl;
@@ -4978,14 +4934,14 @@ void AgentAssigner::trajReplanMain()
             {
                 heap.makeAllMovable(finished_agents);
                 int agent_time = agent_Paths[agentID].size() - agentDummyLen[agentID] - release_offset;
-                heap.update({agentID, agent_time, false});
+                heap.update({agentID, agent_time, false, failed_count + 1});
                 TPG_update_count += 1; // increase the TPG update count
                 update_TPG = true; // update the TPG if the path is successfully planned
                 
             }
             else
             {
-                heap.update({agentID, replan_agent.time, false});
+                heap.update({agentID, replan_agent.time, false, failed_count + 1});
             }
             debug_time["continue moving"] += std::chrono::duration<double>(std::chrono::system_clock::now() - start_time1).count(); // update the time for continue moving
             
@@ -5001,7 +4957,7 @@ void AgentAssigner::trajReplanMain()
             {
                 heap.makeAllMovable(finished_agents);
                 int agent_time = agent_Paths[agentID].size() - agentDummyLen[agentID] - release_offset;
-                heap.update({agentID, agent_time, false});
+                heap.update({agentID, agent_time, false, failed_count + 1});
                 TPG_update_count += 1; // increase the TPG update count
                 
             }
@@ -5009,7 +4965,7 @@ void AgentAssigner::trajReplanMain()
             {
                 if (print_debug)
                     cout << "trajReplanMain: plan path not succ; " << "agentID " << agentID << " agentCarryLen " << agentCarryLen[agentID] << " next_step_avail_time " << next_step_avail_time << endl;
-                heap.update({agentID, replan_agent.time, false});
+                heap.update({agentID, replan_agent.time, false, failed_count + 1});
             }
         }
         else if (agentCarryLen[agentID] > 0 && (next_step_avail_time == INT_MAX) && trajReplan(agentID, TPG))
@@ -5022,13 +4978,13 @@ void AgentAssigner::trajReplanMain()
             {
                 heap.makeAllMovable(finished_agents);
                 int agent_time = agent_Paths[agentID].size() - agentDummyLen[agentID] - release_offset;
-                heap.update({agentID, agent_time, false});
+                heap.update({agentID, agent_time, false, failed_count + 1});
                 cout << "trajReplanMain: REPLAN SUCC for agent " << agentID << " taskID " << taskID << " with new time " << agent_time << endl;
                 TPG_update_count += 1; // increase the TPG update count
             }
             else
             {
-                heap.update({agentID, replan_agent.time, false});
+                heap.update({agentID, replan_agent.time, false, failed_count + 1});
                 cout << "trajReplanMain: REPLAN FAIL for agent " << agentID << " taskID " << taskID << " with time " << replan_agent.time << endl;
             }
         }
@@ -5036,7 +4992,7 @@ void AgentAssigner::trajReplanMain()
         { // skip
             if (print_debug)
                 cout << "BREAK : " << "agent " << agentID << " is carrying task " << agent_assignTask[agentID] << " till step " << taskPlannedStep[taskID] << " / " << taskTrajInfo[taskID].size() - 1 << endl;
-            heap.update({agentID, replan_agent.time, false});
+            heap.update({agentID, replan_agent.time, false, failed_count + 1});
         }
     }
 
@@ -5138,7 +5094,7 @@ bool AgentAssigner::SingleAgentPlanPathAdv(int agentID, int taskID)
             cout << " AGENT_STATE " << AGENT_STATE << " agent " << agentID << " start moving to task " << taskID << " at step " << taskPlannedStep[taskID] << endl;
         agent_curr_loc = get<0>(last_info);
     }
-    cout << "## plan path for agent " << agentID << " ( AGENT_STATE " << AGENT_STATE << " avail " << (avail_agents.find(agentID) != avail_agents.end()) << " ) at " << agent_curr_loc.first << ", " << agent_curr_loc.second << " to task " << taskID << " at " << taskLoc[taskID] << endl;
+    cout << "## plan path for agent " << agentID << " ( AGENT_STATE " << AGENT_STATE << " avail " << (avail_agents.find(agentID) != avail_agents.end()) << " ) at " << agent_curr_loc.first << ", " << agent_curr_loc.second << " to task " << taskID << " at " << taskLoc[taskID] << " planned step " << taskPlannedStep[taskID] << endl;
 
     // estimate future path & first_goal_loc
     XY first_goal_loc;

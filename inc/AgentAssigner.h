@@ -25,14 +25,19 @@ struct pair_hash_map {
     }
 };
 
+
 struct AgentTime {
     int agentId;
     int time;
     bool movable;
-    
+    int fail_count = 0; // (1) added fail_count
+
     // For easy comparison in debug
     bool operator==(const AgentTime& other) const {
-        return agentId == other.agentId && time == other.time && movable == other.movable;
+        return agentId == other.agentId &&
+               time == other.time &&
+               movable == other.movable &&
+               fail_count == other.fail_count;
     }
 };
 
@@ -46,13 +51,13 @@ struct CompareAgentTime {
 };
 
 class UpdatableAgentHeap {
+
 private:
     std::vector<AgentTime> heap;
-    std::unordered_map<int, size_t> agentToIndex; // Maps agentId to heap index
+    std::unordered_map<int, size_t> agentToIndex;
     CompareAgentTime comparator;
+    const int fail_threshold = 3;  // (2) example threshold, change as needed
 
-
-    // Heap helper functions
     void heapifyUp(size_t index) {
         while (index > 0) {
             size_t parent = (index - 1) / 2;
@@ -91,100 +96,92 @@ private:
     }
 
 public:
-    void print_heap(){
-        std::cout << "Heap contents: " ;
+    UpdatableAgentHeap(int threshold) : fail_threshold(threshold) {}
+    void print_heap() {
+        std::cout << "Heap contents: ";
         for (const auto& agent : heap) {
-            std::cout << "[Agent ID: " << agent.agentId << ", Time: " << agent.time << ", Movable: " << agent.movable <<  " ] ";
+            std::cout << "[Agent ID: " << agent.agentId
+                      << ", Time: " << agent.time
+                      << ", Movable: " << agent.movable
+                      << ", Fail Count: " << agent.fail_count << "] ";
         }
         std::cout << std::endl;
     }
 
     void makeAllMovable(set<int> finished_agents) {
-        // Update all elements
         for (auto& agent : heap) {
-            if (finished_agents.find(agent.agentId) == finished_agents.end()){
+            if (finished_agents.find(agent.agentId) == finished_agents.end() && agent.fail_count < fail_threshold) {
                 agent.movable = true;
             }
         }
 
-        // Rebuild the heap to restore the heap property
-        // Re-map agent IDs to new indices
         for (size_t i = 0; i < heap.size(); ++i) {
             agentToIndex[heap[i].agentId] = i;
         }
 
-        // Heapify all elements (Floyd's algorithm)
         for (int i = static_cast<int>(heap.size() / 2) - 1; i >= 0; --i) {
             heapifyDown(i);
         }
     }
-    // Check if heap is empty
+
     bool empty() const {
         return heap.empty();
     }
 
-    // Get the top element
     const AgentTime& top() const {
         return heap.front();
     }
 
-    // Push a new element into the heap
     void push(const AgentTime& agent) {
         if (agentToIndex.count(agent.agentId)) {
-            // Agent already exists, use update instead
             update(agent);
             return;
         }
-        
+
         heap.push_back(agent);
         size_t index = heap.size() - 1;
         agentToIndex[agent.agentId] = index;
         heapifyUp(index);
     }
 
-    // Remove the top element
     void pop() {
         if (heap.empty()) return;
-        
+
         agentToIndex.erase(heap.front().agentId);
         if (heap.size() > 1) {
             heap[0] = heap.back();
             agentToIndex[heap[0].agentId] = 0;
         }
         heap.pop_back();
-        
+
         if (!heap.empty()) {
             heapifyDown(0);
         }
     }
 
-    // Update an existing element
     void update(const AgentTime& agent) {
+
         if (!agentToIndex.count(agent.agentId)) {
             push(agent);
             return;
         }
-        
+
         size_t index = agentToIndex[agent.agentId];
         AgentTime old = heap[index];
+
         heap[index] = agent;
-        
+
         if (comparator(old, agent)) {
-            // New value has higher priority (should move up)
             heapifyUp(index);
         } else if (comparator(agent, old)) {
-            // New value has lower priority (should move down)
             heapifyDown(index);
         }
-        // Else priority is same, no need to move
     }
 
-    // Check if an agent exists in the heap
     bool contains(int agentId) const {
         return agentToIndex.count(agentId);
     }
 
-    // Get the current agent time (if exists)
     bool getAgentTime(int agentId, AgentTime& result) const {
         auto it = agentToIndex.find(agentId);
         if (it == agentToIndex.end()) {
@@ -194,15 +191,12 @@ public:
         return true;
     }
 
-    // Remove a specific agent
     bool remove(int agentId) {
-        if (!agentToIndex.count(agentId)) {
-            return false;
-        }
-        
+        if (!agentToIndex.count(agentId)) return false;
+
         size_t index = agentToIndex[agentId];
         agentToIndex.erase(agentId);
-        
+
         if (index == heap.size() - 1) {
             heap.pop_back();
         } else {
@@ -211,10 +205,204 @@ public:
             heap.pop_back();
             heapifyDown(index);
         }
-        
+
         return true;
     }
 };
+
+
+// struct AgentTime {
+//     int agentId;
+//     int time;
+//     bool movable;
+    
+//     // For easy comparison in debug
+//     bool operator==(const AgentTime& other) const {
+//         return agentId == other.agentId && time == other.time && movable == other.movable;
+//     }
+// };
+
+// struct CompareAgentTime {
+//     bool operator()(const AgentTime& a, const AgentTime& b) {
+//         if (a.movable != b.movable) {
+//             return !a.movable; // Movable items have higher priority
+//         }
+//         return a.time > b.time; // Lower time has higher priority
+//     }
+// };
+
+// class UpdatableAgentHeap {
+// private:
+//     std::vector<AgentTime> heap;
+//     std::unordered_map<int, size_t> agentToIndex; // Maps agentId to heap index
+//     CompareAgentTime comparator;
+
+
+//     // Heap helper functions
+//     void heapifyUp(size_t index) {
+//         while (index > 0) {
+//             size_t parent = (index - 1) / 2;
+//             if (!comparator(heap[parent], heap[index])) {
+//                 break;
+//             }
+//             std::swap(heap[parent], heap[index]);
+//             agentToIndex[heap[parent].agentId] = parent;
+//             agentToIndex[heap[index].agentId] = index;
+//             index = parent;
+//         }
+//     }
+
+//     void heapifyDown(size_t index) {
+//         size_t left, right, largest;
+//         while (true) {
+//             left = 2 * index + 1;
+//             right = 2 * index + 2;
+//             largest = index;
+
+//             if (left < heap.size() && comparator(heap[largest], heap[left])) {
+//                 largest = left;
+//             }
+//             if (right < heap.size() && comparator(heap[largest], heap[right])) {
+//                 largest = right;
+//             }
+//             if (largest == index) {
+//                 break;
+//             }
+
+//             std::swap(heap[index], heap[largest]);
+//             agentToIndex[heap[index].agentId] = index;
+//             agentToIndex[heap[largest].agentId] = largest;
+//             index = largest;
+//         }
+//     }
+
+// public:
+//     void print_heap(){
+//         std::cout << "Heap contents: " ;
+//         for (const auto& agent : heap) {
+//             std::cout << "[Agent ID: " << agent.agentId << ", Time: " << agent.time << ", Movable: " << agent.movable <<  " ] ";
+//         }
+//         std::cout << std::endl;
+//     }
+
+//     void makeAllMovable(set<int> finished_agents) {
+//         // Update all elements
+//         for (auto& agent : heap) {
+//             if (finished_agents.find(agent.agentId) == finished_agents.end()){
+//                 agent.movable = true;
+//             }
+//         }
+
+//         // Rebuild the heap to restore the heap property
+//         // Re-map agent IDs to new indices
+//         for (size_t i = 0; i < heap.size(); ++i) {
+//             agentToIndex[heap[i].agentId] = i;
+//         }
+
+//         // Heapify all elements (Floyd's algorithm)
+//         for (int i = static_cast<int>(heap.size() / 2) - 1; i >= 0; --i) {
+//             heapifyDown(i);
+//         }
+//     }
+//     // Check if heap is empty
+//     bool empty() const {
+//         return heap.empty();
+//     }
+
+//     // Get the top element
+//     const AgentTime& top() const {
+//         return heap.front();
+//     }
+
+//     // Push a new element into the heap
+//     void push(const AgentTime& agent) {
+//         if (agentToIndex.count(agent.agentId)) {
+//             // Agent already exists, use update instead
+//             update(agent);
+//             return;
+//         }
+        
+//         heap.push_back(agent);
+//         size_t index = heap.size() - 1;
+//         agentToIndex[agent.agentId] = index;
+//         heapifyUp(index);
+//     }
+
+//     // Remove the top element
+//     void pop() {
+//         if (heap.empty()) return;
+        
+//         agentToIndex.erase(heap.front().agentId);
+//         if (heap.size() > 1) {
+//             heap[0] = heap.back();
+//             agentToIndex[heap[0].agentId] = 0;
+//         }
+//         heap.pop_back();
+        
+//         if (!heap.empty()) {
+//             heapifyDown(0);
+//         }
+//     }
+
+//     // Update an existing element
+//     void update(const AgentTime& agent) {
+//         if (!agentToIndex.count(agent.agentId)) {
+//             push(agent);
+//             return;
+//         }
+        
+//         size_t index = agentToIndex[agent.agentId];
+//         AgentTime old = heap[index];
+//         heap[index] = agent;
+        
+//         if (comparator(old, agent)) {
+//             // New value has higher priority (should move up)
+//             heapifyUp(index);
+//         } else if (comparator(agent, old)) {
+//             // New value has lower priority (should move down)
+//             heapifyDown(index);
+//         }
+//         // Else priority is same, no need to move
+//     }
+
+//     // Check if an agent exists in the heap
+//     bool contains(int agentId) const {
+//         return agentToIndex.count(agentId);
+//     }
+
+//     // Get the current agent time (if exists)
+//     bool getAgentTime(int agentId, AgentTime& result) const {
+//         auto it = agentToIndex.find(agentId);
+//         if (it == agentToIndex.end()) {
+//             return false;
+//         }
+//         result = heap[it->second];
+//         return true;
+//     }
+
+//     // Remove a specific agent
+//     bool remove(int agentId) {
+//         if (!agentToIndex.count(agentId)) {
+//             return false;
+//         }
+        
+//         size_t index = agentToIndex[agentId];
+//         agentToIndex.erase(agentId);
+        
+//         if (index == heap.size() - 1) {
+//             heap.pop_back();
+//         } else {
+//             heap[index] = heap.back();
+//             agentToIndex[heap[index].agentId] = index;
+//             heap.pop_back();
+//             heapifyDown(index);
+//         }
+        
+//         return true;
+//     }
+// };
+
+
 
 class Matcher {
 public:
@@ -401,10 +589,10 @@ public:
     vector<XY> parkLoc;
     bool SwitchableMain(int taskID, int taskStep); // switch taskID AT taskStep
     bool BasicSwitchable(DirectedGraph copiedGraph, int taskID, int taskStep); // switch taskID AT taskStep
-    bool AdvSwitchable(DirectedGraph copiedGraph, int fromTask, int fromTaslStep, int taskID, int taskStep, int depth, vector<pair<pair<int, int>, pair<int, int>>> & updated_task_step, std::unordered_set<std::pair<int, int>, pair_hash_map> & created_edges); // switch taskID AT taskStep
+    bool AdvSwitchable(DirectedGraph & copiedGraph, int fromTask, int fromTaslStep, int taskID, int taskStep, int depth, vector<pair<pair<int, int>, pair<int, int>>> & updated_task_step, std::unordered_set<std::pair<int, int>, pair_hash_map> & created_edges); // switch taskID AT taskStep
     bool SwitchableBreakCycles(DirectedGraph & graph, int fromTask, int fromTaslStep, int taskID, int taskStep, int depth, vector<pair<pair<int, int>, pair<int, int>>> & updated_task_step, int & trail); // switch taskID AT taskStep
-    bool SwitchVertex(DirectedGraph & copiedGraph, vector<int> & cycle,  int taskID, int taskStep);
-    bool SwitchEdge(DirectedGraph & copiedGraph, vector<int> & cycle,  int ori_from_TaskID, int ori_from_TaskStep, int ori_to_TaskID, int ori_to_TaskStep);
+    bool SwitchVertex(DirectedGraph & copiedGraph, vector<int> & cycle,  int taskID, int taskStep, vector<pair<int,int>> & added_fromTo_edge, vector<pair<int,int>> & removed_fromTo_edge );
+    bool SwitchEdge(DirectedGraph & copiedGraph, vector<int> & cycle,  int ori_from_TaskID, int ori_from_TaskStep, int ori_to_TaskID, int ori_to_TaskStep, vector<pair<int,int>> & added_fromTo_edge, vector<pair<int,int>> & removed_fromTo_edge );
     bool SwitchVertexCycles(DirectedGraph & copiedGraph, vector<vector<int>> & cycles,  int taskID, int taskStep, vector<pair<pair<int, int>, pair<int, int>>> & updated_task_step);
     bool SwitchEdgeCycles(DirectedGraph & copiedGraph, vector<vector<int>> &cycles,  int ori_from_TaskID, int ori_from_TaskStep, int ori_to_TaskID, int ori_to_TaskStep, vector<pair<pair<int, int>, pair<int, int>>> & updated_task_step);
     int switch_depth_threshold = 2;
@@ -522,13 +710,15 @@ public:
     vector<pair<int,int>> getSimpTraj(vector<pair<int,int>> & traj);
     int seed = 1;
     int TRAJ_PLAN_OPTION = 2; // 0 - no replan; 1 - replan single agent; 2 - replan a group of agents; 
-    bool trajReplanSingle(int agentID, set<int> & finished_shelves, vector<vector<bool>> mapf_map, int normalized_start_step, vector<vector<pair<int, int>>> & mapf_solution, TPG & TPG);
-    bool trajReplanGroup(int agentID, set<int> & finished_shelves, vector<vector<bool>> & mapf_map, int normalized_start_step, vector<vector<pair<int, int>>> & mapf_solution, TPG & TPG);
+    bool trajReplanSingle(int agentID, set<int> & finished_shelves, vector<vector<bool>> mapf_map, vector<vector<pair<int, int>>> & mapf_solution, TPG & TPG);
+    bool trajReplanGroup(int agentID, set<int> & finished_shelves, vector<vector<bool>> & mapf_map, vector<vector<pair<int, int>>> & mapf_solution, TPG & TPG);
     bool update_TPG;
     // just for debug
     int TPG_build_count = 0;
     int TPG_update_count = 0;
     int TPG_call_time = 0;
+    int heap_threshold = 3;
+    double swtich_replan_start = 0; // 0.9
     std::chrono::time_point<std::chrono::system_clock> program_start_time;
     set<int> finished_shelves;
     std::vector<std::vector<bool>> lowMap_with_shelves; // lowMap with finished shelves as obstacles
