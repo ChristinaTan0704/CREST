@@ -42,8 +42,8 @@ public:
 		std::size_t operator()(const SIPPNode* n) const
 		{
             size_t seed = 0;
-            boost::hash_combine(seed, n->location);
-            boost::hash_combine(seed, n->high_generation);
+            // boost::hash_combine(seed, n->location);
+            // boost::hash_combine(seed, n->high_generation);
             return seed;
 		}
 	};

@@ -249,7 +249,7 @@ bool SIPP::MultiLabelPathFinding(const ConstraintTable &constraint_table, int ag
 {
 
     reset();
-    bool print_debug = false;                                  // TODO change to false
+    bool print_debug = true;                                  // TODO change to false
     ReservationTable reservation_table(constraint_table, -1); // -1 means no goal location
     Path path;
     // find_safe_interval(Interval& interval, size_t location, int t_min)
@@ -283,7 +283,6 @@ bool SIPP::MultiLabelPathFinding(const ConstraintTable &constraint_table, int ag
         init_label = 0;
     }
 
-
     auto start = new SIPPNode(start_location, agent_start_time, h, nullptr, agent_start_time, get<1>(interval), get<1>(interval), init_label, 0);
     pushNodeToFocal(start);
     int agent_park_linear = linearizeCoordinate(agentParkLoc.first, agentParkLoc.second);
@@ -298,7 +297,7 @@ bool SIPP::MultiLabelPathFinding(const ConstraintTable &constraint_table, int ag
 
     if (print_debug) cout << "MLSIPP start node: " << start->location << "(" << getRowCoordinate(start->location) << "," << getColCoordinate(start->location) << ")" << " at timestep " << start->timestep << " with label " << start->label << " h_val " << start->h_val << " traj_step " << start->traj_step << " agent_start_time " << agent_start_time
          << " task_earlist_start_time_norm " << task_earlist_start_time_norm << " dis_to_park " << dis_to_park
-         << " futureShelfTraj size " << futureShelfTraj.size() << endl;
+         << " futureShelfTraj size " << futureShelfTraj.size() << " high_generation " << get<1>(interval) << " high_expansion " << get<1>(interval) << " init_label " << init_label << endl;
     
     if (is_carrying){ // TODO del
         cout <<" is_carrying = true, futureShelfTraj size = " << futureShelfTraj.size() << endl;
@@ -412,6 +411,10 @@ bool SIPP::MultiLabelPathFinding(const ConstraintTable &constraint_table, int ag
             {                                                                        // next_label == 2
                 next_h_val = getManhattanDistance(next_location, agent_park_linear); // path max
             }
+
+            // if (next->location == 244 && next->label  == 2 && ){
+            //     int debug = 1;
+            // }
             
             if (next_label == curr->label){
                 if (next_location != curr->location)
@@ -443,6 +446,7 @@ bool SIPP::MultiLabelPathFinding(const ConstraintTable &constraint_table, int ag
                                         << " num_of_conflicts " << next->num_of_conflicts << " next_high_generation " << next->high_generation
                                         << " next_high_expansion " << next->high_expansion
                                         << endl;
+                                    
                                 }
                             }
                             else
@@ -477,7 +481,7 @@ bool SIPP::MultiLabelPathFinding(const ConstraintTable &constraint_table, int ag
                 }
                 else if (curr->label == 1 and curr->high_expansion == curr->high_generation  and
                     reservation_table.find_safe_interval(interval, curr->location, curr->timestep + 1) and
-                    get<0>(interval) + curr->h_val <= reservation_table.constraint_table.length_max )
+                    get<0>(interval) + curr->h_val <= reservation_table.constraint_table.length_max and get<0>(interval) <= curr->high_expansion )
                 {
                 auto next_timestep = get<0>(interval);
                 auto next_collisions = curr->num_of_conflicts +
@@ -540,7 +544,7 @@ bool SIPP::MultiLabelPathFinding(const ConstraintTable &constraint_table, int ag
                 }
                 else if (curr->high_expansion == curr->high_generation  and
                     reservation_table.find_safe_interval(interval, curr->location, earliest_arrive_time) and
-                    get<0>(interval) + curr->h_val <= reservation_table.constraint_table.length_max )
+                    get<0>(interval) + curr->h_val <= reservation_table.constraint_table.length_max and get<0>(interval) <= curr->high_expansion ) // get<0>(interval) <= curr->high_expansion to make sure the next node is reachable
                 {
                 auto next_timestep = get<0>(interval);
                 auto next_collisions = curr->num_of_conflicts +
@@ -602,7 +606,7 @@ bool SIPP::MultiLabelPathFinding(const ConstraintTable &constraint_table, int ag
                 }
                 else if (curr->high_expansion == curr->high_generation  and
                     reservation_table.find_safe_interval(interval, curr->location, curr->timestep + 1) and
-                    get<0>(interval) + curr->h_val <= reservation_table.constraint_table.length_max )
+                    get<0>(interval) + curr->h_val <= reservation_table.constraint_table.length_max and get<0>(interval) <= curr->high_expansion)
                 {
                 auto next_timestep = get<0>(interval);
                 auto next_collisions = curr->num_of_conflicts +

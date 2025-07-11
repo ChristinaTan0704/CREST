@@ -61,7 +61,7 @@ public:
 		Instance instance(map, agent, agentNum);
 
 		// srand(vm["seed"].as<int>());
-		srand(1997);
+		srand(0);
 
 		//////////////////////////////////////////////////////////////////////
 		/// initialize the solver

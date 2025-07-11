@@ -367,7 +367,7 @@ bool ReservationTable::find_safe_interval(Interval& interval, size_t location, i
 	    updateSIT(location);
     for( auto & i : sit[location]) // i : [t_min, t_max, num_of_collisions]
     {
-        if ((int)get<0>(i) <= t_min && t_min < (int)get<1>(i))
+        if ((int)get<0>(i) <= t_min && t_min < (int)get<1>(i)) // t_min < get<0>(i) OR t_min >= (int)get<1>(i) mean this range is not reachable
         {
             interval = Interval(t_min, get<1>(i), get<2>(i));
             return true;
