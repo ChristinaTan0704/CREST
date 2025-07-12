@@ -249,7 +249,7 @@ bool SIPP::MultiLabelPathFinding(const ConstraintTable &constraint_table, int ag
 {
 
     reset();
-    bool print_debug = true;                                  // TODO change to false
+    bool print_debug = false;                                  // TODO change to false
     ReservationTable reservation_table(constraint_table, -1); // -1 means no goal location
     Path path;
     // find_safe_interval(Interval& interval, size_t location, int t_min)
