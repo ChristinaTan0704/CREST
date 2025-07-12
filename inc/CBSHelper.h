@@ -329,7 +329,7 @@ public:
 			std::map<unsigned long long, AInfo> hash2Node;
 			// multi-label A* search
 			int max_node_num = 100 ; // mX * mX * mY * mY
-			bool print_debug = true;
+			bool print_debug = false;
 			while (!open.empty())
 			{
 				AInfo curNode = open.top();

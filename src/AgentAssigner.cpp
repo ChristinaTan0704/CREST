@@ -5081,14 +5081,15 @@ bool AgentAssigner::SingleAgentPlanPathAdv(int agentID, int taskID)
     // check if need to release previous task frist
     int AGENT_STATE = 0; // (0) agent to pickup the first task; (1) agent continue pickup
     // agent_start_time_norm need to be consistent with the time in constraint table; A* timestep 0 is the at agent_Paths[agentID][0]; "-1" because the index start from 0
-    int agent_start_loc_index = max(0, (int)agent_Paths[agentID].size() - agentDummyLen[agentID] - release_offset - 1); // agent start from the location before relasing the shelf
+    int agent_startLoc_normT = max(0, (int)agent_Paths[agentID].size() - agentDummyLen[agentID] - release_offset ); // agent start from the location before relasing the shelf, don't need to "-1" becuase we've include the previous timestep 
     XY agent_curr_loc;
     if (agentCarryLen[agentID] > 0)
     {
         AGENT_STATE = 1;
         if (print_debug)
             cout << " AGENT_STATE " << AGENT_STATE << " agent " << agentID << " continue carrying the same task " << taskID << " at step " << taskPlannedStep[taskID] << endl;
-        agent_curr_loc = agent_Paths[agentID][agent_start_loc_index];  // agent start from the location before relasing the shelf OR start from the last location of the task
+        int agent_start_loc_index = max(0, agent_startLoc_normT - 1); // "-1" as agent_Paths didn't include the previous passed step;
+        agent_curr_loc = agent_Paths[agentID][agent_start_loc_index];  //  agent start from the location before relasing the shelf OR start from the last location of the task
     }
     else
     {
@@ -5189,16 +5190,16 @@ bool AgentAssigner::SingleAgentPlanPathAdv(int agentID, int taskID)
             futureShelfTraj.push_back(taskTrajInfo[taskID][trajFinsihTime].loc);
             futureTraj_loc_step.push_back(make_pair(taskTrajInfo[taskID][trajFinsihTime].loc, trajFinsihTime));
         }
-        if (agent_start_loc_index != 0){
-            cout << " Warning : agent_start_loc_index " << agent_start_loc_index << " is not 0 for AGENT_STATE 0" << endl;
+        if (agent_startLoc_normT != 0){
+            cout << " Warning : agent_startLoc_normT " << agent_startLoc_normT << " is not 0 for AGENT_STATE 0" << endl;
         }
         auto path_planner_time = std::chrono::system_clock::now();
         succ = path_planner.MultiLabelPathFinding(constraint_table, 0, task_earlist_start_time_norm, false, first_goal_loc, futureShelfTraj, parkLoc[agentID], pickupPath, carryPath, carrySteps, dummyPath);
         agent_path_finding_time += std::chrono::duration<double>(std::chrono::system_clock::now() - path_planner_time).count(); // update the time for path finding
     }
     else if (AGENT_STATE == 1 && (carrying_task_wait_time == 0 || carrying_task_wait_time < release_offset + pickup_offset)) // continue carrying the same task
-{       // continue carrying the same task; agent_start_loc_index is the index in agent_Paths, + 1 becuase we add the already visited location in the beginning of agents' path and then equals the SIPP timestep
-        int task_earlist_start_time_norm = max(agent_start_loc_index + 1, task_avail_time[taskID] - (sys_time - 1)); // for carrying task it just start from the agent start time step
+{       // continue carrying the same task; agent_startLoc_normT is the index in agent_Paths, + 1 becuase we add the already visited location in the beginning of agents' path and then equals the SIPP timestep
+        int task_earlist_start_time_norm = max(agent_startLoc_normT + 1, task_avail_time[taskID] - (sys_time - 1)); // for carrying task it just start from the agent start time step
         // future trajectory = holding (for task_earlist_start_time_norm) + shelf + release
         for (int i = 0; i < carrying_task_wait_time; i++)
         {
@@ -5215,7 +5216,7 @@ bool AgentAssigner::SingleAgentPlanPathAdv(int agentID, int taskID)
             futureTraj_loc_step.push_back(make_pair(taskTrajInfo[taskID][trajFinsihTime].loc, trajFinsihTime));
         }
         auto path_planner_time = std::chrono::system_clock::now();
-        succ = path_planner.MultiLabelPathFinding(constraint_table, agent_start_loc_index + 1, task_earlist_start_time_norm, true, first_goal_loc, futureShelfTraj, parkLoc[agentID], pickupPath, carryPath, carrySteps, dummyPath);
+        succ = path_planner.MultiLabelPathFinding(constraint_table, agent_startLoc_normT, task_earlist_start_time_norm, true, first_goal_loc, futureShelfTraj, parkLoc[agentID], pickupPath, carryPath, carrySteps, dummyPath);
         agent_path_finding_time += std::chrono::duration<double>(std::chrono::system_clock::now() - path_planner_time).count(); // update the time for path finding
 
     }
@@ -5284,40 +5285,40 @@ bool AgentAssigner::SingleAgentPlanPathAdv(int agentID, int taskID)
 
         if (print_debug)
         {
-            cout << "agent " << agentID << " pickupPath : ";
-            for (auto loc : pickupPath)
-            {
-                cout << "(" << loc.first << ", " << loc.second << ")  --> ";
-            }
-            cout << endl;
+        cout << "agent " << agentID << " pickupPath : ";
+        for (auto loc : pickupPath)
+        {
+            cout << "(" << loc.first << ", " << loc.second << ")  --> ";
+        }
+        cout << endl;
 
-            cout << "agent " << agentID << " futureShelfTraj : ";
-            for (auto loc : futureShelfTraj)
-            {
-                cout << "(" << loc.first << ", " << loc.second << ")  --> ";
-            }
-            cout << endl;
+        cout << "agent " << agentID << " futureShelfTraj : ";
+        for (auto loc : futureShelfTraj)
+        {
+            cout << "(" << loc.first << ", " << loc.second << ")  --> ";
+        }
+        cout << endl;
 
-            cout << "agent " << agentID << " dummyPath : ";
-            for (auto loc : dummyPath)
-            {
-                cout << "(" << loc.first << ", " << loc.second << ")  --> ";
-            }
-            cout << endl;
+        cout << "agent " << agentID << " dummyPath : ";
+        for (auto loc : dummyPath)
+        {
+            cout << "(" << loc.first << ", " << loc.second << ")  --> ";
+        }
+        cout << endl;
 
-            cout << "agent " << agentID << " full_path : ";
-            for (auto loc : full_path)
-            {
-                cout << "(" << loc.first << ", " << loc.second << ")  --> ";
-            }
-            cout << endl;
+        cout << "agent " << agentID << " full_path : ";
+        for (auto loc : full_path)
+        {
+            cout << "(" << loc.first << ", " << loc.second << ")  --> ";
+        }
+        cout << endl;
 
-            cout << "agent " << agentID << " correspond futureTraj_step : ";
-            for (auto step : futureTraj_step)
-            {
-                cout << step << " --> ";
-            }
-            cout << endl;
+        cout << "agent " << agentID << " correspond futureTraj_step : ";
+        for (auto step : futureTraj_step)
+        {
+            cout << step << " --> ";
+        }
+        cout << endl;
         }
 
         int futureTrajStartTime = -1;
@@ -5367,13 +5368,13 @@ bool AgentAssigner::SingleAgentPlanPathAdv(int agentID, int taskID)
 
         if (print_debug)
         {
-            cout << "agent " << agentID << " plan path : ";
-            for (auto loc : agent_Paths[agentID])
-            {
-                cout << "(" << loc.first << ", " << loc.second << ")  --> ";
-            }
-            cout << endl;
-            cout << "pickupLen " << agentPickupLen[agentID] << " carryLen " << agentCarryLen[agentID] << " dummyLen " << agentDummyLen[agentID] << endl;
+        cout << "agent " << agentID << " plan path : ";
+        for (auto loc : agent_Paths[agentID])
+        {
+            cout << "(" << loc.first << ", " << loc.second << ")  --> ";
+        }
+        cout << endl;
+        cout << "pickupLen " << agentPickupLen[agentID] << " carryLen " << agentCarryLen[agentID] << " dummyLen " << agentDummyLen[agentID] << endl;
         }
 
         // update the task trajectory satisfied time
