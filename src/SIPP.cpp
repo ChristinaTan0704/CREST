@@ -266,19 +266,29 @@ bool SIPP::MultiLabelPathFinding(const ConstraintTable &constraint_table, int ag
     int h;
     int init_label;
     int init_traj_step = 0;
-    int dis_to_park = getManhattanDistanceXY(futureShelfTraj.back(), agentParkLoc);
+    int dis_to_park;
+    if (futureShelfTraj.size() > 0){
+        dis_to_park = getManhattanDistanceXY(futureShelfTraj.back(), agentParkLoc);
+    }
+    else{
+        dis_to_park = getManhattanDistanceXY(make_pair(getRowCoordinate(start_location), getColCoordinate(start_location)), agentParkLoc);
+    }
+
     if (is_carrying)
-    { // carrying the shelf
+    {   
+        // carrying the shelf
         h = futureShelfTraj.size() + dis_to_park;
         init_label = 1;
     }
     else if (futureShelfTraj.size() == 0)
-    { // only to park
+    {   
+        // only to park
         h = dis_to_park;
         init_label = 2;
     }
     else
-    { // to the shelf pickup, then carry the shelf, then to park
+    {   
+        // to the shelf pickup, then carry the shelf, then to park
         h = max(my_heuristic[start_location], task_earlist_start_time_norm) + futureShelfTraj.size() + getManhattanDistanceXY(futureShelfTraj.back(), agentParkLoc);
         init_label = 0;
     }
@@ -411,10 +421,6 @@ bool SIPP::MultiLabelPathFinding(const ConstraintTable &constraint_table, int ag
             {                                                                        // next_label == 2
                 next_h_val = getManhattanDistance(next_location, agent_park_linear); // path max
             }
-
-            // if (next->location == 244 && next->label  == 2 && ){
-            //     int debug = 1;
-            // }
             
             if (next_label == curr->label){
                 if (next_location != curr->location)
