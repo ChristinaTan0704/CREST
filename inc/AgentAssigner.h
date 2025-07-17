@@ -718,7 +718,7 @@ public:
     int TPG_update_count = 0;
     int TPG_call_time = 0;
     int heap_threshold = 3;
-    double swtich_replan_start = 0.9; // 0.9
+    double swtich_replan_start = 0; // 0.9
     std::chrono::time_point<std::chrono::system_clock> program_start_time;    
     double agent_path_finding_time;
     double init_sol_time;

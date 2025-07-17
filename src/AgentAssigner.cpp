@@ -4314,6 +4314,9 @@ bool AgentAssigner::trajReplanGroup(int agentID, set<int> &finished_shelves, vec
         {
             if (print_debug)
                 cout << "update information for removal shelf " << one_remove_shelf << endl;
+
+            
+            
             for (auto one_loc : shelf_newPath[one_remove_shelf])
             {
                 new_pass_locs.insert(one_loc);
@@ -4480,6 +4483,16 @@ bool AgentAssigner::trajReplanGroup(int agentID, set<int> &finished_shelves, vec
         }
         debug_time["trajRelan -- part2"] += std::chrono::duration<double>(std::chrono::system_clock::now() - part2_start_time).count();
 
+        // print the updated information for the removal shelves for visualization
+        for (int one_remove_shelf : removal_vec)
+        {
+            cout <<"@ update information for shelf " << one_remove_shelf << " at sys_time " << sys_time + 1 << " shelf current step " << taskLoc[one_remove_shelf] << " shelf planned step " << taskPlannedStep[one_remove_shelf] << " new trajectory : ";
+            for (int i = 0; i < taskTrajInfo[one_remove_shelf].size(); ++i)
+            {
+                cout << "(" << taskTrajInfo[one_remove_shelf][i].loc.first << "," << taskTrajInfo[one_remove_shelf][i].loc.second << ") --> ";
+            }
+            cout << endl;
+        }
 
         if (print_debug){ 
             cout << "### updated taskTrajInfo for the removal_vec : " << endl;
@@ -5294,6 +5307,11 @@ bool AgentAssigner::SingleAgentPlanPathAdv(int agentID, int taskID)
         full_path.insert(full_path.end(), dummyPath.begin(), dummyPath.end());
 
 
+
+
+        
+
+
         if (print_debug)
         {
         cout << "agent " << agentID << " pickupPath : ";
@@ -5347,6 +5365,9 @@ bool AgentAssigner::SingleAgentPlanPathAdv(int agentID, int taskID)
             agentDummyLen[agentID] = dummyPath.size();
 
             futureTrajStartTime = sys_time + agentPickupLen[agentID] + 1;
+
+
+      
         }
         else
         { // AGENT_STATE == 1; continue carrying the same task
@@ -5376,6 +5397,26 @@ bool AgentAssigner::SingleAgentPlanPathAdv(int agentID, int taskID)
                 cout << endl;
             }
         }
+
+
+        cout <<"@ update information for agent " << agentID << " carrying shelf " << agent_assignTask[agentID] << " sys_time " << sys_time + 1 << endl;
+        cout << "agent pickup path : ";
+        for (int t = 0; t < agentPickupLen[agentID]; t++){
+            cout << "(" << agent_Paths[agentID][t].first << ", " << agent_Paths[agentID][t].second << ")  --> ";
+        }
+        cout << endl;
+        cout << "agent carry path : ";
+        for (int t = agentPickupLen[agentID]; t < agentPickupLen[agentID] + agentCarryLen[agentID]; t++){
+            cout << "(" << agent_Paths[agentID][t].first << ", " << agent_Paths[agentID][t].second << ")  --> ";
+        }
+        cout << endl;
+        cout << "agent dummy path : ";
+        for (int t = agentPickupLen[agentID] + agentCarryLen[agentID]; t < agentPickupLen[agentID] + agentCarryLen[agentID] + agentDummyLen[agentID]; t++){
+            cout << "(" << agent_Paths[agentID][t].first << ", " << agent_Paths[agentID][t].second << ")  --> ";
+        }
+        cout << endl;
+
+
 
         if (print_debug)
         {
