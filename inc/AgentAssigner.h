@@ -687,9 +687,11 @@ public:
     void TaskAssignment();
     void PlanPaths();
     int MoveAgents();
+    int MoveAgentsByStep(int move_timestep);
     bool SingleAgentPlanPath(int agentID, int taskID);
     bool SingleAgentPlanPathAdv(int agentID, int taskID);
     void printTraj();
+    void printTrajTillPark();
     int getFinishTime(int taskID, vector<int> & curTaskLoc);
     std::pair<int, int> getFinishTimeAdv(int agentID, int taskID);
     int getTaskLocAvailTime(int taskID, int step);

@@ -305,9 +305,17 @@ bool SIPP::MultiLabelPathFinding(const ConstraintTable &constraint_table, int ag
 
 
 
-    if (print_debug) cout << "MLSIPP start node: " << start->location << "(" << getRowCoordinate(start->location) << "," << getColCoordinate(start->location) << ")" << " at timestep " << start->timestep << " with label " << start->label << " h_val " << start->h_val << " traj_step " << start->traj_step << " agent_start_time " << agent_start_time
-         << " task_earlist_start_time_norm " << task_earlist_start_time_norm << " dis_to_park " << dis_to_park
-         << " futureShelfTraj size " << futureShelfTraj.size() << " high_generation " << get<1>(interval) << " high_expansion " << get<1>(interval) << " init_label " << init_label << endl;
+    if (print_debug) {
+        cout << "MLSIPP start node: " << start->location << "(" << getRowCoordinate(start->location) << "," << getColCoordinate(start->location) << ")" << " at timestep " << start->timestep << " with label " << start->label << " h_val " << start->h_val << " traj_step " << start->traj_step << " agent_start_time " << agent_start_time
+        << " task_earlist_start_time_norm " << task_earlist_start_time_norm << " dis_to_park " << dis_to_park
+        << " high_generation " << get<1>(interval) << " high_expansion " << get<1>(interval) << " init_label " << init_label << " futureShelfTraj size " << futureShelfTraj.size() << " futureShelfTraj : ";
+       for (auto &p : futureShelfTraj)
+       {
+           cout << "(" << p.first << "," << p.second << ") --> ";
+       }
+       cout << endl;
+    }
+    
     
     if (is_carrying){ // TODO del
         cout <<" is_carrying = true, futureShelfTraj size = " << futureShelfTraj.size() << endl;
@@ -422,221 +430,229 @@ bool SIPP::MultiLabelPathFinding(const ConstraintTable &constraint_table, int ag
                 next_h_val = getManhattanDistance(next_location, agent_park_linear); // path max
             }
             
-            if (next_label == curr->label){
-                if (next_location != curr->location)
+            // if (next_label == curr->label){
+            if (next_location != curr->location || next_traj_step != curr->traj_step || next_label != curr->label) 
+            {
+                int earliest_arrive_time;
+                if (next_label == 1){
+                    earliest_arrive_time = max(task_earlist_start_time_norm, curr->timestep + 1);
+                }
+                else{
+                    earliest_arrive_time = curr->timestep + 1;
+                }
+                 
+                for (auto &i : reservation_table.get_safe_intervals(
+                        curr->location, next_location, earliest_arrive_time, curr->high_expansion + 1))
                 {
-                    for (auto &i : reservation_table.get_safe_intervals(
-                            curr->location, next_location, curr->timestep + 1, curr->high_expansion + 1))
+                    
+                    int next_high_generation, next_timestep, next_high_expansion;
+                    bool next_v_collision, next_e_collision;
+                    tie(next_high_generation, next_timestep, next_high_expansion, next_v_collision, next_e_collision) = i;
+                    if (next_timestep + my_heuristic[next_location] > constraint_table.length_max)
+                        break;
+
+                    if (next_v_collision == 0 && next_e_collision == 0)
                     {
-                        int next_high_generation, next_timestep, next_high_expansion;
-                        bool next_v_collision, next_e_collision;
-                        tie(next_high_generation, next_timestep, next_high_expansion, next_v_collision, next_e_collision) = i;
-                        if (next_timestep + my_heuristic[next_location] > constraint_table.length_max)
-                            break;
-
-                        if (next_v_collision == 0 && next_e_collision == 0)
-                        {
-
-                            
-                            // generate (maybe temporary) node
-                            auto next = new SIPPNode(next_location, next_timestep, next_h_val, curr, next_timestep,
-                                                    next_high_generation, next_high_expansion, next_label, next_traj_step);
-                            // try to retrieve it from the hash table
-                            if (dominanceCheck(next)){
-                                pushNodeToFocal(next);
-                                if (print_debug) 
-                                {
-                                    cout << "MLSIPP pushing node: " << next->location << "(" << getRowCoordinate(next->location) << "," << getColCoordinate(next->location) << ")" 
-                                        << " at timestep " << next->timestep << " with label " << next->label 
-                                        << " h_val " << next->h_val << " traj_step " << next->traj_step 
-                                        << " num_of_conflicts " << next->num_of_conflicts << " next_high_generation " << next->high_generation
-                                        << " next_high_expansion " << next->high_expansion
-                                        << endl;
-                                    
-                                }
+                        // generate (maybe temporary) node
+                        auto next = new SIPPNode(next_location, next_timestep, next_h_val, curr, next_timestep,
+                                                next_high_generation, next_high_expansion, next_label, next_traj_step);
+                        // try to retrieve it from the hash table
+                        if (dominanceCheck(next)){
+                            pushNodeToFocal(next);
+                            if (print_debug) 
+                            {
+                                cout << "MLSIPP pushing node: " << next->location << "(" << getRowCoordinate(next->location) << "," << getColCoordinate(next->location) << ")" 
+                                    << " at timestep " << next->timestep << " with label " << next->label 
+                                    << " h_val " << next->h_val << " traj_step " << next->traj_step 
+                                    << " num_of_conflicts " << next->num_of_conflicts << " next_high_generation " << next->high_generation
+                                    << " next_high_expansion " << next->high_expansion
+                                    << endl;
+                                
                             }
-                            else
-                                delete next;
                         }
+                        else
+                            delete next;
                     }
                 }
-                else if (curr->label != 1 and curr->high_expansion == curr->high_generation  and
-                    reservation_table.find_safe_interval(interval, curr->location, curr->high_expansion) and
-                    get<0>(interval) + curr->h_val <= reservation_table.constraint_table.length_max )
-                {
-                auto next_timestep = get<0>(interval);
-                auto next_collisions = curr->num_of_conflicts +
-                                    // (int)curr->collision_v * max(next_timestep - curr->timestep - 1, 0) +
-                                    (int)get<2>(interval);
-                auto next = new SIPPNode(next_location, next_timestep, next_h_val, curr, next_timestep,
-                                        get<1>(interval), get<1>(interval), next_label, next_traj_step);
-                next->wait_at_goal = (curr->location == goal_location);
-                if (dominanceCheck(next)){
-                    pushNodeToFocal(next);
-                    if (print_debug) 
-                    {
-                        cout << "MLSIPP pushing node: " << next->location << "(" << getRowCoordinate(next->location) << "," << getColCoordinate(next->location) << ")" 
-                             << " at timestep " << next->timestep << " with label " << next->label 
-                             << " h_val " << next->h_val << " traj_step " << next->traj_step 
-                             << " num_of_conflicts " << next->num_of_conflicts 
-                             << endl;
-                    }
-                }
-                else
-                    delete next;
-                }
-                else if (curr->label == 1 and curr->high_expansion == curr->high_generation  and
-                    reservation_table.find_safe_interval(interval, curr->location, curr->timestep + 1) and
-                    get<0>(interval) + curr->h_val <= reservation_table.constraint_table.length_max and get<0>(interval) <= curr->high_expansion )
-                {
-                auto next_timestep = get<0>(interval);
-                auto next_collisions = curr->num_of_conflicts +
-                                    // (int)curr->collision_v * max(next_timestep - curr->timestep - 1, 0) +
-                                    (int)get<2>(interval);
-                auto next = new SIPPNode(next_location, next_timestep, next_h_val, curr, next_timestep,
-                                        get<1>(interval), get<1>(interval), next_label, next_traj_step);
-                next->wait_at_goal = (curr->location == goal_location);
-                if (dominanceCheck(next)){
-                    pushNodeToFocal(next);
-                    if (print_debug) 
-                    {
-                        cout << "MLSIPP pushing node: " << next->location << "(" << getRowCoordinate(next->location) << "," << getColCoordinate(next->location) << ")" 
-                             << " at timestep " << next->timestep << " with label " << next->label 
-                             << " h_val " << next->h_val << " traj_step " << next->traj_step 
-                             << " num_of_conflicts " << next->num_of_conflicts 
-                             << endl;
-                    }
-                }
-                else
-                    delete next;
-                }
-
             }
-            else if (next_label == 1 && curr->label == 0){ // change to carrying shelf 
-                int earliest_arrive_time = max(task_earlist_start_time_norm, curr->timestep + 1);
-                if (next_location != curr->location)
+            else if (next_location == curr->location and next_traj_step == curr->traj_step and next_label == curr->label and
+                curr->high_expansion == curr->high_generation  and //curr->label != 1 and 
+                reservation_table.find_safe_interval(interval, curr->location, curr->high_expansion) and
+                get<0>(interval) + curr->h_val <= reservation_table.constraint_table.length_max)
+            {
+            auto next_timestep = get<0>(interval);
+            auto next_collisions = curr->num_of_conflicts +
+                                // (int)curr->collision_v * max(next_timestep - curr->timestep - 1, 0) +
+                                (int)get<2>(interval);
+            auto next = new SIPPNode(next_location, next_timestep, next_h_val, curr, next_timestep,
+                                    get<1>(interval), get<1>(interval), next_label, next_traj_step);
+            next->wait_at_goal = (curr->location == goal_location);
+            if (dominanceCheck(next)){
+                pushNodeToFocal(next);
+                if (print_debug) 
                 {
-                    for (auto &i : reservation_table.get_safe_intervals(
-                            curr->location, next_location, earliest_arrive_time, curr->high_expansion + 1))
-                    {
-                        int next_high_generation, next_timestep, next_high_expansion;
-                        bool next_v_collision, next_e_collision;
-                        tie(next_high_generation, next_timestep, next_high_expansion, next_v_collision, next_e_collision) = i;
-                        if (next_timestep + my_heuristic[next_location] > constraint_table.length_max)
-                            break;
-
-                        if (next_v_collision == 0 && next_e_collision == 0)
-                        {
-                            // generate (maybe temporary) node
-                            auto next = new SIPPNode(next_location, next_timestep, next_h_val, curr, next_timestep,
-                                                    next_high_generation, next_high_expansion, next_label, next_traj_step);
-                            // try to retrieve it from the hash table
-                            if (dominanceCheck(next)){
-                                pushNodeToFocal(next);
-                                if (print_debug) 
-                                {
-                                    cout << "MLSIPP pushing node: " << next->location << "(" << getRowCoordinate(next->location) << "," << getColCoordinate(next->location) << ")" 
-                                        << " at timestep " << next->timestep << " with label " << next->label 
-                                        << " h_val " << next->h_val << " traj_step " << next->traj_step 
-                                        << " num_of_conflicts " << next->num_of_conflicts << " next_high_generation " << next->high_generation
-                                        << " next_high_expansion " << next->high_expansion
-                                        << endl;
-                                }
-                            }
-                            else
-                                delete next;
-                        }
-                    }
+                    cout << "MLSIPP pushing node: " << next->location << "(" << getRowCoordinate(next->location) << "," << getColCoordinate(next->location) << ")" 
+                            << " at timestep " << next->timestep << " with label " << next->label 
+                            << " h_val " << next->h_val << " traj_step " << next->traj_step 
+                            << " num_of_conflicts " << next->num_of_conflicts 
+                            << endl;
                 }
-                else if (curr->high_expansion == curr->high_generation  and
-                    reservation_table.find_safe_interval(interval, curr->location, earliest_arrive_time) and
-                    get<0>(interval) + curr->h_val <= reservation_table.constraint_table.length_max and get<0>(interval) <= curr->high_expansion ) // get<0>(interval) <= curr->high_expansion to make sure the next node is reachable
-                {
-                auto next_timestep = get<0>(interval);
-                auto next_collisions = curr->num_of_conflicts +
-                                    // (int)curr->collision_v * max(next_timestep - curr->timestep - 1, 0) +
-                                    (int)get<2>(interval);
-                auto next = new SIPPNode(next_location, next_timestep, next_h_val, curr, next_timestep,
-                                        get<1>(interval), get<1>(interval), next_label, next_traj_step);
-                next->wait_at_goal = (curr->location == goal_location);
-                if (dominanceCheck(next)){
-                    pushNodeToFocal(next);
-                    if (print_debug) 
-                    {
-                        cout << "MLSIPP pushing node: " << next->location << "(" << getRowCoordinate(next->location) << "," << getColCoordinate(next->location) << ")" 
-                             << " at timestep " << next->timestep << " with label " << next->label 
-                             << " h_val " << next->h_val << " traj_step " << next->traj_step 
-                             << " num_of_conflicts " << next->num_of_conflicts 
-                             << endl;
-                    }
-                }
-                else
-                    delete next;
             }
+            else
+                delete next;
+            }
+                // else if (curr->label == 1  and curr->high_expansion == curr->high_generation  and
+                //     reservation_table.find_safe_interval(interval, curr->location, curr->timestep + 1) and
+                //     get<0>(interval) + curr->h_val <= reservation_table.constraint_table.length_max and get<0>(interval) <= curr->high_expansion )
+                // {
+                // auto next_timestep = get<0>(interval);
+                // auto next_collisions = curr->num_of_conflicts +
+                //                     // (int)curr->collision_v * max(next_timestep - curr->timestep - 1, 0) +
+                //                     (int)get<2>(interval);
+                // auto next = new SIPPNode(next_location, next_timestep, next_h_val, curr, next_timestep,
+                //                         get<1>(interval), get<1>(interval), next_label, next_traj_step);
+                // next->wait_at_goal = (curr->location == goal_location);
+                // if (dominanceCheck(next)){
+                //     pushNodeToFocal(next);
+                //     if (print_debug) 
+                //     {
+                //         cout << "MLSIPP pushing node: " << next->location << "(" << getRowCoordinate(next->location) << "," << getColCoordinate(next->location) << ")" 
+                //              << " at timestep " << next->timestep << " with label " << next->label 
+                //              << " h_val " << next->h_val << " traj_step " << next->traj_step 
+                //              << " num_of_conflicts " << next->num_of_conflicts 
+                //              << endl;
+                //     }
+                // }
+                // else
+                //     delete next;
+                // }
+
+            // }
+            // else if (next_label == 1 && curr->label == 0){ // change to carrying shelf 
+            //     int earliest_arrive_time = max(task_earlist_start_time_norm, curr->timestep + 1);
+            //     if (next_location != curr->location)
+            //     {
+            //         for (auto &i : reservation_table.get_safe_intervals(
+            //                 curr->location, next_location, earliest_arrive_time, curr->high_expansion + 1))
+            //         {
+            //             int next_high_generation, next_timestep, next_high_expansion;
+            //             bool next_v_collision, next_e_collision;
+            //             tie(next_high_generation, next_timestep, next_high_expansion, next_v_collision, next_e_collision) = i;
+            //             if (next_timestep + my_heuristic[next_location] > constraint_table.length_max)
+            //                 break;
+
+            //             if (next_v_collision == 0 && next_e_collision == 0)
+            //             {
+            //                 // generate (maybe temporary) node
+            //                 auto next = new SIPPNode(next_location, next_timestep, next_h_val, curr, next_timestep,
+            //                                         next_high_generation, next_high_expansion, next_label, next_traj_step);
+            //                 // try to retrieve it from the hash table
+            //                 if (dominanceCheck(next)){
+            //                     pushNodeToFocal(next);
+            //                     if (print_debug) 
+            //                     {
+            //                         cout << "MLSIPP pushing node: " << next->location << "(" << getRowCoordinate(next->location) << "," << getColCoordinate(next->location) << ")" 
+            //                             << " at timestep " << next->timestep << " with label " << next->label 
+            //                             << " h_val " << next->h_val << " traj_step " << next->traj_step 
+            //                             << " num_of_conflicts " << next->num_of_conflicts << " next_high_generation " << next->high_generation
+            //                             << " next_high_expansion " << next->high_expansion
+            //                             << endl;
+            //                     }
+            //                 }
+            //                 else
+            //                     delete next;
+            //             }
+            //         }
+            //     }
+            //     else if (curr->high_expansion == curr->high_generation  and
+            //         reservation_table.find_safe_interval(interval, curr->location, earliest_arrive_time) and
+            //         get<0>(interval) + curr->h_val <= reservation_table.constraint_table.length_max and get<0>(interval) <= curr->high_expansion ) // get<0>(interval) <= curr->high_expansion to make sure the next node is reachable
+            //     {
+            //     auto next_timestep = get<0>(interval);
+            //     auto next_collisions = curr->num_of_conflicts +
+            //                         // (int)curr->collision_v * max(next_timestep - curr->timestep - 1, 0) +
+            //                         (int)get<2>(interval);
+            //     auto next = new SIPPNode(next_location, next_timestep, next_h_val, curr, next_timestep,
+            //                             get<1>(interval), get<1>(interval), next_label, next_traj_step);
+            //     next->wait_at_goal = (curr->location == goal_location);
+            //     if (dominanceCheck(next)){
+            //         pushNodeToFocal(next);
+            //         if (print_debug) 
+            //         {
+            //             cout << "MLSIPP pushing node: " << next->location << "(" << getRowCoordinate(next->location) << "," << getColCoordinate(next->location) << ")" 
+            //                  << " at timestep " << next->timestep << " with label " << next->label 
+            //                  << " h_val " << next->h_val << " traj_step " << next->traj_step 
+            //                  << " num_of_conflicts " << next->num_of_conflicts 
+            //                  << endl;
+            //         }
+            //     }
+            //     else
+            //         delete next;
+            // }
             
-            }
-            else if (next_label == 2 && curr->label == 1){ // change to carrying shelf 
-                if (next_location != curr->location)
-                {
-                    for (auto &i : reservation_table.get_safe_intervals(
-                            curr->location, next_location, curr->timestep + 1, curr->high_expansion + 1))
-                    {
-                        int next_high_generation, next_timestep, next_high_expansion;
-                        bool next_v_collision, next_e_collision;
-                        tie(next_high_generation, next_timestep, next_high_expansion, next_v_collision, next_e_collision) = i;
-                        if (next_timestep + my_heuristic[next_location] > constraint_table.length_max)
-                            break;
+            // }
+            // else if (next_label == 2 && curr->label == 1){ // change to carrying shelf 
+            //     if (next_location != curr->location)
+            //     {
+            //         for (auto &i : reservation_table.get_safe_intervals(
+            //                 curr->location, next_location, curr->timestep + 1, curr->high_expansion + 1))
+            //         {
+            //             int next_high_generation, next_timestep, next_high_expansion;
+            //             bool next_v_collision, next_e_collision;
+            //             tie(next_high_generation, next_timestep, next_high_expansion, next_v_collision, next_e_collision) = i;
+            //             if (next_timestep + my_heuristic[next_location] > constraint_table.length_max)
+            //                 break;
 
-                        if (next_v_collision == 0 && next_e_collision == 0)
-                        {
-                            // generate (maybe temporary) node
-                            auto next = new SIPPNode(next_location, next_timestep, next_h_val, curr, next_timestep,
-                                                    next_high_generation, next_high_expansion, next_label, next_traj_step);
-                            // try to retrieve it from the hash table
-                            if (dominanceCheck(next)){
-                                pushNodeToFocal(next);
-                                if (print_debug) 
-                                {
-                                    cout << "MLSIPP pushing node: " << next->location << "(" << getRowCoordinate(next->location) << "," << getColCoordinate(next->location) << ")" 
-                                        << " at timestep " << next->timestep << " with label " << next->label 
-                                        << " h_val " << next->h_val << " traj_step " << next->traj_step 
-                                        << " num_of_conflicts " << next->num_of_conflicts << " next_high_generation " << next->high_generation
-                                        << " next_high_expansion " << next->high_expansion
-                                        << endl;
-                                }
-                            }
-                            else
-                                delete next;
-                        }
-                    }
-                }
-                else if (curr->high_expansion == curr->high_generation  and
-                    reservation_table.find_safe_interval(interval, curr->location, curr->timestep + 1) and
-                    get<0>(interval) + curr->h_val <= reservation_table.constraint_table.length_max and get<0>(interval) <= curr->high_expansion)
-                {
-                auto next_timestep = get<0>(interval);
-                auto next_collisions = curr->num_of_conflicts +
-                                    // (int)curr->collision_v * max(next_timestep - curr->timestep - 1, 0) +
-                                    (int)get<2>(interval);
-                auto next = new SIPPNode(next_location, next_timestep, next_h_val, curr, next_timestep,
-                                        get<1>(interval), get<1>(interval), next_label, next_traj_step);
-                next->wait_at_goal = (curr->location == goal_location);
-                if (dominanceCheck(next)){
-                    pushNodeToFocal(next);
-                    if (print_debug) 
-                    {
-                        cout << "MLSIPP pushing node: " << next->location << "(" << getRowCoordinate(next->location) << "," << getColCoordinate(next->location) << ")" 
-                             << " at timestep " << next->timestep << " with label " << next->label 
-                             << " h_val " << next->h_val << " traj_step " << next->traj_step 
-                             << " num_of_conflicts " << next->num_of_conflicts 
-                             << endl;
-                    }
-                }
-                else
-                    delete next;
-            }
+            //             if (next_v_collision == 0 && next_e_collision == 0)
+            //             {
+            //                 // generate (maybe temporary) node
+            //                 auto next = new SIPPNode(next_location, next_timestep, next_h_val, curr, next_timestep,
+            //                                         next_high_generation, next_high_expansion, next_label, next_traj_step);
+            //                 // try to retrieve it from the hash table
+            //                 if (dominanceCheck(next)){
+            //                     pushNodeToFocal(next);
+            //                     if (print_debug) 
+            //                     {
+            //                         cout << "MLSIPP pushing node: " << next->location << "(" << getRowCoordinate(next->location) << "," << getColCoordinate(next->location) << ")" 
+            //                             << " at timestep " << next->timestep << " with label " << next->label 
+            //                             << " h_val " << next->h_val << " traj_step " << next->traj_step 
+            //                             << " num_of_conflicts " << next->num_of_conflicts << " next_high_generation " << next->high_generation
+            //                             << " next_high_expansion " << next->high_expansion
+            //                             << endl;
+            //                     }
+            //                 }
+            //                 else
+            //                     delete next;
+            //             }
+            //         }
+            //     }
+            //     else if (curr->high_expansion == curr->high_generation  and
+            //         reservation_table.find_safe_interval(interval, curr->location, curr->timestep + 1) and
+            //         get<0>(interval) + curr->h_val <= reservation_table.constraint_table.length_max and get<0>(interval) <= curr->high_expansion)
+            //     {
+            //     auto next_timestep = get<0>(interval);
+            //     auto next_collisions = curr->num_of_conflicts +
+            //                         // (int)curr->collision_v * max(next_timestep - curr->timestep - 1, 0) +
+            //                         (int)get<2>(interval);
+            //     auto next = new SIPPNode(next_location, next_timestep, next_h_val, curr, next_timestep,
+            //                             get<1>(interval), get<1>(interval), next_label, next_traj_step);
+            //     next->wait_at_goal = (curr->location == goal_location);
+            //     if (dominanceCheck(next)){
+            //         pushNodeToFocal(next);
+            //         if (print_debug) 
+            //         {
+            //             cout << "MLSIPP pushing node: " << next->location << "(" << getRowCoordinate(next->location) << "," << getColCoordinate(next->location) << ")" 
+            //                  << " at timestep " << next->timestep << " with label " << next->label 
+            //                  << " h_val " << next->h_val << " traj_step " << next->traj_step 
+            //                  << " num_of_conflicts " << next->num_of_conflicts 
+            //                  << endl;
+            //         }
+            //     }
+            //     else
+            //         delete next;
+            // }
             
-            }
+            // }
             
             
             

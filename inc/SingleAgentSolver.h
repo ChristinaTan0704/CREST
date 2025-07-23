@@ -135,7 +135,7 @@ public:
     uint64_t getNumExpanded() const { return num_expanded; }
 	// int getStartLocation() const {return instance.start_locations[agent]; }
 	// int getGoalLocation() const {return instance.goal_locations[agent]; }
-	SingleAgentSolver(vector<vector<bool>>& map, pair<int,int> start_xy, pair<int,int> goal_xy){};
+	SingleAgentSolver(vector<vector<bool>>& map, pair<int,int> start_xy, pair<int,int> goal_xy, int pickup_offset){};
 	SingleAgentSolver(const Instance& instance, int agent) :
 		instance(instance), //agent(agent), 
 		start_location(instance.start_locations[agent]),

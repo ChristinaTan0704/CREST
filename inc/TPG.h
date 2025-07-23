@@ -211,45 +211,50 @@ public:
                             mapf_oriStep[shelf_i].push_back(shelf_curr_step);
                             // debug_time["TPG -- push_back"] += std::chrono::duration<double>(std::chrono::system_clock::now() - push_back_start).count();
                             shelf_constrain_t[shelf_i] = mapf_t; // shelf can change path >= shelf_constrain_t[shelf_i]
-                            // remove all type 2 out edges
-                            int vID = taskStep2id[std::make_tuple(shelf_i, shelf_curr_step)];
 
-                            std::unordered_set<int> out_nodes;
-                            if (curr_graph.fromTo.find(vID) != curr_graph.fromTo.end())
+                            if (find(agentCarryingStep[agent_i].begin() + mapf_t - agentPickupLen[agent_i], agentCarryingStep[agent_i].end(), shelf_curr_step - 1) == agentCarryingStep[agent_i].end())
                             {
-                                out_nodes = curr_graph.fromTo.at(vID);
-                            }
+                                
+                                // remove all type 2 out edges
+                                int vID = taskStep2id[std::make_tuple(shelf_i, shelf_curr_step)];
 
-                            for (auto out_node : out_nodes)
-                            {
-                                if (get<0>(id2taskStep[out_node]) != shelf_i)
+                                std::unordered_set<int> out_nodes;
+                                if (curr_graph.fromTo.find(vID) != curr_graph.fromTo.end())
                                 {
-                                    curr_graph.removeEdge(vID, out_node);
+                                    out_nodes = curr_graph.fromTo.at(vID);
                                 }
-                                
-                            }
-                            if (shelf_curr_step != taskLoc[shelf_i]){
-                                // remove the passed node
-                                int passed_vID = taskStep2id[std::make_tuple(shelf_i, taskLoc[shelf_i])];
-                                auto remove_state = curr_graph.removeNode(passed_vID);
-                                
-                                cout << "carrying shelf remove passed node " << passed_vID << " task " << shelf_i << " step " << taskLoc[shelf_i] << " shelf_curr_step " << shelf_curr_step << endl;
-                                if (print_debug)
+
+                                for (auto out_node : out_nodes)
                                 {
-                                    cout << " agent_i " << agent_i << " task " << agent_assignTask[agent_i]  << " pickupLen " << agentPickupLen[agent_i] << " carryLen " << agentCarryLen[agent_i] << " mapf_t " << mapf_t  << " agentCarryingStep :  " ;
-                                    for (int j = 0; j < agentCarryingStep[agent_i].size(); j++)
+                                    if (get<0>(id2taskStep[out_node]) != shelf_i)
                                     {
-                                        cout << " (" << j << " " << agentCarryingStep[agent_i][j] << ") ; ";
+                                        curr_graph.removeEdge(vID, out_node);
                                     }
-                                    cout << endl;
-
+                                    
                                 }
+                                if (shelf_curr_step != taskLoc[shelf_i]){
+                                    // remove the passed node
+                                    int passed_vID = taskStep2id[std::make_tuple(shelf_i, taskLoc[shelf_i])];
+                                    auto remove_state = curr_graph.removeNode(passed_vID);
+                                    
+                                    cout << "carrying shelf remove passed node " << passed_vID << " task " << shelf_i << " step " << taskLoc[shelf_i] << " shelf_curr_step " << shelf_curr_step << endl;
+                                    if (print_debug)
+                                    {
+                                        cout << " agent_i " << agent_i << " task " << agent_assignTask[agent_i]  << " pickupLen " << agentPickupLen[agent_i] << " carryLen " << agentCarryLen[agent_i] << " mapf_t " << mapf_t  << " agentCarryingStep :  " ;
+                                        for (int j = 0; j < agentCarryingStep[agent_i].size(); j++)
+                                        {
+                                            cout << " (" << j << " " << agentCarryingStep[agent_i][j] << ") ; ";
+                                        }
+                                        cout << endl;
 
-                                if (curr_graph.NodeInGraph(passed_vID)){
-                                    cout << "Error node " << passed_vID << " still in the graph after removing type 2 edges" << endl;
+                                    }
+
+                                    if (curr_graph.NodeInGraph(passed_vID)){
+                                        cout << "Error node " << passed_vID << " still in the graph after removing type 2 edges" << endl;
+                                    }
+
+                                    taskLoc[shelf_i] = shelf_curr_step;
                                 }
-
-                                taskLoc[shelf_i] = shelf_curr_step;
                             }
 
                         }
@@ -289,48 +294,45 @@ public:
                             mapf[shelf_i].push_back(agent_Paths[agent_i][mapf_t]); // carrying shelf move one timestep along planned path (agent_Paths[agent_i])
                             int shelf_curr_step = agentCarryingStep[agent_i][mapf_t - agentPickupLen[agent_i]];
                             mapf_oriStep[shelf_i].push_back(shelf_curr_step);
-                            // debug_time["TPG -- push_back"] += std::chrono::duration<double>(std::chrono::system_clock::now() - push_back_start).count();
+
                             shelf_constrain_t[shelf_i] = mapf_t; // shelf can change path >= shelf_constrain_t[shelf_i]
-                            // remove all type 2 out edges
-                            int vID = taskStep2id[std::make_tuple(shelf_i, shelf_curr_step)];
-
-
-                            std::unordered_set<int> out_nodes;
-                            if (curr_graph.fromTo.find(vID) != curr_graph.fromTo.end())
-                            {
-                                out_nodes = curr_graph.fromTo.at(vID);
-                            }
-
-
-                            for (auto out_node : out_nodes)
-                            {
-                                if (get<0>(id2taskStep[out_node]) != shelf_i)
+                            if (find(agentCarryingStep[agent_i].begin() + mapf_t - agentPickupLen[agent_i], agentCarryingStep[agent_i].end(), shelf_curr_step - 1) == agentCarryingStep[agent_i].end()){
+                                // remove all type 2 out edges
+                                int vID = taskStep2id[std::make_tuple(shelf_i, shelf_curr_step)];
+                                std::unordered_set<int> out_nodes;
+                                if (curr_graph.fromTo.find(vID) != curr_graph.fromTo.end())
                                 {
-                                    curr_graph.removeEdge(vID, out_node);
+                                    out_nodes = curr_graph.fromTo.at(vID);
                                 }
-                                
-                            }
-                            if (shelf_curr_step != taskLoc[shelf_i]){
-                                // remove the passed node
-                                int passed_vID = taskStep2id[std::make_tuple(shelf_i, taskLoc[shelf_i])];
-                                curr_graph.removeNode(passed_vID);
-                                
 
-                                if (print_debug)
+                                for (auto out_node : out_nodes)
                                 {
-                                    cout << "carrying shelf remove passed node " << passed_vID << " task " << shelf_i << " step " << taskLoc[shelf_i] <<  " shelf_curr_step " << shelf_curr_step << endl;
-                                    cout << " agent_i " << agent_i << " task " << agent_assignTask[agent_i] << " pickupLen " << agentPickupLen[agent_i] << " carryLen " << agentCarryLen[agent_i] << " mapf_t " << mapf_t  << " agentCarryingStep :  " ;
-                                    for (int j = 0; j < agentCarryingStep[agent_i].size(); j++)
+                                    if (get<0>(id2taskStep[out_node]) != shelf_i)
                                     {
-                                        cout << " (" << j << " " << agentCarryingStep[agent_i][j] << ") ; ";
+                                        curr_graph.removeEdge(vID, out_node);
                                     }
-                                    cout << endl;
-                                    cout << " update taskLoc " << shelf_i << " from " << taskLoc[shelf_i] << " to " << shelf_curr_step << endl;
-
                                 }
-                                taskLoc[shelf_i] = shelf_curr_step;
-                            }
+                                if (shelf_curr_step != taskLoc[shelf_i]){
+                                    // remove the passed node
+                                    int passed_vID = taskStep2id[std::make_tuple(shelf_i, taskLoc[shelf_i])];
+                                    curr_graph.removeNode(passed_vID);
+                                    
 
+                                    if (print_debug)
+                                    {
+                                        cout << "carrying shelf remove passed node " << passed_vID << " task " << shelf_i << " step " << taskLoc[shelf_i] <<  " shelf_curr_step " << shelf_curr_step << endl;
+                                        cout << " agent_i " << agent_i << " task " << agent_assignTask[agent_i] << " pickupLen " << agentPickupLen[agent_i] << " carryLen " << agentCarryLen[agent_i] << " mapf_t " << mapf_t  << " agentCarryingStep :  " ;
+                                        for (int j = 0; j < agentCarryingStep[agent_i].size(); j++)
+                                        {
+                                            cout << " (" << j << " " << agentCarryingStep[agent_i][j] << ") ; ";
+                                        }
+                                        cout << endl;
+                                        cout << " update taskLoc " << shelf_i << " from " << taskLoc[shelf_i] << " to " << shelf_curr_step << endl;
+
+                                    }
+                                    taskLoc[shelf_i] = shelf_curr_step;
+                                }
+                            }
                         }else{
                             // auto push_back_start = std::chrono::system_clock::now();
                             mapf[shelf_i].push_back(taskTrajInfo[shelf_i][taskLoc[shelf_i]].loc); // agent approching to assigned shelf; assigned shelf stay at it's current locaiton
@@ -358,7 +360,7 @@ public:
                             mapf_oriStep[shelf_i].push_back(taskLoc[shelf_i]); // finished shelf stay still
                             // debug_time["TPG -- push_back"] += std::chrono::duration<double>(std::chrono::system_clock::now() - push_back_start).count();
                             auto check_time4_3_1 = std::chrono::system_clock::now();
-                            if (curr_graph.NodeInGraph(taskStep2id[std::make_tuple(shelf_i, taskLoc[shelf_i])])) // TODO this part can be updated to be removed with reaching the second last 
+                            if (curr_graph.NodeInGraph(taskStep2id[std::make_tuple(shelf_i, taskLoc[shelf_i])])) 
                             {
                                 debug_time["TPG -- move other : NodeInGraph "] += std::chrono::duration<double>(std::chrono::system_clock::now() - check_time4_3_1).count();
                                 auto check_time4_3_3 = std::chrono::system_clock::now();
@@ -540,9 +542,22 @@ public:
 
 
         if (print_debug){
-            for (int shelf_i : agent_assignTask)
+            print_mapf();
+            for (int agent_i = 0; agent_i < agent_assignTask.size(); agent_i++)
             {
-                cout << "shelf " << shelf_i << " shelf_constrain_t " << shelf_constrain_t[shelf_i] << " shelf_avail_mapfTime " << shelf_avail_mapfTime[shelf_i] << " shelf_avail_oriStep " << shelf_avail_oriStep[shelf_i] << endl;
+                int shelf_i = agent_assignTask[agent_i];
+                if (shelf_i == -1) continue;
+                cout << "shelf " << shelf_i << " shelf_constrain_t " << shelf_constrain_t[shelf_i] << " shelf_avail_mapfTime " << shelf_avail_mapfTime[shelf_i] << " shelf_avail_oriStep " << shelf_avail_oriStep[shelf_i] << " taskOriTraj " ;
+                for (int j = 0; j < taskTrajInfo[shelf_i].size(); j++)
+                {
+                    cout << " (" << j << " " << taskTrajInfo[shelf_i][j].loc.first << "," << taskTrajInfo[shelf_i][j].loc.second << ") --> ";
+                }
+                cout << " || taskCarryingStep  : "; 
+                for (int j = 0; j < agentCarryingStep[agent_i].size(); j++)
+                {
+                    cout << " ("  << agentCarryingStep[agent_i][j] << ") --> ";
+                }
+                cout << endl;
             }
         }
 

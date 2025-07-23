@@ -75,6 +75,7 @@ vector<bool> my_map;
 	int num_of_cols;
 	int num_of_rows;
 	int map_size;
+	int pickup_offset;
 	inline int linearizeCoordinate(int row, int col) const { return ( this->num_of_cols * row + col); }
 	inline int getRowCoordinate(int id) const { return id / this->num_of_cols; }
     inline int getColCoordinate(int id) const { return id % this->num_of_cols; }
@@ -113,10 +114,12 @@ vector<bool> my_map;
 		}
 		else if (label == 1){
 			if (curr_traj_step < trajectory.size() - 1){ // move to the next trajectory location
-				// neighbors.emplace_back(make_tuple(curr, curr_traj_step, 1)); // stay at the current location
-				// if (curr_traj_step >= 1){ // move to the previous trajectory location
-				// 	neighbors.emplace_back(make_tuple(trajectory[curr_traj_step - 1], curr_traj_step - 1, 1)); // add the previous trajectory location
-				// }
+				if (curr_traj_step > 0){ // don't allow the first step to stay at the current location as it's better to not start carrying the shelf if need to go back to the first step 
+					neighbors.emplace_back(make_tuple(curr, curr_traj_step, 1)); // stay at the current location
+					if (curr_traj_step > pickup_offset + 1){ // move to the previous trajectory location; not allow move back to the first step 
+						neighbors.emplace_back(make_tuple(trajectory[curr_traj_step - 1], curr_traj_step - 1, 1)); // add the previous trajectory location
+					}
+				}
 				if (validMove(trajectory[curr_traj_step], trajectory[curr_traj_step + 1])){
 					neighbors.emplace_back(make_tuple(trajectory[curr_traj_step + 1], curr_traj_step + 1, 1)); // add the next trajectory location
 				}
@@ -182,8 +185,8 @@ vector<bool> my_map;
 	void compute_heuristics_sipp(int map_size, int goal_location);
 	string getName() const { return "SIPP"; }
 
-	SIPP(vector<vector<bool>>& map, pair<int,int> start_xy, pair<int,int> goal_xy): 
-		SingleAgentSolver(map, start_xy, goal_xy){
+	SIPP(vector<vector<bool>>& map, pair<int,int> start_xy, pair<int,int> goal_xy, int pickup_offset): 
+		SingleAgentSolver(map, start_xy, goal_xy, pickup_offset){
 		// add safe locations 
 		for (int i = 0; i < map.size(); i++)
 		{
@@ -198,7 +201,7 @@ vector<bool> my_map;
 		map_size = my_map.size();
 		num_of_rows = map.size();
 		num_of_cols = map[0].size();
-
+		pickup_offset = pickup_offset;
 		goal_location = linearizeCoordinate(goal_xy.first, goal_xy.second);
 		start_location = linearizeCoordinate(start_xy.first, start_xy.second);
 		cout << "SIPP: map size = " << map_size << ", start = " << start_location << " ( " << start_xy.first << "," << start_xy.second << ")"
@@ -208,7 +211,7 @@ vector<bool> my_map;
 
 
 	SIPP(vector<vector<bool>>& map, pair<int,int> start_xy, pair<int,int> goal_xy, bool compute_heuristic): 
-	SingleAgentSolver(map, start_xy, goal_xy){
+	SingleAgentSolver(map, start_xy, goal_xy, 0){
 	// add safe locations 
 	for (int i = 0; i < map.size(); i++)
 	{
