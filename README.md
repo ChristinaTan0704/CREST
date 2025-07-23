@@ -3,6 +3,7 @@ version that with
 2. SWITCH 1 to 6
 3. TPG finish
 4. also using SIPP MLA* for path planning + update the MLA* SIPP to enable shelve moving forward and backward
+5. update the TPG to be more efficient (built less often)
 
 
 
@@ -69,3 +70,9 @@ ERROR Vertex collision at timestep 496, location (14, 25) between shelf 346 and 
 
 
 /local-scratchb/jiaqit/exp/DDMAPD/cmake-build-debug/final_ddmapd -m /local-scratchb/jiaqit/exp/dd-mapd-lns/data/warehouse_map/medium30_r50_t100/map_1.map -a /local-scratchb/jiaqit/exp/dd-mapd-lns/data/warehouse_map/medium30_r50_t100/scene_1.scen -k 52 --fut=10000 --skp=0 --bal=1 --suboptimality=1.8 --usepp=0 --mlapp=1 --initR=1 --logAll=1 --option 0 --switch 4 --adv_est true --replan_all false --debug true --overhead 1 --switch_simp_graph 1 --trail_threshold 50 --traj_replan_option 2 --heap_threshold 1 > waste/warehouse_split.log
+
+
+gdb --args /local-scratchb/jiaqit/exp/DDMAPD/cmake-build-debug/final_ddmapd -m /local-scratchb/jiaqit/exp/dd-mapd-lns/data/S24-2/8.map -a /local-scratchb/jiaqit/exp/dd-mapd-lns/data/S24-2/8.scen -k 8 --fut=10000 --skp=0 --bal=1 --suboptimality=1.8 --usepp=0 --mlapp=1 --initR=1 --logAll=1 --option 0 --switch 0 --adv_est true --replan_all false --debug false --overhead 0 --switch_simp_graph 1 --trail_threshold 50 --traj_replan_option 2 --heap_threshold 10000
+
+
+/local-scratchb/jiaqit/exp/DDMAPD/cmake-build-debug/final_ddmapd -m /local-scratchb/jiaqit/exp/dd-mapd-lns/data/S24-2/8.map -a /local-scratchb/jiaqit/exp/dd-mapd-lns/data/S24-2/8.scen -k 8 --fut=10000 --skp=0 --bal=1 --suboptimality=1.8 --usepp=0 --mlapp=1 --initR=1 --logAll=1 --option 0 --switch 0 --adv_est true --replan_all false --debug true --overhead 0 --switch_simp_graph 1 --trail_threshold 50 --traj_replan_option 2 --heap_threshold 10000   > waste/vis_24_overhead0.log
