@@ -241,12 +241,6 @@ AgentAssigner::AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, 
     rawMap = map;
     rawTask = task;
 
-    // if (initR){
-    //     traj_one_robust = 1;
-    // }else{
-    //     traj_one_robust = 0;
-    // }
-
     vector<vector<pair<int, int>>> rawSolution;
     vector<vector<pair<pair<XY, XY>, int>>> rawConstraints;
     lowMap = vector<vector<bool>>(rowNum, vector<bool>(colNum, false));
@@ -429,14 +423,10 @@ AgentAssigner::AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, 
                                 taskTrajInfo[pointLID][pointLTime].deps.emplace_back(make_pair(pointRID, pointRTime));
                             }
 
-                            
-                            // taskTrajInfo[pointRID][pointRTime].childs.emplace_back(make_pair(pointLID, pointLTime));
                             if (TRAJ_SIMPLIFY)
                             {
-
                                 auto simp_pointL = oriTaskStep2simpTaskStep[make_pair(pointLID, pointLTime)];
                                 auto simp_pointR = oriTaskStep2simpTaskStep[make_pair(pointRID, pointRTime)];
-
                                 if (find(simp_taskTrajInfo[get<0>(simp_pointL)][get<1>(simp_pointL)].deps.begin(), simp_taskTrajInfo[get<0>(simp_pointL)][get<1>(simp_pointL)].deps.end(), make_pair(get<0>(simp_pointR), get<1>(simp_pointR))) != simp_taskTrajInfo[get<0>(simp_pointL)][get<1>(simp_pointL)].deps.end())
                                 {
                                     if (print_debug) cout << "Already added dep " << get<0>(simp_pointL) << " at time " << get<1>(simp_pointL) << " to " << get<0>(simp_pointR) << " at time " << get<1>(simp_pointR) << endl;

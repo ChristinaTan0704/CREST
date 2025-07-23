@@ -294,6 +294,9 @@ bool ECBS::generateRoot()
 			delete root;
 			return false;
 		}
+		// else{
+		// 	cout << "shelf " << i << " path found with cost " << paths_found_initially[i].second << endl;
+		// }
         runtime = (double)(clock() - start) / CLOCKS_PER_SEC;
 		if (runtime > time_limit)
         {
