@@ -2232,7 +2232,7 @@ void AgentAssigner::TaskAssignment()
             }
             if (ADV_EST)
             {
-                dis[agent_i][task_j] = max(dis_ij, max(0, task_avail_time[task_j] - sys_time));
+                dis[agent_i][task_j] = max(dis_ij, max(0, task_avail_time[task_j] - sys_time - pickup_offset));
             }
             else
             {
@@ -2272,7 +2272,8 @@ void AgentAssigner::TaskAssignment()
                 {
 
                     // dis[agent_i][task_j] = max((int)(dis_ij + taskTrajInfo[agent_assignTask[agent_i]].size() - 1 - taskLoc[agent_assignTask[agent_i]]), task_avail_time[task_j] - sys_time);
-                    dis[agent_i][task_j] = max(dis_ij + agentPickupLen[agent_i] + agentCarryLen[agent_i] + pickup_offset, task_avail_time[task_j] - sys_time);
+                    // dis[agent_i][task_j] = max(dis_ij + agentPickupLen[agent_i] + agentCarryLen[agent_i] + pickup_offset, task_avail_time[task_j] - sys_time);
+                    dis[agent_i][task_j] = max(dis_ij , task_avail_time[task_j] - sys_time - agentPickupLen[agent_i] - agentCarryLen[agent_i] - pickup_offset);
                 }
                 else
                 {
@@ -3619,8 +3620,8 @@ void AgentAssigner::printTrajTillPark()
     int sum_of_cost = 0;
     for (int i = 0; i < resultTrack.size(); ++i)
     {
-        makespan = max(makespan, (int)resultTrack[i].size());
         int lastIndex = findLastIndex(resultTrack[i]);
+        makespan = max(makespan, (int)resultTrack[i].size());
         sum_of_cost += lastIndex;
     }
 
