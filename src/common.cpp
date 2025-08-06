@@ -1,4 +1,7 @@
+#pragma once
 #include "common.h"
+
+
 
 std::ostream& operator<<(std::ostream& os, const Path& path)
 {
@@ -20,4 +23,17 @@ bool isSamePath(const Path& p1, const Path& p2)
 			return false;
 	}
 	return true;
+}
+
+
+int findLastIndex(const vector<std::tuple<pair<int,int>, int, int, int>> &vec)
+{
+    for (int i = vec.size() - 1; i >= 0; --i)
+    {
+        if (std::get<1>(vec[i]) >= 0)
+        {
+            return i;
+        }
+    }
+    return -1; // Return -1 if no such index is found
 }

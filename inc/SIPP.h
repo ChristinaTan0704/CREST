@@ -92,14 +92,16 @@ vector<bool> my_map;
 	}
 
 
-	list<tuple<int,int,int>> getNeighborsShelfCarrying(int curr, int label, vector<int> trajectory, int curr_traj_step, int agent_park_linear, int task_earlist_start_time_norm, int curr_time) const
+	list<tuple<int,int,int>> getNeighborsShelfCarrying(int curr, int label, vector<int> trajectory, int curr_traj_step, int agent_park_linear, int task_newStep_earlist_start_time, int curr_time, bool continue_carrying) const
 	{
+
+		cout << "curr " << curr << " label " << label << " curr_traj_step " << curr_traj_step << " traj size " << trajectory.size() << " agent_park_linear " << agent_park_linear << " task_newStep_earlist_start_time " << task_newStep_earlist_start_time << " curr_time " << curr_time << " continue_carrying " << continue_carrying << " pickup_offset " << pickup_offset << endl;
 		list<tuple<int,int,int>> neighbors;
 		if (label == 0){
 			int candidates[5] = {curr, curr + 1, curr - 1, curr + num_of_cols, curr - num_of_cols};
 			for (int next : candidates) // next can be pickup location
 			{
-				if (validMove(curr, next) && next == trajectory[0]){
+				if (next == trajectory[0]){
 					neighbors.emplace_back(make_tuple(next, curr_traj_step, 1));
 					break;
 				}
@@ -113,23 +115,38 @@ vector<bool> my_map;
 			}
 		}
 		else if (label == 1){
-			if (curr_traj_step < trajectory.size() - 1){ // move to the next trajectory location
-				if (curr_traj_step > 0){ // don't allow the first step to stay at the current location as it's better to not start carrying the shelf if need to go back to the first step 
-					neighbors.emplace_back(make_tuple(curr, curr_traj_step, 1)); // stay at the current location
-					if (curr_traj_step > pickup_offset + 1){ // move to the previous trajectory location; not allow move back to the first step 
-						neighbors.emplace_back(make_tuple(trajectory[curr_traj_step - 1], curr_traj_step - 1, 1)); // add the previous trajectory location
-					}
-				}
-				if (validMove(trajectory[curr_traj_step], trajectory[curr_traj_step + 1])){
-					neighbors.emplace_back(make_tuple(trajectory[curr_traj_step + 1], curr_traj_step + 1, 1)); // add the next trajectory location
-				}
+			int new_carry_step_idx;
+			if (continue_carrying){
+				new_carry_step_idx = 1;
 			}
-			else if (curr_traj_step == trajectory.size() - 1){ // switch to moving to the parking location
+			else{
+				new_carry_step_idx = 1 + pickup_offset; // the next step is the first step of carrying the shelf
+			}
+
+			if (curr_traj_step <= trajectory.size() - 1){ 
+				// stay at the current location
+				neighbors.emplace_back(make_tuple(curr, curr_traj_step, 1)); 
+				// move to the previous trajectory location; only allow to move back to new_carry_step_idx or later idx
+				if (curr_traj_step >= new_carry_step_idx + 1){
+					neighbors.emplace_back(make_tuple(trajectory[curr_traj_step - 1], curr_traj_step - 1, 1)); // add the previous trajectory location
+				}
+				// move to the next trajectory location; only allow to move to new_carry_step_idx after task_newStep_earlist_start_time
+				if (curr_traj_step + 1 <= trajectory.size() - 1 ){
+					neighbors.emplace_back(make_tuple(trajectory[curr_traj_step + 1], curr_traj_step + 1, 1)); // add the next trajectory location
+					// if (curr_traj_step + 1 < new_carry_step_idx || (curr_traj_step + 1 >= new_carry_step_idx && curr_time >= task_newStep_earlist_start_time)){ 
+					// 	neighbors.emplace_back(make_tuple(trajectory[curr_traj_step + 1], curr_traj_step + 1, 1)); // add the next trajectory location
+					// }
+				}
+				
+			}
+
+			if (curr_traj_step == trajectory.size() - 1 && curr == trajectory.back()){ // switch to moving to the parking location
 				int candidates[5] = {curr, curr + 1, curr - 1, curr + num_of_cols, curr - num_of_cols};
 				for (int next : candidates)
 				{
-					if (validMove(curr, next))
+					if (validMove(curr, next)){
 						neighbors.emplace_back(make_tuple(next, curr_traj_step, 2)); // switch to parking
+					}
 				}
 			}
 		}
@@ -180,13 +197,13 @@ vector<bool> my_map;
     Path findPath(const ConstraintTable& constraint_table); // return A path that minimizes collisions, breaking ties by cost
     Path findPathTraj(const ConstraintTable& constraint_table, int start_time = 0); // return A path that minimizes collisions, breaking ties by cost
     Path findTrajColFrist(const ConstraintTable& constraint_table, int start_time = 0); // return A path that minimizes collisions, breaking ties by cost
-    bool MultiLabelPathFinding(const ConstraintTable& constraint_table, int agent_start_time, int task_earlist_start_time_norm, bool is_carrying, pair<int, int> first_goal_loc, vector<pair<int,int>> &futureShelfTraj, const pair<int,int> agentParkLoc, vector<pair<int,int>> &pickupPath, vector<pair<int, int>> &carryPath, vector<int> &carrySteps, vector<pair<int,int>> &dummyPath); // return A path that minimizes collisions, breaking ties by cost
+    bool MultiLabelPathFinding(const ConstraintTable& constraint_table, int agent_start_time, int task_newStep_earlist_start_time, bool is_carrying, pair<int, int> first_goal_loc, vector<pair<int,int>> &futureShelfTraj, const pair<int,int> agentParkLoc, vector<pair<int,int>> &pickupPath, vector<pair<int, int>> &carryPath, vector<int> &carrySteps, vector<pair<int,int>> &dummyPath); // return A path that minimizes collisions, breaking ties by cost
     int getTravelTime(int start, int end, const ConstraintTable& constraint_table, int upper_bound);
 	void compute_heuristics_sipp(int map_size, int goal_location);
 	string getName() const { return "SIPP"; }
 
 	SIPP(vector<vector<bool>>& map, pair<int,int> start_xy, pair<int,int> goal_xy, int pickup_offset): 
-		SingleAgentSolver(map, start_xy, goal_xy, pickup_offset){
+		SingleAgentSolver(map, start_xy, goal_xy, pickup_offset), pickup_offset(pickup_offset){
 		// add safe locations 
 		for (int i = 0; i < map.size(); i++)
 		{
@@ -201,11 +218,10 @@ vector<bool> my_map;
 		map_size = my_map.size();
 		num_of_rows = map.size();
 		num_of_cols = map[0].size();
-		pickup_offset = pickup_offset;
 		goal_location = linearizeCoordinate(goal_xy.first, goal_xy.second);
 		start_location = linearizeCoordinate(start_xy.first, start_xy.second);
 		cout << "SIPP: map size = " << map_size << ", start = " << start_location << " ( " << start_xy.first << "," << start_xy.second << ")"
-		     << ", goal = " << goal_location << " ( " << goal_xy.first << "," << goal_xy.second << ")" << endl;
+		     << ", goal = " << goal_location << " ( " << goal_xy.first << "," << goal_xy.second << ")" << " pickup_offset = " << pickup_offset << endl;
 		compute_heuristics_sipp(map_size, goal_location);
 	}
 

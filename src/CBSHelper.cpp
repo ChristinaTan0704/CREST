@@ -24,6 +24,6 @@ bool operator<(const AInfo& l, const AInfo& r) {
 //bool operator<(const AInfo& l, const AInfo& r) {
 //	return l.g + l.h > r.g + r.h || (l.g + l.h == r.g + r.h && l.tp < r.tp) || (l.g + l.h == r.g + r.h && l.tp == r.tp && l.g < r.g);
 //}
-int calH(const XY& l, const XY& r) {
+int calH(const pair<int,int>& l, const pair<int,int>& r) {
 	return abs(l.first - r.first) + abs(l.second - r.second);
 }

@@ -6,7 +6,6 @@
 #include <boost/program_options.hpp>
 #include <queue>
 #include <map>
-typedef pair<int, int> XY;
 struct PointInfo
 {								 // describe the loc and dependency relationship of one point during a path
 	vector<pair<int, int>> deps; //<dependent agent id a, a's time
@@ -17,11 +16,11 @@ struct AInfo
 {
 	int h;
 	int g;
-	XY loc;
+	pair<int,int> loc;
 	int tp;
 	int fa;
 	unsigned long long hash = 0;
-	AInfo(int _h, int _g, XY _loc, int _tp = 1, int _fa = -1) : h(_h), g(_g), loc(_loc), tp(_tp), fa(_fa) {}
+	AInfo(int _h, int _g, pair<int,int> _loc, int _tp = 1, int _fa = -1) : h(_h), g(_g), loc(_loc), tp(_tp), fa(_fa) {}
 	void print()
 	{
 		// printf("g%d h%d loc%d %d tp%d fa%d\n", g, h, loc.first, loc.second, tp, fa);
@@ -42,7 +41,7 @@ struct AInfo
 	// }
 };
 bool operator<(const AInfo &l, const AInfo &r);
-int calH(const XY &l, const XY &r);
+int calH(const pair<int,int> &l, const pair<int,int> &r);
 class CBSHelper
 {
 public:
@@ -52,8 +51,8 @@ public:
 	~CBSHelper() {}
 	// return true when solution found, otherwise false
 	bool GetCBSSolution(const vector<vector<bool>> &map,
-						const vector<pair<pair<int, int>, pair<int, int>>> &agent, int agentNum, const vector<vector<pair<pair<XY, XY>, int>>> &constraints,
-						vector<vector<pair<int, int>>> &solution, vector<vector<XY>> &futurePath, bool chain_conflict)
+						const vector<pair<pair<int, int>, pair<int, int>>> &agent, int agentNum, const vector<vector<pair<pair<pair<int,int>, pair<int,int>>, int>>> &constraints,
+						vector<vector<pair<int, int>>> &solution, vector<vector<pair<int,int>>> &futurePath, bool chain_conflict)
 	{
 		///////////////////////////////////////////////////////////////////////////
 		/// load the instance
@@ -111,14 +110,14 @@ public:
 		return ecbs.solution_found;
 	}
 	bool GetCBSSolution(const vector<vector<bool>> &map,
-						const vector<pair<pair<int, int>, pair<int, int>>> &agent, int agentNum, const vector<vector<pair<pair<XY, XY>, int>>> &constraints,
+						const vector<pair<pair<int, int>, pair<int, int>>> &agent, int agentNum, const vector<vector<pair<pair<pair<int,int>, pair<int,int>>, int>>> &constraints,
 						vector<vector<pair<int, int>>> &solution, bool chain_conflict)
 	{
-		vector<vector<XY>> futurePath(agentNum);
+		vector<vector<pair<int,int>>> futurePath(agentNum);
 		return GetCBSSolution(map, agent, agentNum, constraints, solution, futurePath, chain_conflict);
 	}
 
-	bool hasConflict(vector<set<pair<XY, XY>>> &curC, vector<set<pair<XY, XY>>> &cmmC, XY curr, XY next, int t)
+	bool hasConflict(vector<set<pair<pair<int,int>, pair<int,int>>>> &curC, vector<set<pair<pair<int,int>, pair<int,int>>>> &cmmC, pair<int,int> curr, pair<int,int> next, int t)
 	{
 
 		if (curC[t].count(make_pair(curr, next)))
@@ -131,9 +130,9 @@ public:
 			cout << " conflict on " << next.first << "," << next.second << " " << curr.first << "," << curr.second << endl;
 			return true;
 		}
-		else if (curC[t].count(make_pair(XY(-1, -1), next)))
+		else if (curC[t].count(make_pair(pair<int,int>(-1, -1), next)))
 		{
-			cout << " vertex conflict on " << XY(-1, -1).first << "," << XY(-1, -1).second << " " << next.first << "," << next.second << endl;
+			cout << " vertex conflict on " << pair<int,int>(-1, -1).first << "," << pair<int,int>(-1, -1).second << " " << next.first << "," << next.second << endl;
 			return true;
 		}
 		else if (cmmC[t].count(make_pair(curr, next)))
@@ -146,14 +145,14 @@ public:
 			cout << " conflict on " << next.first << "," << next.second << " " << curr.first << "," << curr.second << endl;
 			return true;
 		}
-		else if (cmmC[t].count(make_pair(XY(-1, -1), next)))
+		else if (cmmC[t].count(make_pair(pair<int,int>(-1, -1), next)))
 		{
-			cout << " vertex conflict on " << XY(-1, -1).first << "," << XY(-1, -1).second << " " << next.first << "," << next.second << endl;
+			cout << " vertex conflict on " << pair<int,int>(-1, -1).first << "," << pair<int,int>(-1, -1).second << " " << next.first << "," << next.second << endl;
 			return true;
 		}
 	}
 
-	bool hasConflict(vector<set<pair<XY, XY>>> &curC, XY curr, XY next, int t)
+	bool hasConflict(vector<set<pair<pair<int,int>, pair<int,int>>>> &curC, pair<int,int> curr, pair<int,int> next, int t)
 	{
 
 		if (curC[t].count(make_pair(curr, next)))
@@ -166,16 +165,16 @@ public:
 			cout << " conflict on " << next.first << "," << next.second << " " << curr.first << "," << curr.second << endl;
 			return true;
 		}
-		else if (curC[t].count(make_pair(XY(-1, -1), next)))
+		else if (curC[t].count(make_pair(pair<int,int>(-1, -1), next)))
 		{
-			cout << " vertex conflict on " << XY(-1, -1).first << "," << XY(-1, -1).second << " " << next.first << "," << next.second << endl;
+			cout << " vertex conflict on " << pair<int,int>(-1, -1).first << "," << pair<int,int>(-1, -1).second << " " << next.first << "," << next.second << endl;
 			return true;
 		}
 	}
 
 	// round-based with priority
 	bool GetCBSSolutionRound(const vector<vector<bool>> &map,
-							 const vector<pair<pair<int, int>, pair<int, int>>> &agent, int agentNum, const vector<vector<pair<pair<XY, XY>, int>>> &constraints,
+							 const vector<pair<pair<int, int>, pair<int, int>>> &agent, int agentNum, const vector<vector<pair<pair<pair<int,int>, pair<int,int>>, int>>> &constraints,
 							 vector<vector<pair<int, int>>> &solution, vector<int> &priority)
 	{
 		int aN = agentNum;
@@ -206,7 +205,7 @@ public:
 			}
 		}
 		// assume constraints are the same for each agent
-		vector<pair<pair<XY, XY>, int>> c;
+		vector<pair<pair<pair<int,int>, pair<int,int>>, int>> c;
 		if (constraints.size() > 0)
 			c = constraints[0];
 		// round-based cbs
@@ -219,7 +218,7 @@ public:
 			{
 				at.push_back(agent[r[i]]);
 			}
-			vector<vector<pair<pair<XY, XY>, int>>> ct(n, c);
+			vector<vector<pair<pair<pair<int,int>, pair<int,int>>, int>>> ct(n, c);
 			if (!GetCBSSolution(map, at, n, ct, s, false))
 			{
 				return false;
@@ -233,12 +232,12 @@ public:
 			{
 				for (int j = 1; j < s[i].size(); ++j)
 				{
-					c.push_back(make_pair(make_pair(s[i][j], XY(-1, -1)), j));
+					c.push_back(make_pair(make_pair(s[i][j], pair<int,int>(-1, -1)), j));
 					c.push_back(make_pair(make_pair(s[i][j], s[i][j - 1]), j));
 				}
 				for (int j = s[i].size(); j < 10; ++j)
 				{
-					c.push_back(make_pair(make_pair(s[i][s[i].size() - 1], XY(-1, -1)), j));
+					c.push_back(make_pair(make_pair(s[i][s[i].size() - 1], pair<int,int>(-1, -1)), j));
 				}
 			}
 		}
@@ -247,8 +246,8 @@ public:
 
 	bool GetPriorityPlanMLAStar(const vector<vector<bool>> &map,
 								const vector<pair<pair<int, int>, pair<int, int>>> &agent, const vector<int> &priority, int idleAgentNum,
-								vector<vector<XY>> &futurePath, const vector<XY> &parkLoc, const vector<XY> &allParkLoc, const vector<int> &minStartTime,
-								const vector<vector<pair<pair<XY, XY>, int>>> &constraints, vector<vector<pair<int, int>>> &solution, vector<vector<pair<int, int>>> &solutionPark)
+								vector<vector<pair<int,int>>> &futurePath, const vector<pair<int,int>> &parkLoc, const vector<pair<int,int>> &allParkLoc, const vector<int> &minStartTime,
+								const vector<vector<pair<pair<pair<int,int>, pair<int,int>>, int>>> &constraints, vector<vector<pair<int, int>>> &solution, vector<vector<pair<int, int>>> &solutionPark)
 	{
 		expand_ll_node = 0;
 		int mX = map.size(), mY = map[0].size();
@@ -268,7 +267,7 @@ public:
 		{
 			seq[i] = sortSeq[i].second;
 		}
-		vector<set<pair<XY, XY>>> cmmC(maxLen);
+		vector<set<pair<pair<int,int>, pair<int,int>>>> cmmC(maxLen);
 		vector<vector<bool>> curMap = map;
 		int dx[5] = {1, -1, 0, 0, 0};
 		int dy[5] = {0, 0, 1, -1, 0};
@@ -289,14 +288,14 @@ public:
 
 			// prepare info
 			solution[seq_idx].clear();
-			vector<set<pair<XY, XY>>> curC(maxLen);
+			vector<set<pair<pair<int,int>, pair<int,int>>>> curC(maxLen);
 			for (auto c : constraints[seq_idx])
 			{
 				int t = c.second;
-				XY v1 = c.first.first, v2 = c.first.second;
+				pair<int,int> v1 = c.first.first, v2 = c.first.second;
 				if (v2.first == -1)
 				{ // vertex constraint
-					curC[t].insert(make_pair(XY(-1, -1), v1));
+					curC[t].insert(make_pair(pair<int,int>(-1, -1), v1));
 				}
 				else
 				{
@@ -321,8 +320,8 @@ public:
 			set<std::tuple<int, int, int, int>> closed;
 			std::vector<AInfo> expandedNodes;
 			vector<std::pair<AInfo, int>> NodeState;
-			XY futureStart = futurePath[seq_idx].size() > 0 ? futurePath[seq_idx][0] : agent[seq_idx].second;
-			XY futureEnd = futurePath[seq_idx].size() > 0 ? *futurePath[seq_idx].rbegin() : agent[seq_idx].second;
+			pair<int,int> futureStart = futurePath[seq_idx].size() > 0 ? futurePath[seq_idx][0] : agent[seq_idx].second;
+			pair<int,int> futureEnd = futurePath[seq_idx].size() > 0 ? *futurePath[seq_idx].rbegin() : agent[seq_idx].second;
 			int hPark = calH(futureEnd, parkLoc[seq_idx]);
 			open.push(AInfo(calH(agent[seq_idx].first, agent[seq_idx].second) + hPark, 0, agent[seq_idx].first, 1, -1));
 			int sol = -1;
@@ -366,8 +365,8 @@ public:
 					int t = curNode.g + 1;
 					if (futurePath[seq_idx].size() > 0)
 					{
-						// if (curC[t].count(make_pair(curNode.loc, futureStart)) || curC[t].count(make_pair(futureStart, curNode.loc)) || curC[t].count(make_pair(XY(-1, -1), futureStart)) ||
-						// 	cmmC[t].count(make_pair(curNode.loc, futureStart)) || cmmC[t].count(make_pair(futureStart, curNode.loc)) || cmmC[t].count(make_pair(XY(-1, -1), futureStart)))
+						// if (curC[t].count(make_pair(curNode.loc, futureStart)) || curC[t].count(make_pair(futureStart, curNode.loc)) || curC[t].count(make_pair(pair<int,int>(-1, -1), futureStart)) ||
+						// 	cmmC[t].count(make_pair(curNode.loc, futureStart)) || cmmC[t].count(make_pair(futureStart, curNode.loc)) || cmmC[t].count(make_pair(pair<int,int>(-1, -1), futureStart)))
 						// {
 						// 	hasConf = true;
 						// }
@@ -375,8 +374,8 @@ public:
 						for (int j = 0; j < futurePath[seq_idx].size() - 1; ++j)
 						{
 							++t;
-							// if (curC[t].count(make_pair(futurePath[seq_idx][j], futurePath[seq_idx][j + 1])) || curC[t].count(make_pair(futurePath[seq_idx][j + 1], futurePath[seq_idx][j])) || curC[t].count(make_pair(XY(-1, -1), futurePath[seq_idx][j + 1])) ||
-							// 	cmmC[t].count(make_pair(futurePath[seq_idx][j], futurePath[seq_idx][j + 1])) || cmmC[t].count(make_pair(futurePath[seq_idx][j + 1], futurePath[seq_idx][j])) || cmmC[t].count(make_pair(XY(-1, -1), futurePath[seq_idx][j + 1])))
+							// if (curC[t].count(make_pair(futurePath[seq_idx][j], futurePath[seq_idx][j + 1])) || curC[t].count(make_pair(futurePath[seq_idx][j + 1], futurePath[seq_idx][j])) || curC[t].count(make_pair(pair<int,int>(-1, -1), futurePath[seq_idx][j + 1])) ||
+							// 	cmmC[t].count(make_pair(futurePath[seq_idx][j], futurePath[seq_idx][j + 1])) || cmmC[t].count(make_pair(futurePath[seq_idx][j + 1], futurePath[seq_idx][j])) || cmmC[t].count(make_pair(pair<int,int>(-1, -1), futurePath[seq_idx][j + 1])))
 							// {
 							// 	hasConf = true;
 							// }
@@ -401,7 +400,7 @@ public:
 						}
 					}
 				}
-				const XY &cur = curNode.loc;
+				const pair<int,int> &cur = curNode.loc;
 				int t = curNode.g + 1;
 				if (curNode.tp == 2)
 				{
@@ -409,7 +408,7 @@ public:
 				}
 				for (int ii = 0; ii < 5; ++ii)
 				{
-					XY nxt = make_pair(cur.first + dx[ii], cur.second + dy[ii]);
+					pair<int,int> nxt = make_pair(cur.first + dx[ii], cur.second + dy[ii]);
 					if (nxt.first < 0 || nxt.first >= mX || nxt.second < 0 || nxt.second >= mY || curMap[nxt.first][nxt.second])
 					{
 						cout << " out of bound " << nxt.first << "," << nxt.second << " mX " << mX << " mY " << mY << endl;
@@ -451,7 +450,7 @@ public:
 				for (auto c : constraints[seq_idx])
 				{
 					int t = c.second;
-					XY v1 = c.first.first, v2 = c.first.second;
+					pair<int,int> v1 = c.first.first, v2 = c.first.second;
 					printf("cs %d, %d ; %d, %d t %d\n", v1.first, v1.second, v2.first, v2.second, t);
 				}
 				printf("cmm constraints\n");
@@ -498,7 +497,7 @@ public:
 
 				return false;
 			}
-			vector<XY> curSol, curParkSol;
+			vector<pair<int,int>> curSol, curParkSol;
 			while (expandedNodes[sol].tp == 2)
 			{
 				curParkSol.push_back(expandedNodes[sol].loc);
@@ -519,19 +518,19 @@ public:
 			solution[seq_idx] = curSol;
 			for (int t = 1; t < curSol.size(); ++t)
 			{
-				cmmC[t].insert(make_pair(XY(-1, -1), curSol[t]));
+				cmmC[t].insert(make_pair(pair<int,int>(-1, -1), curSol[t]));
 				cmmC[t].insert(make_pair(curSol[t], curSol[t - 1]));
 			}
-			cmmC[curSol.size()].insert(make_pair(XY(-1, -1), futureStart));
+			cmmC[curSol.size()].insert(make_pair(pair<int,int>(-1, -1), futureStart));
 			cmmC[curSol.size()].insert(make_pair(futureStart, *curSol.rbegin()));
 			for (int idx = 1; idx < futurePath[seq_idx].size(); ++idx)
 			{
-				cmmC[idx + curSol.size()].insert(make_pair(XY(-1, -1), futurePath[seq_idx][idx]));
+				cmmC[idx + curSol.size()].insert(make_pair(pair<int,int>(-1, -1), futurePath[seq_idx][idx]));
 				cmmC[idx + curSol.size()].insert(make_pair(futurePath[seq_idx][idx], futurePath[seq_idx][idx - 1]));
 			}
 			for (int idx = 1; idx < curParkSol.size(); ++idx) // exclude the first item
 			{
-				cmmC[idx + curSol.size() + futurePath.size()].insert(make_pair(XY(-1, -1), curParkSol[idx]));
+				cmmC[idx + curSol.size() + futurePath.size()].insert(make_pair(pair<int,int>(-1, -1), curParkSol[idx]));
 				cmmC[idx + curSol.size() + futurePath.size()].insert(make_pair(curParkSol[idx], curParkSol[idx - 1]));
 			}
 			// debug  TODO del
@@ -571,7 +570,7 @@ public:
 	// return true when solution found, otherwise false
 	bool SingleAgentMLAStar(const vector<vector<bool>> &map,
 							const pair<int, int> start_loc, pair<int, int> first_goal_loc, int agent_id,
-							vector<XY> &futureShelfTraj, const vector<XY> &allParkLoc, const vector<pair<pair<XY, XY>, int>> &constraint, vector<XY> &pickupPath, vector<XY> &dummyPath, int minT, int agent_start_time)
+							vector<pair<int,int>> &futureShelfTraj, const vector<pair<int,int>> &allParkLoc, const vector<pair<pair<pair<int,int>, pair<int,int>>, int>> &constraint, vector<pair<int,int>> &pickupPath, vector<pair<int,int>> &dummyPath, int minT, int agent_start_time)
 	{
 		expand_ll_node = 0;
 		int mX = map.size(), mY = map[0].size();
@@ -598,15 +597,15 @@ public:
 
 		// prepare info
 		pickupPath.clear();
-		vector<set<pair<XY, XY>>> curC(maxLen);
+		vector<set<pair<pair<int,int>, pair<int,int>>>> curC(maxLen);
 		for (auto c : constraint)
 		{
 			int t = c.second;
-			XY v1 = c.first.first, v2 = c.first.second;
+			pair<int,int> v1 = c.first.first, v2 = c.first.second;
 			if (v2.first == -1)
 			{
 				// vertex constraint
-				curC[t].insert(make_pair(XY(-1, -1), v1));
+				curC[t].insert(make_pair(pair<int,int>(-1, -1), v1));
 			}
 			else
 			{
@@ -640,8 +639,8 @@ public:
 		{
 			to_park_only = false;
 		}
-		XY futureStart;
-		XY futureEnd;
+		pair<int,int> futureStart;
+		pair<int,int> futureEnd;
 		if (!to_park_only)
 		{
 			futureStart = futureShelfTraj[0];
@@ -728,7 +727,7 @@ public:
 					}
 				}
 			}
-			const XY &cur = curNode.loc;
+			const pair<int,int> &cur = curNode.loc;
 			int t = curNode.g + 1;
 			if (curNode.tp == 2)
 			{
@@ -736,7 +735,7 @@ public:
 			}
 			for (int ii = 0; ii < 5; ++ii)
 			{
-				XY nxt = make_pair(cur.first + dx[ii], cur.second + dy[ii]);
+				pair<int,int> nxt = make_pair(cur.first + dx[ii], cur.second + dy[ii]);
 				if (nxt.first < 0 || nxt.first >= mX || nxt.second < 0 || nxt.second >= mY || curMap[nxt.first][nxt.second])
 				{
 					cout << " out of bound " << nxt.first << "," << nxt.second << " mX " << mX << " mY " << mY << endl;
@@ -779,7 +778,7 @@ public:
 			for (auto c : constraint)
 			{
 				int t = c.second;
-				XY v1 = c.first.first, v2 = c.first.second;
+				pair<int,int> v1 = c.first.first, v2 = c.first.second;
 				printf("cs %d, %d ; %d, %d t %d\n", v1.first, v1.second, v2.first, v2.second, t);
 			}
 
@@ -814,7 +813,7 @@ public:
 			return false;
 		}
 
-		vector<pair<XY, int>> curSol, curParkSol;
+		vector<pair<pair<int,int>, int>> curSol, curParkSol;
 		// get dummyPath
 		while (expandedNodes[sol].tp == 2 && sol != -1)
 		{
@@ -899,8 +898,8 @@ public:
 	// return true if the path is found
 	bool GetPriorityPlan(const vector<vector<bool>> &map,
 						 const vector<pair<pair<int, int>, pair<int, int>>> &agent, const vector<int> &priority, int agentNum,
-						 const vector<vector<XY>> &futurePath,
-						 const vector<vector<pair<pair<XY, XY>, int>>> &constraints, vector<vector<pair<int, int>>> &solution)
+						 const vector<vector<pair<int,int>>> &futurePath,
+						 const vector<vector<pair<pair<pair<int,int>, pair<int,int>>, int>>> &constraints, vector<vector<pair<int, int>>> &solution)
 	{
 		// cout << "start" << endl;
 		int mX = map.size(), mY = map[0].size();
@@ -920,25 +919,25 @@ public:
 		{
 			seq[i] = sortSeq[i].second;
 		}
-		vector<set<pair<XY, XY>>> cmmC(mLen);
+		vector<set<pair<pair<int,int>, pair<int,int>>>> cmmC(mLen);
 		int curLen = 0;
 		// plan path for each agent
 		for (auto i : seq)
 		{
 			solution[i].clear();
 			// gather constraints
-			vector<set<pair<XY, XY>>> curC(mLen);
+			vector<set<pair<pair<int,int>, pair<int,int>>>> curC(mLen);
 			for (auto c : constraints[i])
 			{
 				int t = c.second;
-				XY v1 = c.first.first, v2 = c.first.second;
+				pair<int,int> v1 = c.first.first, v2 = c.first.second;
 				if (v2.first == -1)
 				{ // vertex constraint
 					// TODO
-					curC[t].insert(make_pair(XY(v1.first - 1, v1.second), v1));
-					curC[t].insert(make_pair(XY(v1.first + 1, v1.second), v1));
-					curC[t].insert(make_pair(XY(v1.first, v1.second - 1), v1));
-					curC[t].insert(make_pair(XY(v1.first, v1.second + 1), v1));
+					curC[t].insert(make_pair(pair<int,int>(v1.first - 1, v1.second), v1));
+					curC[t].insert(make_pair(pair<int,int>(v1.first + 1, v1.second), v1));
+					curC[t].insert(make_pair(pair<int,int>(v1.first, v1.second - 1), v1));
+					curC[t].insert(make_pair(pair<int,int>(v1.first, v1.second + 1), v1));
 					curC[t].insert(make_pair(v1, v1));
 				}
 				else
@@ -948,7 +947,7 @@ public:
 			}
 			// calculate path by bfs
 			std::priority_queue<AInfo> q;
-			vector<std::map<XY, XY>> vit(mLen);
+			vector<std::map<pair<int,int>, pair<int,int>>> vit(mLen);
 			int dx[4] = {1, -1, 0, 0};
 			int dy[4] = {0, 0, 1, -1};
 			vit[0].insert(make_pair(agent[i].first, agent[i].first));
@@ -1045,10 +1044,10 @@ public:
 				pair<int, int> tmp = vit[t][cur];
 				// add to constraint
 				cmmC[t].insert(make_pair(cur, tmp));
-				cmmC[t].insert(make_pair(XY(cur.first - 1, cur.second), cur));
-				cmmC[t].insert(make_pair(XY(cur.first + 1, cur.second), cur));
-				cmmC[t].insert(make_pair(XY(cur.first, cur.second - 1), cur));
-				cmmC[t].insert(make_pair(XY(cur.first, cur.second + 1), cur));
+				cmmC[t].insert(make_pair(pair<int,int>(cur.first - 1, cur.second), cur));
+				cmmC[t].insert(make_pair(pair<int,int>(cur.first + 1, cur.second), cur));
+				cmmC[t].insert(make_pair(pair<int,int>(cur.first, cur.second - 1), cur));
+				cmmC[t].insert(make_pair(pair<int,int>(cur.first, cur.second + 1), cur));
 				cmmC[t].insert(make_pair(cur, cur));
 				cur = tmp;
 				t--;
@@ -1059,10 +1058,10 @@ public:
 			for (auto cur : futurePath[i])
 			{
 				cmmC[t].insert(make_pair(cur, pre));
-				cmmC[t].insert(make_pair(XY(cur.first - 1, cur.second), cur));
-				cmmC[t].insert(make_pair(XY(cur.first + 1, cur.second), cur));
-				cmmC[t].insert(make_pair(XY(cur.first, cur.second - 1), cur));
-				cmmC[t].insert(make_pair(XY(cur.first, cur.second + 1), cur));
+				cmmC[t].insert(make_pair(pair<int,int>(cur.first - 1, cur.second), cur));
+				cmmC[t].insert(make_pair(pair<int,int>(cur.first + 1, cur.second), cur));
+				cmmC[t].insert(make_pair(pair<int,int>(cur.first, cur.second - 1), cur));
+				cmmC[t].insert(make_pair(pair<int,int>(cur.first, cur.second + 1), cur));
 				cmmC[t].insert(make_pair(cur, cur));
 				pre = cur;
 				t++;
@@ -1084,7 +1083,7 @@ public:
 		vector<pair<pair<int, int>, pair<int, int>>> agent;
 		vector<int> estFuturePathLen;
 		int agentNum = 3;
-		vector<vector<pair<pair<XY, XY>, int>>> constraints;
+		vector<vector<pair<pair<pair<int,int>, pair<int,int>>, int>>> constraints;
 		vector<vector<pair<int, int>>> solution;
 
 		for (int i = 0; i < mX; ++i)
@@ -1096,17 +1095,17 @@ public:
 		agent.push_back(make_pair(make_pair(8, 9), make_pair(1, 2)));
 		for (int i = 0; i < agentNum; ++i)
 		{
-			vector<pair<pair<XY, XY>, int>> cs;
-			cs.push_back(make_pair(make_pair(XY(0, 0), XY(0, 1)), 1));
-			cs.push_back(make_pair(make_pair(XY(1, 1), XY(1, 2)), 1));
-			cs.push_back(make_pair(make_pair(XY(1, 1), XY(1, 2)), 2));
-			cs.push_back(make_pair(make_pair(XY(1, 1), XY(2, 1)), 3));
+			vector<pair<pair<pair<int,int>, pair<int,int>>, int>> cs;
+			cs.push_back(make_pair(make_pair(pair<int,int>(0, 0), pair<int,int>(0, 1)), 1));
+			cs.push_back(make_pair(make_pair(pair<int,int>(1, 1), pair<int,int>(1, 2)), 1));
+			cs.push_back(make_pair(make_pair(pair<int,int>(1, 1), pair<int,int>(1, 2)), 2));
+			cs.push_back(make_pair(make_pair(pair<int,int>(1, 1), pair<int,int>(2, 1)), 3));
 			constraints.push_back(cs);
 		}
 		estFuturePathLen.push_back(10);
 		estFuturePathLen.push_back(8);
 		estFuturePathLen.push_back(9);
-		vector<vector<XY>> futurePath(agentNum, vector<XY>(0));
+		vector<vector<pair<int,int>>> futurePath(agentNum, vector<pair<int,int>>(0));
 		GetPriorityPlan(map, agent, estFuturePathLen, agentNum, futurePath, constraints, solution);
 		for (int i = 0; i < agentNum; ++i)
 		{

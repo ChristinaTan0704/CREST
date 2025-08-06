@@ -112,6 +112,7 @@ public:
 
 	int start_location;
 	int goal_location;
+	int pickup_offset;
 	vector<int> my_heuristic;  // this is the precomputed heuristic for this agent
 	int compute_heuristic(int from, int to) const  // compute admissible heuristic between two locations
 	{

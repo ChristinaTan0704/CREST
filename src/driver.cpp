@@ -227,77 +227,80 @@ int main(int argc, char** argv)
 	bool naive_mode = false;
 
 	//std::random_device rd;
-	for (int i = 1; i <= runs; ++i) {
-		std::mt19937 g(randomSeed + i);
-		CBSHelper cbs(h, h_hat, s, vm, subOpt);
-		//read file
-		AgentAssigner agentAssigner(vm["map"].as<string>(), vm["agents"].as<string>(),
-			vm["agentNum"].as<int>(), vm["bal"].as<bool>(), vm["skp"].as<bool>(), vm["fut"].as<int>(), 
-			vm["usepp"].as<bool>(), vm["priorpp"].as<bool>(), vm["nocycle"].as<bool>(), vm["mlapp"].as<bool>(), cbs, g, vm["initR"].as<bool>(), vm["logAll"].as<bool>());
-		agentAssigner.SWITCH = vm["switch"].as<int>();
-		agentAssigner.COMPLETE = vm["complete"].as<bool>();
-		agentAssigner.OPTION = vm["option"].as<int>();
-		agentAssigner.print_debug = vm["debug"].as<bool>();
-		agentAssigner.REPLAN_ALL= vm["replan_all"].as<bool>();
-		agentAssigner.ADV_EST = vm["adv_est"].as<bool>();
-		agentAssigner.pickup_offset = vm["overhead"].as<int>();
-		agentAssigner.release_offset = vm["overhead"].as<int>();
-		agentAssigner.switch_simp_graph = vm["switch_simp_graph"].as<bool>();
-		agentAssigner.trail_threshold = vm["trail_threshold"].as<int>();
-		agentAssigner.TRAJ_PLAN_OPTION = vm["traj_replan_option"].as<int>();
-		agentAssigner.heap_threshold = vm["heap_threshold"].as<int>();
+	// for (int i = 1; i <= runs; ++i) {
+	std::mt19937 g(randomSeed);
+	CBSHelper cbs(h, h_hat, s, vm, subOpt);
+	//read file
+	AgentAssigner agentAssigner(vm["map"].as<string>(), vm["agents"].as<string>(),
+		vm["agentNum"].as<int>(), vm["bal"].as<bool>(), vm["skp"].as<bool>(), vm["fut"].as<int>(), 
+		vm["usepp"].as<bool>(), vm["priorpp"].as<bool>(), vm["nocycle"].as<bool>(), vm["mlapp"].as<bool>(), cbs, g, vm["initR"].as<bool>(), vm["logAll"].as<bool>());
+	agentAssigner.SWITCH = vm["switch"].as<int>();
+	agentAssigner.COMPLETE = vm["complete"].as<bool>();
+	agentAssigner.OPTION = vm["option"].as<int>();
+	agentAssigner.print_debug = vm["debug"].as<bool>();
+	agentAssigner.REPLAN_ALL= vm["replan_all"].as<bool>();
+	agentAssigner.ADV_EST = vm["adv_est"].as<bool>();
+	agentAssigner.pickup_offset = vm["overhead"].as<int>();
+	agentAssigner.release_offset = vm["overhead"].as<int>();
+	agentAssigner.switch_simp_graph = vm["switch_simp_graph"].as<bool>();
+	agentAssigner.trail_threshold = vm["trail_threshold"].as<int>();
+	agentAssigner.TRAJ_PLAN_OPTION = vm["traj_replan_option"].as<int>();
+	agentAssigner.heap_threshold = vm["heap_threshold"].as<int>();
 
-		//run
-		int f1 = agentAssigner.fail();
-		if(f1){
-			failureType = f1;
-		}
-		else {
-			if (!naive_mode) {
-				bool f2 = agentAssigner.Run();
-				if (!f2) {
-					failureType = -1;
-				}
-				else {
-					failureType = 0;
-					break;
-				}
-			}
-			else {
-				int len = 0;
-				XY prev = agentAssigner.agent[0];
-				for (int ii = 0;; ++ii) {
-					bool finished = true;
-					for (auto track : agentAssigner.taskTrajInfo) {
-						if (track.size() > ii + 1) {
-							finished = false;
-							len += abs(track[ii].loc.first - prev.first) + abs(track[ii].loc.second - prev.second) + 1;
-							prev = track[ii + 1].loc;
-						}
-					}
-					if (finished) {
-						break;
-					}
-				}
-				freopen("data.txt", "a", stdout);
-				double pad = 0.0;
-				printf("%f\t%f\t%f\t%f\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\n", pad, pad, pad, pad, len, pad, pad,
-					len, len, pad, pad, pad, pad, pad, pad, pad);
-				fclose(stdout);
-				break;
-			}
-		}
-		if (i < runs) {
-			cout << "failed, will start " << (i + 1) << "th retry" << endl;
-			//subOpt += 0.2;
-		}
-		else {
-			cout << "all retry failed" << endl;
-		}
-	}
-	freopen("error.txt", "a", stdout);
-	printf("%d %f\n", failureType, subOpt);
-	fclose(stdout);
+
+	agentAssigner.Run();
+	// }
+	// 	//run
+	// 	int f1 = agentAssigner.fail();
+	// 	if(f1){
+	// 		failureType = f1;
+	// 	}
+	// 	else {
+	// 		if (!naive_mode) {
+	// 			bool f2 = agentAssigner.Run();
+	// 			if (!f2) {
+	// 				failureType = -1;
+	// 			}
+	// 			else {
+	// 				failureType = 0;
+	// 				break;
+	// 			}
+	// 		}
+	// 		else {
+	// 			int len = 0;
+	// 			pair<int,int> prev = agentAssigner.agent[0];
+	// 			for (int ii = 0;; ++ii) {
+	// 				bool finished = true;
+	// 				for (auto track : agentAssigner.taskTrajInfo) {
+	// 					if (track.size() > ii + 1) {
+	// 						finished = false;
+	// 						len += abs(track[ii].loc.first - prev.first) + abs(track[ii].loc.second - prev.second) + 1;
+	// 						prev = track[ii + 1].loc;
+	// 					}
+	// 				}
+	// 				if (finished) {
+	// 					break;
+	// 				}
+	// 			}
+	// 			freopen("data.txt", "a", stdout);
+	// 			double pad = 0.0;
+	// 			printf("%f\t%f\t%f\t%f\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\n", pad, pad, pad, pad, len, pad, pad,
+	// 				len, len, pad, pad, pad, pad, pad, pad, pad);
+	// 			fclose(stdout);
+	// 			break;
+	// 		}
+	// 	}
+	// 	if (i < runs) {
+	// 		cout << "failed, will start " << (i + 1) << "th retry" << endl;
+	// 		//subOpt += 0.2;
+	// 	}
+	// 	else {
+	// 		cout << "all retry failed" << endl;
+	// 	}
+	// }
+	// freopen("error.txt", "a", stdout);
+	// printf("%d %f\n", failureType, subOpt);
+	// fclose(stdout);
 	
  
 

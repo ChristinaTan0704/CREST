@@ -36,34 +36,50 @@ void PathTable::insertPathXY(int agent_id, vector<pair<int,int>> & path, int num
     makespan = max(makespan, (int) path.size() - 1);
 }
 
-void PathTable::insertPathAllowAfter(int agent_id, vector<pair<int,int>> & path, int num_of_cols, int hold_end_time, int one_robust)
+
+
+void PathTable::insertPathAllowAfterTuplePath(int agent_id, vector<tuple<pair<int,int>, int, int, int>> & path, int num_of_cols, int path_start_step, int contrained_startTime_offset)
 {
     if (path.empty())
         return;
-    for (int t = 0; t < (int)path.size(); t++)
+    for (int t = path_start_step; t < (int)path.size(); t++)
+    {   
+        int loc = num_of_cols * get<0>(path[t]).first + get<0>(path[t]).second; // convert (row, col) to linear location
+        if (table[loc].size() <= t + contrained_startTime_offset){
+            table[loc].resize(t + 1 + contrained_startTime_offset, NO_AGENT);
+        }
+        table[loc][t + contrained_startTime_offset] = agent_id; 
+        cout << "insertPathAllowAfterTuplePath: loc = " << loc << " @ ( " << loc / num_of_cols << "," << loc % num_of_cols << " ) at time " << t + contrained_startTime_offset << " for agent " << agent_id << endl;
+    }
+
+}
+
+
+
+
+
+
+void PathTable::insertPathAllowAfter(int agent_id, vector<pair<int,int>> & path, int num_of_cols, int hold_end_time, int pathStart_idx, int contrained_startTime_offset)
+{
+    if (path.empty())
+        return;
+    for (int t = pathStart_idx; t < (int)path.size(); t++)
     {   
         int loc = num_of_cols * path[t].first + path[t].second; // convert (row, col) to linear location
-        if (table[loc].size() <= t + one_robust){
-            table[loc].resize(t + 1 + one_robust, NO_AGENT);
+        if (table[loc].size() <= t + contrained_startTime_offset){
+            table[loc].resize(t + 1 + contrained_startTime_offset , NO_AGENT);
         }
             
         if (t <= hold_end_time){
-            for (int t_occ = 0; t_occ <= t + one_robust; t_occ++) // mark all time steps after t as occupied / till t + 1 if one robust
+            for (int t_occ = 0; t_occ <= t ; t_occ++) // mark all time steps after t as occupied / till t + 1 if one robust
             {
-                table[loc][t_occ] = agent_id;
-                // cout << "insertPathAllowAfter: loc = " << loc << " @ ( " << loc / num_of_cols << "," << loc % num_of_cols << " ) at time " << t_occ << " for agent " << agent_id << endl;
+                table[loc][t_occ + contrained_startTime_offset] = agent_id;
+                cout << "insertPathAllowAfter: loc = " << loc << " @ ( " << loc / num_of_cols << "," << loc % num_of_cols << " ) at time " << t_occ + contrained_startTime_offset << " for agent " << agent_id << endl;
             }
         }
         else{
-            table[loc][t] = agent_id; 
-            // cout << "insertPathAllowAfter: loc = " << loc << " @ ( " << loc / num_of_cols << "," << loc % num_of_cols << " ) at time " << t << " for agent " << agent_id << endl;
-            table[loc][t + one_robust] = agent_id; 
-            // cout << "insertPathAllowAfter: loc = " << loc << " @ ( " << loc / num_of_cols << "," << loc % num_of_cols << " ) at time " << t + one_robust << " for agent " << agent_id << endl;
-            if (t - one_robust >= 0){
-                table[loc][t - one_robust] = agent_id; 
-                // cout << "insertPathAllowAfter: loc = " << loc << " @ ( " << loc / num_of_cols << "," << loc % num_of_cols << " ) at time " << t - one_robust << " for agent " << agent_id << endl;
-            }
-
+            table[loc][t + contrained_startTime_offset] = agent_id; 
+            cout << "insertPathAllowAfter: loc = " << loc << " @ ( " << loc / num_of_cols << "," << loc % num_of_cols << " ) at time " << t + contrained_startTime_offset << " for agent " << agent_id << endl;
         }
         
     }
@@ -77,8 +93,8 @@ void PathTable::insertPathAllowAfter(int agent_id, vector<pair<int,int>> & path,
     }
     assert(goals[path.back().first * num_of_cols + path.back().second] == MAX_TIMESTEP);
     int path_end_loc = path.back().first * num_of_cols + path.back().second;
-    goals[path_end_loc] = (int) path.size() - 1;
-    makespan = max(makespan, (int) path.size() - 1);
+    goals[path_end_loc] = contrained_startTime_offset + (int) path.size() - 1;
+    makespan = max(makespan, contrained_startTime_offset + (int) path.size() - 1);
 }
 
 
