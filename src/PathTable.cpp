@@ -49,7 +49,7 @@ void PathTable::insertPathAllowAfterTuplePath(int agent_id, vector<tuple<pair<in
             table[loc].resize(t + 1 + contrained_startTime_offset, NO_AGENT);
         }
         table[loc][t + contrained_startTime_offset] = agent_id; 
-        cout << "insertPathAllowAfterTuplePath: loc = " << loc << " @ ( " << loc / num_of_cols << "," << loc % num_of_cols << " ) at time " << t + contrained_startTime_offset << " for agent " << agent_id << endl;
+        // cout << "insertPathAllowAfterTuplePath: loc = " << loc << " @ ( " << loc / num_of_cols << "," << loc % num_of_cols << " ) at time " << t + contrained_startTime_offset << " for agent " << agent_id << endl;
     }
 
 }
@@ -74,12 +74,12 @@ void PathTable::insertPathAllowAfter(int agent_id, vector<pair<int,int>> & path,
             for (int t_occ = 0; t_occ <= t ; t_occ++) // mark all time steps after t as occupied / till t + 1 if one robust
             {
                 table[loc][t_occ + contrained_startTime_offset] = agent_id;
-                cout << "insertPathAllowAfter: loc = " << loc << " @ ( " << loc / num_of_cols << "," << loc % num_of_cols << " ) at time " << t_occ + contrained_startTime_offset << " for agent " << agent_id << endl;
+                // cout << "insertPathAllowAfter: loc = " << loc << " @ ( " << loc / num_of_cols << "," << loc % num_of_cols << " ) at time " << t_occ + contrained_startTime_offset << " for agent " << agent_id << endl;
             }
         }
         else{
             table[loc][t + contrained_startTime_offset] = agent_id; 
-            cout << "insertPathAllowAfter: loc = " << loc << " @ ( " << loc / num_of_cols << "," << loc % num_of_cols << " ) at time " << t + contrained_startTime_offset << " for agent " << agent_id << endl;
+            // cout << "insertPathAllowAfter: loc = " << loc << " @ ( " << loc / num_of_cols << "," << loc % num_of_cols << " ) at time " << t + contrained_startTime_offset << " for agent " << agent_id << endl;
         }
         
     }

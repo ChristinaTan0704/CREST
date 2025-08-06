@@ -274,7 +274,7 @@ public:
 	int numTaskFinished();
 	int numTaskRunning();
 	// vector<int> task_avail_time;
-	bool betterMatch(int agentID, int taskID, vector<vector<int>> & dis, vector<int> & task_avail_time);
+	bool betterMatch(int agentID, int taskID, vector<int> & task_avail_time);
 	// get current loc of an agent
 	pair<int, int>getAgentLoc(int agentId) {
 		return std::get<0>(resultTrack[agentId].back());

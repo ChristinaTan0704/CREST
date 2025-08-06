@@ -180,7 +180,7 @@ void AgentAssigner::getShelfTraj(vector<vector<pair<int, int>>> &rawSolution)
 	}
 	// run for main track
 	auto start = std::chrono::system_clock::now();
-	bool rawSucc = runCBS(lowMap, task, rawConstraints, rawSolution, initR);
+	bool rawSucc = runCBS(lowMap, task, rawConstraints, rawSolution, true);
 	mapfTime = std::chrono::duration<double>(std::chrono::system_clock::now() - program_start_time).count();
 	if (!rawSucc)
 	{
@@ -505,7 +505,7 @@ bool AgentAssigner::Run()
 				cout << debug_t.first << " : " << debug_t.second << " seconds" << endl;
 			}
 			cout << "check_TPG_times : " << " TPG_build_count " << TPG_build_count << " TPG_update_count " << TPG_update_count << " TPG_call_time " << TPG_call_time << endl;
-			printTrajTillPark();
+			if (print_debug) printTrajTillPark();
 		}
 	}
 
@@ -579,14 +579,16 @@ void AgentAssigner::TaskAssignment()
 			}
 
 			// estimate earliest start time for the task
-			int agent_earliest_move = resultTrack[agent_i].size() - 1 + abs(getAgentLoc(agent_i).first - getTaskLoc(task_j).first) + abs(getAgentLoc(agent_i).second - getTaskLoc(task_j).second) + pickup_offset;
+			int agent_task_dis = abs(getAgentLoc(agent_i).first - getTaskLoc(task_j).first) + abs(getAgentLoc(agent_i).second - getTaskLoc(task_j).second);
+			int agent_earliest_move = resultTrack[agent_i].size() - 1 + agent_task_dis + pickup_offset;
 			if (task_j == last_task && last_task != -1 && taskPlannedStep[task_j] == last_task_step)  // don't need to consider the offset if continue carrying
 			{
 				agent_earliest_move = agent_earliest_move - release_offset - pickup_offset;
 			}
 
 			// delay
-			dis[agent_i][task_j] = max(0, agent_earliest_move - task_avail_time[task_j]);
+			// dis[agent_i][task_j] = max(0, agent_earliest_move - task_avail_time[task_j]);
+			dis[agent_i][task_j] = max(agent_task_dis, (int)(task_avail_time[task_j] - (resultTrack[agent_i].size() - 1)));
 			if (print_debug) cout << "agent " << agent_i << " to task " << task_j << " earliest start moving time " << agent_earliest_move << " task_avail_time " << task_avail_time[task_j] << " delay " << dis[agent_i][task_j] << endl;
 		}
 	}
@@ -615,18 +617,22 @@ void AgentAssigner::TaskAssignment()
 	// 	exit(0);
 	// }
 
-	// get the (agent, task) agent_task_match that task start the ealiest
-	int best_task_start_time = INT_MAX;
-	for (int agent_i = 0; agent_i < agent_task_match.size(); agent_i++)
+
+	matched_agent = 0;
+	matched_task = agent_task_match[0];
+	for (int agent_i = 1; agent_i < agent_task_match.size(); agent_i++)
 	{
 		// task estimate start time = available time + estimate delay
-		if (agent_task_match[agent_i] != -1 && task_avail_time[agent_task_match[agent_i]] + dis[agent_i][agent_task_match[agent_i]] < best_task_start_time)
+		if (agent_task_match[agent_i] != -1 && betterMatch(agent_i, agent_task_match[agent_i], task_avail_time))
 		{
 			matched_agent = agent_i;
 			matched_task = agent_task_match[agent_i];
-			best_task_start_time = task_avail_time[agent_task_match[agent_i]] + dis[agent_i][agent_task_match[agent_i]];
 		}
 	}
+	assert(matched_task != -1);
+	
+
+
 	if (print_progress)
 	{
 		cout << "FOUND BEST MATCH : Agent " << matched_agent << " assigned to task " << matched_task << " task_avail_time " << task_avail_time[matched_task] << " delay " << dis[matched_agent][matched_task] << " task start time " << task_avail_time[matched_task] + dis[matched_agent][matched_task] << endl;
@@ -995,4 +1001,59 @@ void AgentAssigner::UpdateDepGraph()
 		}
 		pre_taskPlannedStep = taskPlannedStep; // update the pre_taskPlannedStep to the current taskPlannedStep
 	}
+}
+
+
+
+
+bool AgentAssigner::betterMatch(int agentID, int taskID, vector<int> & task_avail_time)
+{
+
+	if (taskID == -1) return false; // if the task is not available, return false
+	if (matched_task == -1) return true; // if the matched task is not available, return true
+
+
+	int curr_agent_task_dis = abs(getAgentLoc(agentID).first - getTaskLoc(taskID).first) + abs(getAgentLoc(agentID).second - getTaskLoc(taskID).second);
+	int best_agent_task_dis = abs(getAgentLoc(matched_agent).first - getTaskLoc(matched_task).first) + abs(getAgentLoc(matched_agent).second - getTaskLoc(matched_task).second);		
+	
+	int curr_task_earliest_move = max(task_avail_time[taskID], (int)resultTrack[agentID].size() - 1 + curr_agent_task_dis + pickup_offset);
+	int best_task_earliest_move = max(task_avail_time[matched_task], (int)resultTrack[matched_agent].size() - 1 + best_agent_task_dis + pickup_offset);
+
+	int curr_task_delay = max(0, curr_task_earliest_move - task_avail_time[taskID]);
+	int best_task_delay = max(0, best_task_earliest_move - task_avail_time[matched_task]);
+	
+	return curr_task_earliest_move < best_task_earliest_move;
+	// return curr_agent_earliest_move < best_agent_earliest_move;
+
+	// int current_delay = dis[agentID][taskID];
+	// int best_delay = (matched_task == -1) ? INT_MAX : dis[matched_agent][matched_task]; // if the matched task is not available, set the best delay to INT_MAX
+
+	// int curr_task_start_time = task_avail_time[taskID] + current_delay;
+	// int best_task_start_time = (matched_task == -1) ? INT_MAX : task_avail_time[matched_task] + best_delay; // if the matched task is not available, set the best task start time to INT_MAX
+	// return curr_task_start_time < best_task_start_time; // return true if the current task starts earlier than the best task
+
+	// if (current_delay == best_delay){
+	// 	if (curr_task_start_time == best_task_start_time){
+	// 		return (rand() % 2 == 0); // randomly choose one
+	// 	}else{
+	// 		return curr_task_start_time < best_task_start_time; // return true if the current task starts earlier than the best task
+	// 	}
+	// }else{
+	// 	return current_delay < best_delay; // return true if the current task is better than the best task
+	// }
+
+	// if (curr_task_start_time == best_task_start_time){
+	// 	return (rand() % 2 == 0); // randomly choose one
+	// }
+	// else{
+	// 	return curr_task_start_time < best_task_start_time; // return true if the current task starts earlier than the best task
+	// }
+
+	// if (dis[matched_agent][matched_task] == -1){
+	// 	return true; // if the matched task is not available, return true
+	// }
+
+	// return dis[agentID][taskID] < dis[matched_agent][matched_task];
+	
+
 }
