@@ -95,7 +95,7 @@ vector<bool> my_map;
 	list<tuple<int,int,int>> getNeighborsShelfCarrying(int curr, int label, vector<int> trajectory, int curr_traj_step, int agent_park_linear, int task_newStep_earlist_start_time, int curr_time, bool continue_carrying) const
 	{
 
-		cout << "curr " << curr << " label " << label << " curr_traj_step " << curr_traj_step << " traj size " << trajectory.size() << " agent_park_linear " << agent_park_linear << " task_newStep_earlist_start_time " << task_newStep_earlist_start_time << " curr_time " << curr_time << " continue_carrying " << continue_carrying << " pickup_offset " << pickup_offset << endl;
+		// cout << "curr " << curr << " label " << label << " curr_traj_step " << curr_traj_step << " traj size " << trajectory.size() << " agent_park_linear " << agent_park_linear << " task_newStep_earlist_start_time " << task_newStep_earlist_start_time << " curr_time " << curr_time << " continue_carrying " << continue_carrying << " pickup_offset " << pickup_offset << endl;
 		list<tuple<int,int,int>> neighbors;
 		if (label == 0){
 			int candidates[5] = {curr, curr + 1, curr - 1, curr + num_of_cols, curr - num_of_cols};

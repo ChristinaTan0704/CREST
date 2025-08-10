@@ -112,16 +112,24 @@ public:
 		std::cout << std::endl;
 	}
 
-	void makeAllMovable() {
+    void makeAllMovable()
+    {
+        for (auto &agent : heap)
+        {
+			agent.movable = true;
+        }
 
-		for (size_t i = 0; i < heap.size(); ++i) {
-			agentToIndex[heap[i].agentId] = i;
-		}
+        for (size_t i = 0; i < heap.size(); ++i)
+        {
+            agentToIndex[heap[i].agentId] = i;
+        }
 
-		for (int i = static_cast<int>(heap.size() / 2) - 1; i >= 0; --i) {
-			heapifyDown(i);
-		}
-	}
+        for (int i = static_cast<int>(heap.size() / 2) - 1; i >= 0; --i)
+        {
+            heapifyDown(i);
+        }
+    }
+
 
 	bool empty() const {
 		return heap.empty();
@@ -343,14 +351,15 @@ public:
 	vector<pair<int, int>> reservedLoc;
 	vector<pair<int,int>> parkLoc;
 	bool SwitchableMain(int taskID, int taskStep); // switch taskID AT taskStep
-	bool BasicSwitchable(DirectedGraph copiedGraph, int taskID, int taskStep); // switch taskID AT taskStep
-	bool AdvSwitchable(DirectedGraph & copiedGraph, int fromTask, int fromTaslStep, int taskID, int taskStep, int depth, vector<pair<pair<int, int>, pair<int, int>>> & updated_task_step, std::unordered_set<std::pair<int, int>, pair_hash_map> & created_edges); // switch taskID AT taskStep
+	bool BasicSwitchable(DirectedGraph graph, int taskID, int taskStep); // switch taskID AT taskStep
+	bool AdvSwitchable(DirectedGraph & graph, int fromTask, int fromTaslStep, int taskID, int taskStep, int depth, vector<pair<pair<int, int>, pair<int, int>>> & updated_task_step, std::unordered_set<std::pair<int, int>, pair_hash_map> & created_edges); // switch taskID AT taskStep
 	bool SwitchableBreakCycles(DirectedGraph & graph, int fromTask, int fromTaslStep, int taskID, int taskStep, int depth, vector<pair<pair<int, int>, pair<int, int>>> & updated_task_step, int & trail); // switch taskID AT taskStep
-	bool SwitchVertex(DirectedGraph & copiedGraph, vector<int> & cycle,  int taskID, int taskStep, vector<pair<int,int>> & added_fromTo_edge, vector<pair<int,int>> & removed_fromTo_edge );
-	bool SwitchEdge(DirectedGraph & copiedGraph, vector<int> & cycle,  int ori_from_TaskID, int ori_from_TaskStep, int ori_to_TaskID, int ori_to_TaskStep, vector<pair<int,int>> & added_fromTo_edge, vector<pair<int,int>> & removed_fromTo_edge );
-	bool SwitchVertexCycles(DirectedGraph & copiedGraph, vector<vector<int>> & cycles,  int taskID, int taskStep, vector<pair<pair<int, int>, pair<int, int>>> & updated_task_step);
-	bool SwitchEdgeCycles(DirectedGraph & copiedGraph, vector<vector<int>> &cycles,  int ori_from_TaskID, int ori_from_TaskStep, int ori_to_TaskID, int ori_to_TaskStep, vector<pair<pair<int, int>, pair<int, int>>> & updated_task_step);
-	int switch_depth_threshold = 2;
+	bool SwitchVertex(DirectedGraph & graph, vector<int> & cycle,  int taskID, int taskStep, vector<pair<int,int>> & added_fromTo_edge, vector<pair<int,int>> & removed_fromTo_edge );
+	bool SwitchEdge(DirectedGraph & graph, vector<int> & cycle,  int ori_from_TaskID, int ori_from_TaskStep, int ori_to_TaskID, int ori_to_TaskStep, vector<pair<int,int>> & added_fromTo_edge, vector<pair<int,int>> & removed_fromTo_edge );
+	bool SwitchVertexCycles(DirectedGraph & graph, vector<vector<int>> & cycles,  int taskID, int taskStep, vector<pair<pair<int, int>, pair<int, int>>> & updated_task_step);
+	bool SwitchEdgeCycles(DirectedGraph & graph, vector<vector<int>> &cycles,  int ori_from_TaskID, int ori_from_TaskStep, int ori_to_TaskID, int ori_to_TaskStep, vector<pair<pair<int, int>, pair<int, int>>> & updated_task_step);
+	vector<pair<int,int>> sortCycleEdges(vector<int> cycle);
+	int switch_depth_threshold = 5;
 	int switch_edge_threshold = 30;
 	int trail_threshold = 50;
 	int pickup_offset = 1;
@@ -408,6 +417,10 @@ public:
 	bool print_debug = false;
 	bool print_progress = true;
 	bool debug_exit = false; // TODO remove later on
+	std::unordered_map<int, int> vertex_time;
+	int estimate_makespan = 0;
+	void updateVertexTime(std::unordered_map<int, int> & estimate_vertex_time, int & est_makespan);
+	
 
 	int graph_start_t = 0;
 	int edge_constraint = 0;
@@ -463,7 +476,6 @@ public:
 	vector<int> pre_taskPlannedStep;
 	// int getDepSatTime(int dep_taskID, int sameLoc_dep_step);
 	int getType2SatTime(int taskID, int taskStep);
-	bool preSwitchCheck(int ori_from_TaskID, int ori_from_TaskStep, int ori_to_TaskID, int ori_to_TaskStep);
 	void updateNodeDep(int ori_to_TaskID, int ori_to_TaskStep);
 	void updateEdgeDep(int ori_from_TaskID, int ori_from_TaskStep, int ori_to_TaskID, int ori_to_TaskStep);
 	bool trajReplan(int agentID, TPG & TPG);

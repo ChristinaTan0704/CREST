@@ -57,10 +57,10 @@ RM = /usr/bin/cmake -E rm -f
 EQUALS = =
 
 # The top-level source directory on which CMake was run.
-CMAKE_SOURCE_DIR = /local-scratchb/jiaqit/exp/dd-mapd-lns/EECBS
+CMAKE_SOURCE_DIR = /local-scratchf/jiaqit/exp/CoMAWR
 
 # The top-level build directory on which CMake was run.
-CMAKE_BINARY_DIR = /local-scratchb/jiaqit/exp/dd-mapd-lns/EECBS
+CMAKE_BINARY_DIR = /local-scratchf/jiaqit/exp/CoMAWR
 
 #=============================================================================
 # Targets provided globally by CMake.
@@ -87,9 +87,9 @@ rebuild_cache/fast: rebuild_cache
 
 # The main all target
 all: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /local-scratchb/jiaqit/exp/dd-mapd-lns/EECBS/CMakeFiles /local-scratchb/jiaqit/exp/dd-mapd-lns/EECBS//CMakeFiles/progress.marks
+	$(CMAKE_COMMAND) -E cmake_progress_start /local-scratchf/jiaqit/exp/CoMAWR/CMakeFiles /local-scratchf/jiaqit/exp/CoMAWR//CMakeFiles/progress.marks
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 all
-	$(CMAKE_COMMAND) -E cmake_progress_start /local-scratchb/jiaqit/exp/dd-mapd-lns/EECBS/CMakeFiles 0
+	$(CMAKE_COMMAND) -E cmake_progress_start /local-scratchf/jiaqit/exp/CoMAWR/CMakeFiles 0
 .PHONY : all
 
 # The main clean target
@@ -117,24 +117,24 @@ depend:
 .PHONY : depend
 
 #=============================================================================
-# Target rules for targets named eecbs
+# Target rules for targets named CoMAWR
 
 # Build rule for target.
-eecbs: cmake_check_build_system
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 eecbs
-.PHONY : eecbs
+CoMAWR: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CoMAWR
+.PHONY : CoMAWR
 
 # fast build rule for target.
-eecbs/fast:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/build
-.PHONY : eecbs/fast
+CoMAWR/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/build
+.PHONY : CoMAWR/fast
 
 src/AgentAssigner.o: src/AgentAssigner.cpp.o
 .PHONY : src/AgentAssigner.o
 
 # target to build an object file
 src/AgentAssigner.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/AgentAssigner.cpp.o
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/AgentAssigner.cpp.o
 .PHONY : src/AgentAssigner.cpp.o
 
 src/AgentAssigner.i: src/AgentAssigner.cpp.i
@@ -142,7 +142,7 @@ src/AgentAssigner.i: src/AgentAssigner.cpp.i
 
 # target to preprocess a source file
 src/AgentAssigner.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/AgentAssigner.cpp.i
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/AgentAssigner.cpp.i
 .PHONY : src/AgentAssigner.cpp.i
 
 src/AgentAssigner.s: src/AgentAssigner.cpp.s
@@ -150,39 +150,399 @@ src/AgentAssigner.s: src/AgentAssigner.cpp.s
 
 # target to generate assembly for a file
 src/AgentAssigner.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/AgentAssigner.cpp.s
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/AgentAssigner.cpp.s
 .PHONY : src/AgentAssigner.cpp.s
 
-src/CBS.o: src/CBS.cpp.o
-.PHONY : src/CBS.o
+src/AnytimeBCBS.o: src/AnytimeBCBS.cpp.o
+.PHONY : src/AnytimeBCBS.o
 
 # target to build an object file
-src/CBS.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/CBS.cpp.o
-.PHONY : src/CBS.cpp.o
+src/AnytimeBCBS.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/AnytimeBCBS.cpp.o
+.PHONY : src/AnytimeBCBS.cpp.o
 
-src/CBS.i: src/CBS.cpp.i
-.PHONY : src/CBS.i
+src/AnytimeBCBS.i: src/AnytimeBCBS.cpp.i
+.PHONY : src/AnytimeBCBS.i
 
 # target to preprocess a source file
-src/CBS.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/CBS.cpp.i
-.PHONY : src/CBS.cpp.i
+src/AnytimeBCBS.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/AnytimeBCBS.cpp.i
+.PHONY : src/AnytimeBCBS.cpp.i
 
-src/CBS.s: src/CBS.cpp.s
-.PHONY : src/CBS.s
+src/AnytimeBCBS.s: src/AnytimeBCBS.cpp.s
+.PHONY : src/AnytimeBCBS.s
 
 # target to generate assembly for a file
-src/CBS.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/CBS.cpp.s
-.PHONY : src/CBS.cpp.s
+src/AnytimeBCBS.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/AnytimeBCBS.cpp.s
+.PHONY : src/AnytimeBCBS.cpp.s
+
+src/AnytimeEECBS.o: src/AnytimeEECBS.cpp.o
+.PHONY : src/AnytimeEECBS.o
+
+# target to build an object file
+src/AnytimeEECBS.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/AnytimeEECBS.cpp.o
+.PHONY : src/AnytimeEECBS.cpp.o
+
+src/AnytimeEECBS.i: src/AnytimeEECBS.cpp.i
+.PHONY : src/AnytimeEECBS.i
+
+# target to preprocess a source file
+src/AnytimeEECBS.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/AnytimeEECBS.cpp.i
+.PHONY : src/AnytimeEECBS.cpp.i
+
+src/AnytimeEECBS.s: src/AnytimeEECBS.cpp.s
+.PHONY : src/AnytimeEECBS.s
+
+# target to generate assembly for a file
+src/AnytimeEECBS.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/AnytimeEECBS.cpp.s
+.PHONY : src/AnytimeEECBS.cpp.s
+
+src/BasicLNS.o: src/BasicLNS.cpp.o
+.PHONY : src/BasicLNS.o
+
+# target to build an object file
+src/BasicLNS.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/BasicLNS.cpp.o
+.PHONY : src/BasicLNS.cpp.o
+
+src/BasicLNS.i: src/BasicLNS.cpp.i
+.PHONY : src/BasicLNS.i
+
+# target to preprocess a source file
+src/BasicLNS.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/BasicLNS.cpp.i
+.PHONY : src/BasicLNS.cpp.i
+
+src/BasicLNS.s: src/BasicLNS.cpp.s
+.PHONY : src/BasicLNS.s
+
+# target to generate assembly for a file
+src/BasicLNS.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/BasicLNS.cpp.s
+.PHONY : src/BasicLNS.cpp.s
+
+src/CBS/CBS.o: src/CBS/CBS.cpp.o
+.PHONY : src/CBS/CBS.o
+
+# target to build an object file
+src/CBS/CBS.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/CBS.cpp.o
+.PHONY : src/CBS/CBS.cpp.o
+
+src/CBS/CBS.i: src/CBS/CBS.cpp.i
+.PHONY : src/CBS/CBS.i
+
+# target to preprocess a source file
+src/CBS/CBS.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/CBS.cpp.i
+.PHONY : src/CBS/CBS.cpp.i
+
+src/CBS/CBS.s: src/CBS/CBS.cpp.s
+.PHONY : src/CBS/CBS.s
+
+# target to generate assembly for a file
+src/CBS/CBS.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/CBS.cpp.s
+.PHONY : src/CBS/CBS.cpp.s
+
+src/CBS/CBSHeuristic.o: src/CBS/CBSHeuristic.cpp.o
+.PHONY : src/CBS/CBSHeuristic.o
+
+# target to build an object file
+src/CBS/CBSHeuristic.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/CBSHeuristic.cpp.o
+.PHONY : src/CBS/CBSHeuristic.cpp.o
+
+src/CBS/CBSHeuristic.i: src/CBS/CBSHeuristic.cpp.i
+.PHONY : src/CBS/CBSHeuristic.i
+
+# target to preprocess a source file
+src/CBS/CBSHeuristic.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/CBSHeuristic.cpp.i
+.PHONY : src/CBS/CBSHeuristic.cpp.i
+
+src/CBS/CBSHeuristic.s: src/CBS/CBSHeuristic.cpp.s
+.PHONY : src/CBS/CBSHeuristic.s
+
+# target to generate assembly for a file
+src/CBS/CBSHeuristic.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/CBSHeuristic.cpp.s
+.PHONY : src/CBS/CBSHeuristic.cpp.s
+
+src/CBS/CBSNode.o: src/CBS/CBSNode.cpp.o
+.PHONY : src/CBS/CBSNode.o
+
+# target to build an object file
+src/CBS/CBSNode.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/CBSNode.cpp.o
+.PHONY : src/CBS/CBSNode.cpp.o
+
+src/CBS/CBSNode.i: src/CBS/CBSNode.cpp.i
+.PHONY : src/CBS/CBSNode.i
+
+# target to preprocess a source file
+src/CBS/CBSNode.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/CBSNode.cpp.i
+.PHONY : src/CBS/CBSNode.cpp.i
+
+src/CBS/CBSNode.s: src/CBS/CBSNode.cpp.s
+.PHONY : src/CBS/CBSNode.s
+
+# target to generate assembly for a file
+src/CBS/CBSNode.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/CBSNode.cpp.s
+.PHONY : src/CBS/CBSNode.cpp.s
+
+src/CBS/Conflict.o: src/CBS/Conflict.cpp.o
+.PHONY : src/CBS/Conflict.o
+
+# target to build an object file
+src/CBS/Conflict.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/Conflict.cpp.o
+.PHONY : src/CBS/Conflict.cpp.o
+
+src/CBS/Conflict.i: src/CBS/Conflict.cpp.i
+.PHONY : src/CBS/Conflict.i
+
+# target to preprocess a source file
+src/CBS/Conflict.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/Conflict.cpp.i
+.PHONY : src/CBS/Conflict.cpp.i
+
+src/CBS/Conflict.s: src/CBS/Conflict.cpp.s
+.PHONY : src/CBS/Conflict.s
+
+# target to generate assembly for a file
+src/CBS/Conflict.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/Conflict.cpp.s
+.PHONY : src/CBS/Conflict.cpp.s
+
+src/CBS/ConstraintPropagation.o: src/CBS/ConstraintPropagation.cpp.o
+.PHONY : src/CBS/ConstraintPropagation.o
+
+# target to build an object file
+src/CBS/ConstraintPropagation.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/ConstraintPropagation.cpp.o
+.PHONY : src/CBS/ConstraintPropagation.cpp.o
+
+src/CBS/ConstraintPropagation.i: src/CBS/ConstraintPropagation.cpp.i
+.PHONY : src/CBS/ConstraintPropagation.i
+
+# target to preprocess a source file
+src/CBS/ConstraintPropagation.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/ConstraintPropagation.cpp.i
+.PHONY : src/CBS/ConstraintPropagation.cpp.i
+
+src/CBS/ConstraintPropagation.s: src/CBS/ConstraintPropagation.cpp.s
+.PHONY : src/CBS/ConstraintPropagation.s
+
+# target to generate assembly for a file
+src/CBS/ConstraintPropagation.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/ConstraintPropagation.cpp.s
+.PHONY : src/CBS/ConstraintPropagation.cpp.s
+
+src/CBS/CorridorReasoning.o: src/CBS/CorridorReasoning.cpp.o
+.PHONY : src/CBS/CorridorReasoning.o
+
+# target to build an object file
+src/CBS/CorridorReasoning.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/CorridorReasoning.cpp.o
+.PHONY : src/CBS/CorridorReasoning.cpp.o
+
+src/CBS/CorridorReasoning.i: src/CBS/CorridorReasoning.cpp.i
+.PHONY : src/CBS/CorridorReasoning.i
+
+# target to preprocess a source file
+src/CBS/CorridorReasoning.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/CorridorReasoning.cpp.i
+.PHONY : src/CBS/CorridorReasoning.cpp.i
+
+src/CBS/CorridorReasoning.s: src/CBS/CorridorReasoning.cpp.s
+.PHONY : src/CBS/CorridorReasoning.s
+
+# target to generate assembly for a file
+src/CBS/CorridorReasoning.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/CorridorReasoning.cpp.s
+.PHONY : src/CBS/CorridorReasoning.cpp.s
+
+src/CBS/ECBS.o: src/CBS/ECBS.cpp.o
+.PHONY : src/CBS/ECBS.o
+
+# target to build an object file
+src/CBS/ECBS.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/ECBS.cpp.o
+.PHONY : src/CBS/ECBS.cpp.o
+
+src/CBS/ECBS.i: src/CBS/ECBS.cpp.i
+.PHONY : src/CBS/ECBS.i
+
+# target to preprocess a source file
+src/CBS/ECBS.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/ECBS.cpp.i
+.PHONY : src/CBS/ECBS.cpp.i
+
+src/CBS/ECBS.s: src/CBS/ECBS.cpp.s
+.PHONY : src/CBS/ECBS.s
+
+# target to generate assembly for a file
+src/CBS/ECBS.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/ECBS.cpp.s
+.PHONY : src/CBS/ECBS.cpp.s
+
+src/CBS/GCBS.o: src/CBS/GCBS.cpp.o
+.PHONY : src/CBS/GCBS.o
+
+# target to build an object file
+src/CBS/GCBS.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/GCBS.cpp.o
+.PHONY : src/CBS/GCBS.cpp.o
+
+src/CBS/GCBS.i: src/CBS/GCBS.cpp.i
+.PHONY : src/CBS/GCBS.i
+
+# target to preprocess a source file
+src/CBS/GCBS.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/GCBS.cpp.i
+.PHONY : src/CBS/GCBS.cpp.i
+
+src/CBS/GCBS.s: src/CBS/GCBS.cpp.s
+.PHONY : src/CBS/GCBS.s
+
+# target to generate assembly for a file
+src/CBS/GCBS.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/GCBS.cpp.s
+.PHONY : src/CBS/GCBS.cpp.s
+
+src/CBS/IncrementalPairwiseMutexPropagation.o: src/CBS/IncrementalPairwiseMutexPropagation.cpp.o
+.PHONY : src/CBS/IncrementalPairwiseMutexPropagation.o
+
+# target to build an object file
+src/CBS/IncrementalPairwiseMutexPropagation.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/IncrementalPairwiseMutexPropagation.cpp.o
+.PHONY : src/CBS/IncrementalPairwiseMutexPropagation.cpp.o
+
+src/CBS/IncrementalPairwiseMutexPropagation.i: src/CBS/IncrementalPairwiseMutexPropagation.cpp.i
+.PHONY : src/CBS/IncrementalPairwiseMutexPropagation.i
+
+# target to preprocess a source file
+src/CBS/IncrementalPairwiseMutexPropagation.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/IncrementalPairwiseMutexPropagation.cpp.i
+.PHONY : src/CBS/IncrementalPairwiseMutexPropagation.cpp.i
+
+src/CBS/IncrementalPairwiseMutexPropagation.s: src/CBS/IncrementalPairwiseMutexPropagation.cpp.s
+.PHONY : src/CBS/IncrementalPairwiseMutexPropagation.s
+
+# target to generate assembly for a file
+src/CBS/IncrementalPairwiseMutexPropagation.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/IncrementalPairwiseMutexPropagation.cpp.s
+.PHONY : src/CBS/IncrementalPairwiseMutexPropagation.cpp.s
+
+src/CBS/MDD.o: src/CBS/MDD.cpp.o
+.PHONY : src/CBS/MDD.o
+
+# target to build an object file
+src/CBS/MDD.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/MDD.cpp.o
+.PHONY : src/CBS/MDD.cpp.o
+
+src/CBS/MDD.i: src/CBS/MDD.cpp.i
+.PHONY : src/CBS/MDD.i
+
+# target to preprocess a source file
+src/CBS/MDD.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/MDD.cpp.i
+.PHONY : src/CBS/MDD.cpp.i
+
+src/CBS/MDD.s: src/CBS/MDD.cpp.s
+.PHONY : src/CBS/MDD.s
+
+# target to generate assembly for a file
+src/CBS/MDD.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/MDD.cpp.s
+.PHONY : src/CBS/MDD.cpp.s
+
+src/CBS/MutexReasoning.o: src/CBS/MutexReasoning.cpp.o
+.PHONY : src/CBS/MutexReasoning.o
+
+# target to build an object file
+src/CBS/MutexReasoning.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/MutexReasoning.cpp.o
+.PHONY : src/CBS/MutexReasoning.cpp.o
+
+src/CBS/MutexReasoning.i: src/CBS/MutexReasoning.cpp.i
+.PHONY : src/CBS/MutexReasoning.i
+
+# target to preprocess a source file
+src/CBS/MutexReasoning.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/MutexReasoning.cpp.i
+.PHONY : src/CBS/MutexReasoning.cpp.i
+
+src/CBS/MutexReasoning.s: src/CBS/MutexReasoning.cpp.s
+.PHONY : src/CBS/MutexReasoning.s
+
+# target to generate assembly for a file
+src/CBS/MutexReasoning.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/MutexReasoning.cpp.s
+.PHONY : src/CBS/MutexReasoning.cpp.s
+
+src/CBS/PBS.o: src/CBS/PBS.cpp.o
+.PHONY : src/CBS/PBS.o
+
+# target to build an object file
+src/CBS/PBS.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/PBS.cpp.o
+.PHONY : src/CBS/PBS.cpp.o
+
+src/CBS/PBS.i: src/CBS/PBS.cpp.i
+.PHONY : src/CBS/PBS.i
+
+# target to preprocess a source file
+src/CBS/PBS.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/PBS.cpp.i
+.PHONY : src/CBS/PBS.cpp.i
+
+src/CBS/PBS.s: src/CBS/PBS.cpp.s
+.PHONY : src/CBS/PBS.s
+
+# target to generate assembly for a file
+src/CBS/PBS.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/PBS.cpp.s
+.PHONY : src/CBS/PBS.cpp.s
+
+src/CBS/RectangleReasoning.o: src/CBS/RectangleReasoning.cpp.o
+.PHONY : src/CBS/RectangleReasoning.o
+
+# target to build an object file
+src/CBS/RectangleReasoning.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/RectangleReasoning.cpp.o
+.PHONY : src/CBS/RectangleReasoning.cpp.o
+
+src/CBS/RectangleReasoning.i: src/CBS/RectangleReasoning.cpp.i
+.PHONY : src/CBS/RectangleReasoning.i
+
+# target to preprocess a source file
+src/CBS/RectangleReasoning.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/RectangleReasoning.cpp.i
+.PHONY : src/CBS/RectangleReasoning.cpp.i
+
+src/CBS/RectangleReasoning.s: src/CBS/RectangleReasoning.cpp.s
+.PHONY : src/CBS/RectangleReasoning.s
+
+# target to generate assembly for a file
+src/CBS/RectangleReasoning.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBS/RectangleReasoning.cpp.s
+.PHONY : src/CBS/RectangleReasoning.cpp.s
 
 src/CBSHelper.o: src/CBSHelper.cpp.o
 .PHONY : src/CBSHelper.o
 
 # target to build an object file
 src/CBSHelper.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/CBSHelper.cpp.o
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBSHelper.cpp.o
 .PHONY : src/CBSHelper.cpp.o
 
 src/CBSHelper.i: src/CBSHelper.cpp.i
@@ -190,7 +550,7 @@ src/CBSHelper.i: src/CBSHelper.cpp.i
 
 # target to preprocess a source file
 src/CBSHelper.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/CBSHelper.cpp.i
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBSHelper.cpp.i
 .PHONY : src/CBSHelper.cpp.i
 
 src/CBSHelper.s: src/CBSHelper.cpp.s
@@ -198,111 +558,15 @@ src/CBSHelper.s: src/CBSHelper.cpp.s
 
 # target to generate assembly for a file
 src/CBSHelper.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/CBSHelper.cpp.s
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/CBSHelper.cpp.s
 .PHONY : src/CBSHelper.cpp.s
-
-src/CBSHeuristic.o: src/CBSHeuristic.cpp.o
-.PHONY : src/CBSHeuristic.o
-
-# target to build an object file
-src/CBSHeuristic.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/CBSHeuristic.cpp.o
-.PHONY : src/CBSHeuristic.cpp.o
-
-src/CBSHeuristic.i: src/CBSHeuristic.cpp.i
-.PHONY : src/CBSHeuristic.i
-
-# target to preprocess a source file
-src/CBSHeuristic.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/CBSHeuristic.cpp.i
-.PHONY : src/CBSHeuristic.cpp.i
-
-src/CBSHeuristic.s: src/CBSHeuristic.cpp.s
-.PHONY : src/CBSHeuristic.s
-
-# target to generate assembly for a file
-src/CBSHeuristic.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/CBSHeuristic.cpp.s
-.PHONY : src/CBSHeuristic.cpp.s
-
-src/CBSNode.o: src/CBSNode.cpp.o
-.PHONY : src/CBSNode.o
-
-# target to build an object file
-src/CBSNode.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/CBSNode.cpp.o
-.PHONY : src/CBSNode.cpp.o
-
-src/CBSNode.i: src/CBSNode.cpp.i
-.PHONY : src/CBSNode.i
-
-# target to preprocess a source file
-src/CBSNode.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/CBSNode.cpp.i
-.PHONY : src/CBSNode.cpp.i
-
-src/CBSNode.s: src/CBSNode.cpp.s
-.PHONY : src/CBSNode.s
-
-# target to generate assembly for a file
-src/CBSNode.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/CBSNode.cpp.s
-.PHONY : src/CBSNode.cpp.s
-
-src/Conflict.o: src/Conflict.cpp.o
-.PHONY : src/Conflict.o
-
-# target to build an object file
-src/Conflict.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/Conflict.cpp.o
-.PHONY : src/Conflict.cpp.o
-
-src/Conflict.i: src/Conflict.cpp.i
-.PHONY : src/Conflict.i
-
-# target to preprocess a source file
-src/Conflict.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/Conflict.cpp.i
-.PHONY : src/Conflict.cpp.i
-
-src/Conflict.s: src/Conflict.cpp.s
-.PHONY : src/Conflict.s
-
-# target to generate assembly for a file
-src/Conflict.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/Conflict.cpp.s
-.PHONY : src/Conflict.cpp.s
-
-src/ConstraintPropagation.o: src/ConstraintPropagation.cpp.o
-.PHONY : src/ConstraintPropagation.o
-
-# target to build an object file
-src/ConstraintPropagation.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/ConstraintPropagation.cpp.o
-.PHONY : src/ConstraintPropagation.cpp.o
-
-src/ConstraintPropagation.i: src/ConstraintPropagation.cpp.i
-.PHONY : src/ConstraintPropagation.i
-
-# target to preprocess a source file
-src/ConstraintPropagation.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/ConstraintPropagation.cpp.i
-.PHONY : src/ConstraintPropagation.cpp.i
-
-src/ConstraintPropagation.s: src/ConstraintPropagation.cpp.s
-.PHONY : src/ConstraintPropagation.s
-
-# target to generate assembly for a file
-src/ConstraintPropagation.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/ConstraintPropagation.cpp.s
-.PHONY : src/ConstraintPropagation.cpp.s
 
 src/ConstraintTable.o: src/ConstraintTable.cpp.o
 .PHONY : src/ConstraintTable.o
 
 # target to build an object file
 src/ConstraintTable.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/ConstraintTable.cpp.o
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/ConstraintTable.cpp.o
 .PHONY : src/ConstraintTable.cpp.o
 
 src/ConstraintTable.i: src/ConstraintTable.cpp.i
@@ -310,7 +574,7 @@ src/ConstraintTable.i: src/ConstraintTable.cpp.i
 
 # target to preprocess a source file
 src/ConstraintTable.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/ConstraintTable.cpp.i
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/ConstraintTable.cpp.i
 .PHONY : src/ConstraintTable.cpp.i
 
 src/ConstraintTable.s: src/ConstraintTable.cpp.s
@@ -318,87 +582,15 @@ src/ConstraintTable.s: src/ConstraintTable.cpp.s
 
 # target to generate assembly for a file
 src/ConstraintTable.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/ConstraintTable.cpp.s
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/ConstraintTable.cpp.s
 .PHONY : src/ConstraintTable.cpp.s
-
-src/CorridorReasoning.o: src/CorridorReasoning.cpp.o
-.PHONY : src/CorridorReasoning.o
-
-# target to build an object file
-src/CorridorReasoning.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/CorridorReasoning.cpp.o
-.PHONY : src/CorridorReasoning.cpp.o
-
-src/CorridorReasoning.i: src/CorridorReasoning.cpp.i
-.PHONY : src/CorridorReasoning.i
-
-# target to preprocess a source file
-src/CorridorReasoning.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/CorridorReasoning.cpp.i
-.PHONY : src/CorridorReasoning.cpp.i
-
-src/CorridorReasoning.s: src/CorridorReasoning.cpp.s
-.PHONY : src/CorridorReasoning.s
-
-# target to generate assembly for a file
-src/CorridorReasoning.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/CorridorReasoning.cpp.s
-.PHONY : src/CorridorReasoning.cpp.s
-
-src/ECBS.o: src/ECBS.cpp.o
-.PHONY : src/ECBS.o
-
-# target to build an object file
-src/ECBS.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/ECBS.cpp.o
-.PHONY : src/ECBS.cpp.o
-
-src/ECBS.i: src/ECBS.cpp.i
-.PHONY : src/ECBS.i
-
-# target to preprocess a source file
-src/ECBS.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/ECBS.cpp.i
-.PHONY : src/ECBS.cpp.i
-
-src/ECBS.s: src/ECBS.cpp.s
-.PHONY : src/ECBS.s
-
-# target to generate assembly for a file
-src/ECBS.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/ECBS.cpp.s
-.PHONY : src/ECBS.cpp.s
-
-src/IncrementalPairwiseMutexPropagation.o: src/IncrementalPairwiseMutexPropagation.cpp.o
-.PHONY : src/IncrementalPairwiseMutexPropagation.o
-
-# target to build an object file
-src/IncrementalPairwiseMutexPropagation.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/IncrementalPairwiseMutexPropagation.cpp.o
-.PHONY : src/IncrementalPairwiseMutexPropagation.cpp.o
-
-src/IncrementalPairwiseMutexPropagation.i: src/IncrementalPairwiseMutexPropagation.cpp.i
-.PHONY : src/IncrementalPairwiseMutexPropagation.i
-
-# target to preprocess a source file
-src/IncrementalPairwiseMutexPropagation.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/IncrementalPairwiseMutexPropagation.cpp.i
-.PHONY : src/IncrementalPairwiseMutexPropagation.cpp.i
-
-src/IncrementalPairwiseMutexPropagation.s: src/IncrementalPairwiseMutexPropagation.cpp.s
-.PHONY : src/IncrementalPairwiseMutexPropagation.s
-
-# target to generate assembly for a file
-src/IncrementalPairwiseMutexPropagation.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/IncrementalPairwiseMutexPropagation.cpp.s
-.PHONY : src/IncrementalPairwiseMutexPropagation.cpp.s
 
 src/Instance.o: src/Instance.cpp.o
 .PHONY : src/Instance.o
 
 # target to build an object file
 src/Instance.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/Instance.cpp.o
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/Instance.cpp.o
 .PHONY : src/Instance.cpp.o
 
 src/Instance.i: src/Instance.cpp.i
@@ -406,7 +598,7 @@ src/Instance.i: src/Instance.cpp.i
 
 # target to preprocess a source file
 src/Instance.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/Instance.cpp.i
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/Instance.cpp.i
 .PHONY : src/Instance.cpp.i
 
 src/Instance.s: src/Instance.cpp.s
@@ -414,87 +606,327 @@ src/Instance.s: src/Instance.cpp.s
 
 # target to generate assembly for a file
 src/Instance.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/Instance.cpp.s
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/Instance.cpp.s
 .PHONY : src/Instance.cpp.s
 
-src/MDD.o: src/MDD.cpp.o
-.PHONY : src/MDD.o
+src/PIBT/graph.o: src/PIBT/graph.cpp.o
+.PHONY : src/PIBT/graph.o
 
 # target to build an object file
-src/MDD.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/MDD.cpp.o
-.PHONY : src/MDD.cpp.o
+src/PIBT/graph.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/graph.cpp.o
+.PHONY : src/PIBT/graph.cpp.o
 
-src/MDD.i: src/MDD.cpp.i
-.PHONY : src/MDD.i
+src/PIBT/graph.i: src/PIBT/graph.cpp.i
+.PHONY : src/PIBT/graph.i
 
 # target to preprocess a source file
-src/MDD.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/MDD.cpp.i
-.PHONY : src/MDD.cpp.i
+src/PIBT/graph.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/graph.cpp.i
+.PHONY : src/PIBT/graph.cpp.i
 
-src/MDD.s: src/MDD.cpp.s
-.PHONY : src/MDD.s
+src/PIBT/graph.s: src/PIBT/graph.cpp.s
+.PHONY : src/PIBT/graph.s
 
 # target to generate assembly for a file
-src/MDD.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/MDD.cpp.s
-.PHONY : src/MDD.cpp.s
+src/PIBT/graph.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/graph.cpp.s
+.PHONY : src/PIBT/graph.cpp.s
 
-src/MutexReasoning.o: src/MutexReasoning.cpp.o
-.PHONY : src/MutexReasoning.o
+src/PIBT/grid.o: src/PIBT/grid.cpp.o
+.PHONY : src/PIBT/grid.o
 
 # target to build an object file
-src/MutexReasoning.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/MutexReasoning.cpp.o
-.PHONY : src/MutexReasoning.cpp.o
+src/PIBT/grid.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/grid.cpp.o
+.PHONY : src/PIBT/grid.cpp.o
 
-src/MutexReasoning.i: src/MutexReasoning.cpp.i
-.PHONY : src/MutexReasoning.i
+src/PIBT/grid.i: src/PIBT/grid.cpp.i
+.PHONY : src/PIBT/grid.i
 
 # target to preprocess a source file
-src/MutexReasoning.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/MutexReasoning.cpp.i
-.PHONY : src/MutexReasoning.cpp.i
+src/PIBT/grid.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/grid.cpp.i
+.PHONY : src/PIBT/grid.cpp.i
 
-src/MutexReasoning.s: src/MutexReasoning.cpp.s
-.PHONY : src/MutexReasoning.s
+src/PIBT/grid.s: src/PIBT/grid.cpp.s
+.PHONY : src/PIBT/grid.s
 
 # target to generate assembly for a file
-src/MutexReasoning.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/MutexReasoning.cpp.s
-.PHONY : src/MutexReasoning.cpp.s
+src/PIBT/grid.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/grid.cpp.s
+.PHONY : src/PIBT/grid.cpp.s
 
-src/RectangleReasoning.o: src/RectangleReasoning.cpp.o
-.PHONY : src/RectangleReasoning.o
+src/PIBT/mapf.o: src/PIBT/mapf.cpp.o
+.PHONY : src/PIBT/mapf.o
 
 # target to build an object file
-src/RectangleReasoning.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/RectangleReasoning.cpp.o
-.PHONY : src/RectangleReasoning.cpp.o
+src/PIBT/mapf.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/mapf.cpp.o
+.PHONY : src/PIBT/mapf.cpp.o
 
-src/RectangleReasoning.i: src/RectangleReasoning.cpp.i
-.PHONY : src/RectangleReasoning.i
+src/PIBT/mapf.i: src/PIBT/mapf.cpp.i
+.PHONY : src/PIBT/mapf.i
 
 # target to preprocess a source file
-src/RectangleReasoning.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/RectangleReasoning.cpp.i
-.PHONY : src/RectangleReasoning.cpp.i
+src/PIBT/mapf.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/mapf.cpp.i
+.PHONY : src/PIBT/mapf.cpp.i
 
-src/RectangleReasoning.s: src/RectangleReasoning.cpp.s
-.PHONY : src/RectangleReasoning.s
+src/PIBT/mapf.s: src/PIBT/mapf.cpp.s
+.PHONY : src/PIBT/mapf.s
 
 # target to generate assembly for a file
-src/RectangleReasoning.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/RectangleReasoning.cpp.s
-.PHONY : src/RectangleReasoning.cpp.s
+src/PIBT/mapf.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/mapf.cpp.s
+.PHONY : src/PIBT/mapf.cpp.s
+
+src/PIBT/node.o: src/PIBT/node.cpp.o
+.PHONY : src/PIBT/node.o
+
+# target to build an object file
+src/PIBT/node.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/node.cpp.o
+.PHONY : src/PIBT/node.cpp.o
+
+src/PIBT/node.i: src/PIBT/node.cpp.i
+.PHONY : src/PIBT/node.i
+
+# target to preprocess a source file
+src/PIBT/node.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/node.cpp.i
+.PHONY : src/PIBT/node.cpp.i
+
+src/PIBT/node.s: src/PIBT/node.cpp.s
+.PHONY : src/PIBT/node.s
+
+# target to generate assembly for a file
+src/PIBT/node.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/node.cpp.s
+.PHONY : src/PIBT/node.cpp.s
+
+src/PIBT/pibt.o: src/PIBT/pibt.cpp.o
+.PHONY : src/PIBT/pibt.o
+
+# target to build an object file
+src/PIBT/pibt.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/pibt.cpp.o
+.PHONY : src/PIBT/pibt.cpp.o
+
+src/PIBT/pibt.i: src/PIBT/pibt.cpp.i
+.PHONY : src/PIBT/pibt.i
+
+# target to preprocess a source file
+src/PIBT/pibt.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/pibt.cpp.i
+.PHONY : src/PIBT/pibt.cpp.i
+
+src/PIBT/pibt.s: src/PIBT/pibt.cpp.s
+.PHONY : src/PIBT/pibt.s
+
+# target to generate assembly for a file
+src/PIBT/pibt.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/pibt.cpp.s
+.PHONY : src/PIBT/pibt.cpp.s
+
+src/PIBT/pibt_agent.o: src/PIBT/pibt_agent.cpp.o
+.PHONY : src/PIBT/pibt_agent.o
+
+# target to build an object file
+src/PIBT/pibt_agent.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/pibt_agent.cpp.o
+.PHONY : src/PIBT/pibt_agent.cpp.o
+
+src/PIBT/pibt_agent.i: src/PIBT/pibt_agent.cpp.i
+.PHONY : src/PIBT/pibt_agent.i
+
+# target to preprocess a source file
+src/PIBT/pibt_agent.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/pibt_agent.cpp.i
+.PHONY : src/PIBT/pibt_agent.cpp.i
+
+src/PIBT/pibt_agent.s: src/PIBT/pibt_agent.cpp.s
+.PHONY : src/PIBT/pibt_agent.s
+
+# target to generate assembly for a file
+src/PIBT/pibt_agent.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/pibt_agent.cpp.s
+.PHONY : src/PIBT/pibt_agent.cpp.s
+
+src/PIBT/pps.o: src/PIBT/pps.cpp.o
+.PHONY : src/PIBT/pps.o
+
+# target to build an object file
+src/PIBT/pps.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/pps.cpp.o
+.PHONY : src/PIBT/pps.cpp.o
+
+src/PIBT/pps.i: src/PIBT/pps.cpp.i
+.PHONY : src/PIBT/pps.i
+
+# target to preprocess a source file
+src/PIBT/pps.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/pps.cpp.i
+.PHONY : src/PIBT/pps.cpp.i
+
+src/PIBT/pps.s: src/PIBT/pps.cpp.s
+.PHONY : src/PIBT/pps.s
+
+# target to generate assembly for a file
+src/PIBT/pps.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/pps.cpp.s
+.PHONY : src/PIBT/pps.cpp.s
+
+src/PIBT/problem.o: src/PIBT/problem.cpp.o
+.PHONY : src/PIBT/problem.o
+
+# target to build an object file
+src/PIBT/problem.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/problem.cpp.o
+.PHONY : src/PIBT/problem.cpp.o
+
+src/PIBT/problem.i: src/PIBT/problem.cpp.i
+.PHONY : src/PIBT/problem.i
+
+# target to preprocess a source file
+src/PIBT/problem.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/problem.cpp.i
+.PHONY : src/PIBT/problem.cpp.i
+
+src/PIBT/problem.s: src/PIBT/problem.cpp.s
+.PHONY : src/PIBT/problem.s
+
+# target to generate assembly for a file
+src/PIBT/problem.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/problem.cpp.s
+.PHONY : src/PIBT/problem.cpp.s
+
+src/PIBT/simplegrid.o: src/PIBT/simplegrid.cpp.o
+.PHONY : src/PIBT/simplegrid.o
+
+# target to build an object file
+src/PIBT/simplegrid.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/simplegrid.cpp.o
+.PHONY : src/PIBT/simplegrid.cpp.o
+
+src/PIBT/simplegrid.i: src/PIBT/simplegrid.cpp.i
+.PHONY : src/PIBT/simplegrid.i
+
+# target to preprocess a source file
+src/PIBT/simplegrid.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/simplegrid.cpp.i
+.PHONY : src/PIBT/simplegrid.cpp.i
+
+src/PIBT/simplegrid.s: src/PIBT/simplegrid.cpp.s
+.PHONY : src/PIBT/simplegrid.s
+
+# target to generate assembly for a file
+src/PIBT/simplegrid.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/simplegrid.cpp.s
+.PHONY : src/PIBT/simplegrid.cpp.s
+
+src/PIBT/solver.o: src/PIBT/solver.cpp.o
+.PHONY : src/PIBT/solver.o
+
+# target to build an object file
+src/PIBT/solver.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/solver.cpp.o
+.PHONY : src/PIBT/solver.cpp.o
+
+src/PIBT/solver.i: src/PIBT/solver.cpp.i
+.PHONY : src/PIBT/solver.i
+
+# target to preprocess a source file
+src/PIBT/solver.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/solver.cpp.i
+.PHONY : src/PIBT/solver.cpp.i
+
+src/PIBT/solver.s: src/PIBT/solver.cpp.s
+.PHONY : src/PIBT/solver.s
+
+# target to generate assembly for a file
+src/PIBT/solver.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/solver.cpp.s
+.PHONY : src/PIBT/solver.cpp.s
+
+src/PIBT/task.o: src/PIBT/task.cpp.o
+.PHONY : src/PIBT/task.o
+
+# target to build an object file
+src/PIBT/task.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/task.cpp.o
+.PHONY : src/PIBT/task.cpp.o
+
+src/PIBT/task.i: src/PIBT/task.cpp.i
+.PHONY : src/PIBT/task.i
+
+# target to preprocess a source file
+src/PIBT/task.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/task.cpp.i
+.PHONY : src/PIBT/task.cpp.i
+
+src/PIBT/task.s: src/PIBT/task.cpp.s
+.PHONY : src/PIBT/task.s
+
+# target to generate assembly for a file
+src/PIBT/task.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/task.cpp.s
+.PHONY : src/PIBT/task.cpp.s
+
+src/PIBT/winpibt.o: src/PIBT/winpibt.cpp.o
+.PHONY : src/PIBT/winpibt.o
+
+# target to build an object file
+src/PIBT/winpibt.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/winpibt.cpp.o
+.PHONY : src/PIBT/winpibt.cpp.o
+
+src/PIBT/winpibt.i: src/PIBT/winpibt.cpp.i
+.PHONY : src/PIBT/winpibt.i
+
+# target to preprocess a source file
+src/PIBT/winpibt.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/winpibt.cpp.i
+.PHONY : src/PIBT/winpibt.cpp.i
+
+src/PIBT/winpibt.s: src/PIBT/winpibt.cpp.s
+.PHONY : src/PIBT/winpibt.s
+
+# target to generate assembly for a file
+src/PIBT/winpibt.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PIBT/winpibt.cpp.s
+.PHONY : src/PIBT/winpibt.cpp.s
+
+src/PathTable.o: src/PathTable.cpp.o
+.PHONY : src/PathTable.o
+
+# target to build an object file
+src/PathTable.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PathTable.cpp.o
+.PHONY : src/PathTable.cpp.o
+
+src/PathTable.i: src/PathTable.cpp.i
+.PHONY : src/PathTable.i
+
+# target to preprocess a source file
+src/PathTable.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PathTable.cpp.i
+.PHONY : src/PathTable.cpp.i
+
+src/PathTable.s: src/PathTable.cpp.s
+.PHONY : src/PathTable.s
+
+# target to generate assembly for a file
+src/PathTable.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/PathTable.cpp.s
+.PHONY : src/PathTable.cpp.s
 
 src/ReservationTable.o: src/ReservationTable.cpp.o
 .PHONY : src/ReservationTable.o
 
 # target to build an object file
 src/ReservationTable.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/ReservationTable.cpp.o
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/ReservationTable.cpp.o
 .PHONY : src/ReservationTable.cpp.o
 
 src/ReservationTable.i: src/ReservationTable.cpp.i
@@ -502,7 +934,7 @@ src/ReservationTable.i: src/ReservationTable.cpp.i
 
 # target to preprocess a source file
 src/ReservationTable.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/ReservationTable.cpp.i
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/ReservationTable.cpp.i
 .PHONY : src/ReservationTable.cpp.i
 
 src/ReservationTable.s: src/ReservationTable.cpp.s
@@ -510,7 +942,7 @@ src/ReservationTable.s: src/ReservationTable.cpp.s
 
 # target to generate assembly for a file
 src/ReservationTable.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/ReservationTable.cpp.s
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/ReservationTable.cpp.s
 .PHONY : src/ReservationTable.cpp.s
 
 src/SIPP.o: src/SIPP.cpp.o
@@ -518,7 +950,7 @@ src/SIPP.o: src/SIPP.cpp.o
 
 # target to build an object file
 src/SIPP.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/SIPP.cpp.o
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/SIPP.cpp.o
 .PHONY : src/SIPP.cpp.o
 
 src/SIPP.i: src/SIPP.cpp.i
@@ -526,7 +958,7 @@ src/SIPP.i: src/SIPP.cpp.i
 
 # target to preprocess a source file
 src/SIPP.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/SIPP.cpp.i
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/SIPP.cpp.i
 .PHONY : src/SIPP.cpp.i
 
 src/SIPP.s: src/SIPP.cpp.s
@@ -534,7 +966,7 @@ src/SIPP.s: src/SIPP.cpp.s
 
 # target to generate assembly for a file
 src/SIPP.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/SIPP.cpp.s
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/SIPP.cpp.s
 .PHONY : src/SIPP.cpp.s
 
 src/SingleAgentSolver.o: src/SingleAgentSolver.cpp.o
@@ -542,7 +974,7 @@ src/SingleAgentSolver.o: src/SingleAgentSolver.cpp.o
 
 # target to build an object file
 src/SingleAgentSolver.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/SingleAgentSolver.cpp.o
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/SingleAgentSolver.cpp.o
 .PHONY : src/SingleAgentSolver.cpp.o
 
 src/SingleAgentSolver.i: src/SingleAgentSolver.cpp.i
@@ -550,7 +982,7 @@ src/SingleAgentSolver.i: src/SingleAgentSolver.cpp.i
 
 # target to preprocess a source file
 src/SingleAgentSolver.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/SingleAgentSolver.cpp.i
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/SingleAgentSolver.cpp.i
 .PHONY : src/SingleAgentSolver.cpp.i
 
 src/SingleAgentSolver.s: src/SingleAgentSolver.cpp.s
@@ -558,7 +990,7 @@ src/SingleAgentSolver.s: src/SingleAgentSolver.cpp.s
 
 # target to generate assembly for a file
 src/SingleAgentSolver.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/SingleAgentSolver.cpp.s
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/SingleAgentSolver.cpp.s
 .PHONY : src/SingleAgentSolver.cpp.s
 
 src/SpaceTimeAStar.o: src/SpaceTimeAStar.cpp.o
@@ -566,7 +998,7 @@ src/SpaceTimeAStar.o: src/SpaceTimeAStar.cpp.o
 
 # target to build an object file
 src/SpaceTimeAStar.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/SpaceTimeAStar.cpp.o
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/SpaceTimeAStar.cpp.o
 .PHONY : src/SpaceTimeAStar.cpp.o
 
 src/SpaceTimeAStar.i: src/SpaceTimeAStar.cpp.i
@@ -574,7 +1006,7 @@ src/SpaceTimeAStar.i: src/SpaceTimeAStar.cpp.i
 
 # target to preprocess a source file
 src/SpaceTimeAStar.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/SpaceTimeAStar.cpp.i
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/SpaceTimeAStar.cpp.i
 .PHONY : src/SpaceTimeAStar.cpp.i
 
 src/SpaceTimeAStar.s: src/SpaceTimeAStar.cpp.s
@@ -582,7 +1014,7 @@ src/SpaceTimeAStar.s: src/SpaceTimeAStar.cpp.s
 
 # target to generate assembly for a file
 src/SpaceTimeAStar.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/SpaceTimeAStar.cpp.s
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/SpaceTimeAStar.cpp.s
 .PHONY : src/SpaceTimeAStar.cpp.s
 
 src/common.o: src/common.cpp.o
@@ -590,7 +1022,7 @@ src/common.o: src/common.cpp.o
 
 # target to build an object file
 src/common.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/common.cpp.o
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/common.cpp.o
 .PHONY : src/common.cpp.o
 
 src/common.i: src/common.cpp.i
@@ -598,7 +1030,7 @@ src/common.i: src/common.cpp.i
 
 # target to preprocess a source file
 src/common.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/common.cpp.i
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/common.cpp.i
 .PHONY : src/common.cpp.i
 
 src/common.s: src/common.cpp.s
@@ -606,7 +1038,7 @@ src/common.s: src/common.cpp.s
 
 # target to generate assembly for a file
 src/common.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/common.cpp.s
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/common.cpp.s
 .PHONY : src/common.cpp.s
 
 src/driver.o: src/driver.cpp.o
@@ -614,7 +1046,7 @@ src/driver.o: src/driver.cpp.o
 
 # target to build an object file
 src/driver.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/driver.cpp.o
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/driver.cpp.o
 .PHONY : src/driver.cpp.o
 
 src/driver.i: src/driver.cpp.i
@@ -622,7 +1054,7 @@ src/driver.i: src/driver.cpp.i
 
 # target to preprocess a source file
 src/driver.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/driver.cpp.i
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/driver.cpp.i
 .PHONY : src/driver.cpp.i
 
 src/driver.s: src/driver.cpp.s
@@ -630,7 +1062,7 @@ src/driver.s: src/driver.cpp.s
 
 # target to generate assembly for a file
 src/driver.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/eecbs.dir/build.make CMakeFiles/eecbs.dir/src/driver.cpp.s
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/CoMAWR.dir/build.make CMakeFiles/CoMAWR.dir/src/driver.cpp.s
 .PHONY : src/driver.cpp.s
 
 # Help Target
@@ -641,52 +1073,106 @@ help:
 	@echo "... depend"
 	@echo "... edit_cache"
 	@echo "... rebuild_cache"
-	@echo "... eecbs"
+	@echo "... CoMAWR"
 	@echo "... src/AgentAssigner.o"
 	@echo "... src/AgentAssigner.i"
 	@echo "... src/AgentAssigner.s"
-	@echo "... src/CBS.o"
-	@echo "... src/CBS.i"
-	@echo "... src/CBS.s"
+	@echo "... src/AnytimeBCBS.o"
+	@echo "... src/AnytimeBCBS.i"
+	@echo "... src/AnytimeBCBS.s"
+	@echo "... src/AnytimeEECBS.o"
+	@echo "... src/AnytimeEECBS.i"
+	@echo "... src/AnytimeEECBS.s"
+	@echo "... src/BasicLNS.o"
+	@echo "... src/BasicLNS.i"
+	@echo "... src/BasicLNS.s"
+	@echo "... src/CBS/CBS.o"
+	@echo "... src/CBS/CBS.i"
+	@echo "... src/CBS/CBS.s"
+	@echo "... src/CBS/CBSHeuristic.o"
+	@echo "... src/CBS/CBSHeuristic.i"
+	@echo "... src/CBS/CBSHeuristic.s"
+	@echo "... src/CBS/CBSNode.o"
+	@echo "... src/CBS/CBSNode.i"
+	@echo "... src/CBS/CBSNode.s"
+	@echo "... src/CBS/Conflict.o"
+	@echo "... src/CBS/Conflict.i"
+	@echo "... src/CBS/Conflict.s"
+	@echo "... src/CBS/ConstraintPropagation.o"
+	@echo "... src/CBS/ConstraintPropagation.i"
+	@echo "... src/CBS/ConstraintPropagation.s"
+	@echo "... src/CBS/CorridorReasoning.o"
+	@echo "... src/CBS/CorridorReasoning.i"
+	@echo "... src/CBS/CorridorReasoning.s"
+	@echo "... src/CBS/ECBS.o"
+	@echo "... src/CBS/ECBS.i"
+	@echo "... src/CBS/ECBS.s"
+	@echo "... src/CBS/GCBS.o"
+	@echo "... src/CBS/GCBS.i"
+	@echo "... src/CBS/GCBS.s"
+	@echo "... src/CBS/IncrementalPairwiseMutexPropagation.o"
+	@echo "... src/CBS/IncrementalPairwiseMutexPropagation.i"
+	@echo "... src/CBS/IncrementalPairwiseMutexPropagation.s"
+	@echo "... src/CBS/MDD.o"
+	@echo "... src/CBS/MDD.i"
+	@echo "... src/CBS/MDD.s"
+	@echo "... src/CBS/MutexReasoning.o"
+	@echo "... src/CBS/MutexReasoning.i"
+	@echo "... src/CBS/MutexReasoning.s"
+	@echo "... src/CBS/PBS.o"
+	@echo "... src/CBS/PBS.i"
+	@echo "... src/CBS/PBS.s"
+	@echo "... src/CBS/RectangleReasoning.o"
+	@echo "... src/CBS/RectangleReasoning.i"
+	@echo "... src/CBS/RectangleReasoning.s"
 	@echo "... src/CBSHelper.o"
 	@echo "... src/CBSHelper.i"
 	@echo "... src/CBSHelper.s"
-	@echo "... src/CBSHeuristic.o"
-	@echo "... src/CBSHeuristic.i"
-	@echo "... src/CBSHeuristic.s"
-	@echo "... src/CBSNode.o"
-	@echo "... src/CBSNode.i"
-	@echo "... src/CBSNode.s"
-	@echo "... src/Conflict.o"
-	@echo "... src/Conflict.i"
-	@echo "... src/Conflict.s"
-	@echo "... src/ConstraintPropagation.o"
-	@echo "... src/ConstraintPropagation.i"
-	@echo "... src/ConstraintPropagation.s"
 	@echo "... src/ConstraintTable.o"
 	@echo "... src/ConstraintTable.i"
 	@echo "... src/ConstraintTable.s"
-	@echo "... src/CorridorReasoning.o"
-	@echo "... src/CorridorReasoning.i"
-	@echo "... src/CorridorReasoning.s"
-	@echo "... src/ECBS.o"
-	@echo "... src/ECBS.i"
-	@echo "... src/ECBS.s"
-	@echo "... src/IncrementalPairwiseMutexPropagation.o"
-	@echo "... src/IncrementalPairwiseMutexPropagation.i"
-	@echo "... src/IncrementalPairwiseMutexPropagation.s"
 	@echo "... src/Instance.o"
 	@echo "... src/Instance.i"
 	@echo "... src/Instance.s"
-	@echo "... src/MDD.o"
-	@echo "... src/MDD.i"
-	@echo "... src/MDD.s"
-	@echo "... src/MutexReasoning.o"
-	@echo "... src/MutexReasoning.i"
-	@echo "... src/MutexReasoning.s"
-	@echo "... src/RectangleReasoning.o"
-	@echo "... src/RectangleReasoning.i"
-	@echo "... src/RectangleReasoning.s"
+	@echo "... src/PIBT/graph.o"
+	@echo "... src/PIBT/graph.i"
+	@echo "... src/PIBT/graph.s"
+	@echo "... src/PIBT/grid.o"
+	@echo "... src/PIBT/grid.i"
+	@echo "... src/PIBT/grid.s"
+	@echo "... src/PIBT/mapf.o"
+	@echo "... src/PIBT/mapf.i"
+	@echo "... src/PIBT/mapf.s"
+	@echo "... src/PIBT/node.o"
+	@echo "... src/PIBT/node.i"
+	@echo "... src/PIBT/node.s"
+	@echo "... src/PIBT/pibt.o"
+	@echo "... src/PIBT/pibt.i"
+	@echo "... src/PIBT/pibt.s"
+	@echo "... src/PIBT/pibt_agent.o"
+	@echo "... src/PIBT/pibt_agent.i"
+	@echo "... src/PIBT/pibt_agent.s"
+	@echo "... src/PIBT/pps.o"
+	@echo "... src/PIBT/pps.i"
+	@echo "... src/PIBT/pps.s"
+	@echo "... src/PIBT/problem.o"
+	@echo "... src/PIBT/problem.i"
+	@echo "... src/PIBT/problem.s"
+	@echo "... src/PIBT/simplegrid.o"
+	@echo "... src/PIBT/simplegrid.i"
+	@echo "... src/PIBT/simplegrid.s"
+	@echo "... src/PIBT/solver.o"
+	@echo "... src/PIBT/solver.i"
+	@echo "... src/PIBT/solver.s"
+	@echo "... src/PIBT/task.o"
+	@echo "... src/PIBT/task.i"
+	@echo "... src/PIBT/task.s"
+	@echo "... src/PIBT/winpibt.o"
+	@echo "... src/PIBT/winpibt.i"
+	@echo "... src/PIBT/winpibt.s"
+	@echo "... src/PathTable.o"
+	@echo "... src/PathTable.i"
+	@echo "... src/PathTable.s"
 	@echo "... src/ReservationTable.o"
 	@echo "... src/ReservationTable.i"
 	@echo "... src/ReservationTable.s"

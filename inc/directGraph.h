@@ -36,9 +36,72 @@ public:
     // Reverse adjacency list to represent incoming edges (to -> from)
     std::unordered_map<int, std::unordered_set<int>> toFrom;
 
+	std::unordered_map<int, std::tuple<int, int>> id2taskStep; // TODO del
     bool print_debug = false; // debug flag
 
-    int getEdgeCount()
+
+    std::pair<std::unordered_map<int, int>, int> computeNodeTimesWithMax(
+    const std::unordered_map<int, int>& input_node_time)
+    {
+        std::unordered_map<int, int> node_time = input_node_time;
+        std::unordered_map<int, int> in_degree;
+
+        // Step 1: Compute in-degrees (number of incoming edges)
+        for (const auto& [from, to_set] : fromTo) {
+            for (int to : to_set) {
+                in_degree[to]++;
+            }
+        }
+
+        std::queue<int> q;
+
+        // Step 2: Initialize queue with nodes from input_node_time
+        for (const auto& [node, time] : input_node_time) {
+            q.push(node);
+        }
+
+        int max_time = 0;
+        for (const auto& [node, time] : input_node_time) {
+            max_time = std::max(max_time, time);
+        }
+
+        // Step 3: Propagate times forward in topological order
+        while (!q.empty()) {
+            int curr = q.front();
+            q.pop();
+
+            int curr_time = node_time[curr];
+
+            for (int parent : fromTo[curr]) {
+                int new_time = curr_time + 1;
+
+                if (node_time.find(parent) == node_time.end()) {
+                    node_time[parent] = new_time;
+                } else {
+                    node_time[parent] = std::max(node_time[parent], new_time);
+                }
+
+                max_time = std::max(max_time, node_time[parent]);
+
+                in_degree[parent]--;
+                if (in_degree[parent] == 0) {
+                    q.push(parent);
+                }
+                // cout << "current node " << curr << "( task " << get<0>(id2taskStep[curr]) << " step " << get<1>(id2taskStep[curr]) << " )" 
+                // << " parent node " << parent << "( task " << get<0>(id2taskStep[parent]) << " step " << get<1>(id2taskStep[parent]) << " )"
+                // << " curr_time " << curr_time << " parent time " << node_time[parent]
+                // << " new_time " << new_time << " in_degree[parent] " << in_degree[parent] << std::endl;
+            }
+
+            
+        }
+
+        return {node_time, max_time};
+    }
+    
+        
+
+int getEdgeCount()
     {
         int count = 0;
         for (const auto &pair : fromTo)
