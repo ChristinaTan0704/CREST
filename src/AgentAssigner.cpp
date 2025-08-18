@@ -1695,7 +1695,7 @@ void AgentAssigner::updateEdgeDep(int ori_from_TaskID, int ori_from_TaskStep, in
 
 
 void AgentAssigner::updateVertexTime(std::unordered_map<int, int> & estimate_vertex_time, int & est_makespan){
-	curr_graph.id2taskStep = id2taskStep; // TODO del
+	curr_graph.id2taskStep = id2taskStep; 
 	 
 	std::unordered_map<int, int> fixed_node_time;
 	for (int task_i = 0; task_i < taskNum; ++task_i)
@@ -1704,7 +1704,7 @@ void AgentAssigner::updateVertexTime(std::unordered_map<int, int> & estimate_ver
 		{
 			if (print_debug) cout << "update vertex time for task " << task_i << " at step " << step << endl;
 			int vID = taskStep2id[make_tuple(task_i, step)];
-			fixed_node_time[vID] = trajStep_Sat_Lastest[make_pair(task_i, step)];
+			fixed_node_time[vID] = trajStep_Sat_Earliest[make_pair(task_i, step)]; // may not have the trajStep_Sat_Latest, so use trajStep_Sat_Earliest as a rough estimate 
 		}
 	}
 	auto result = curr_graph.computeNodeTimesWithMax(fixed_node_time);
@@ -2249,6 +2249,32 @@ bool AgentAssigner::trajReplanGroup(int taskID, set<int> &finished_shelves, vect
 			trajStep_Sat_Lastest = trajStep_Sat_Lastest_copy; // reset the trajStep_Sat_Lastest to the original one
 			trajStep_Sat_Earliest = trajStep_Sat_Earliest_copy; // reset the trajStep_Sat_Earliest to the original one
 			return false; // return false if the graph has cycle
+		}
+		else{
+			std::unordered_map<int, int> new_est_vertex_time;
+			int new_estimate_makespan = 0;
+			updateVertexTime(new_est_vertex_time, new_estimate_makespan);
+			int ori_est_sum_of_cost = 0; 
+			int new_est_sum_of_cost = 0;
+			for (int task_i = 0; task_i < taskNum; ++task_i)
+			{
+				ori_est_sum_of_cost = ori_est_sum_of_cost + vertex_time[taskStep2id[make_tuple(task_i, taskTrajInfo[task_i].size() - 1)]];
+				new_est_sum_of_cost = new_est_sum_of_cost + vertex_time[taskStep2id[make_tuple(task_i, taskTrajInfo[task_i].size() - 1)]];
+			}
+			// return true;
+			if (new_estimate_makespan > estimate_makespan  || new_est_sum_of_cost > ori_est_sum_of_cost){ 
+				if (print_debug) cout << "replan fail : new estimate makespan " << new_estimate_makespan << " < current estimate makespan " << estimate_makespan << " ori_est_sum_of_cost " << ori_est_sum_of_cost << " new_est_sum_of_cost " << new_est_sum_of_cost << endl;
+				curr_graph = graph_copy; // reset the graph to the original one
+				taskTrajInfo = taskTrajInfo_copy; // reset the taskTrajInfo to the original one
+				trajStep_Sat_Lastest = trajStep_Sat_Lastest_copy; // reset the trajStep_Sat_Lastest to the original one
+				trajStep_Sat_Earliest = trajStep_Sat_Earliest_copy; // reset the trajStep_Sat_Earliest to the original one
+				return false;
+			}
+			else{ // replan succ; update the estimate
+				estimate_makespan = new_estimate_makespan;
+				vertex_time = new_est_vertex_time; // update the vertex time
+				cout << "okay : new estimate makespan " << new_estimate_makespan << " <= current estimate makespan " << estimate_makespan << " ori_est_sum_of_cost " << ori_est_sum_of_cost << " new_est_sum_of_cost " << new_est_sum_of_cost << endl;
+			}
 		}
 		debug_time["trajRelan -- part4_2"] += std::chrono::duration<double>(std::chrono::system_clock::now() - part4_1_start_time).count();
 
