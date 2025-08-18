@@ -269,13 +269,7 @@ public:
 		return taskTrajInfo[taskId][taskPlannedStep[taskId]].loc;
 	}
 
-	// get nxt loc of a task, (-1,taskLoc[taskId]) if no next
-	pair<int, int>getTaskNxtLoc(int taskId) {
-		if (taskTrajInfo[taskId].size() <= taskLoc[taskId] + 1) {
-			return make_pair(-1, taskLoc[taskId]);
-		}
-		return taskTrajInfo[taskId][taskLoc[taskId] + 1].loc;
-	}
+
 	void incTaskLoc(int taskId);
 	bool isTaskRunning(int taskId);
 	bool isTaskFinished(int taskId);
@@ -346,7 +340,6 @@ public:
 	
 	vector<vector<PointInfo>> taskTrajInfo;
 	vector<pair<int, int>> agent;
-	vector<int> taskLoc;
 	vector<int> agentForTask;
 	vector<pair<int, int>> reservedLoc;
 	vector<pair<int,int>> parkLoc;
@@ -434,7 +427,8 @@ public:
 	vector<int> agent_assignTask;
 	
 	std::unordered_map<int, int> task_carryAgent;
-	std::unordered_map<pair<int, int>, int, pair_hash_map> trajStep_Sat;
+	std::unordered_map<pair<int, int>, int, pair_hash_map> trajStep_Sat_Lastest;
+	std::unordered_map<pair<int, int>, int, pair_hash_map> trajStep_Sat_Earliest;
 	vector<vector<pair<int,int>>> agent_prePaths; // store the previous planned agent paths to save time for re-plan 
 	vector<vector<pair<int,int>>> agent_Paths; // store the agent paths starting from current timestep 
 	vector<vector<int>> agentCarryingStep; // store the shelf carrying step of each agent
@@ -473,22 +467,22 @@ public:
 	vector<pair<pair<pair<int,int>, pair<int,int>>, int>> build_constraint_table(int agent_start_time, int agentID);
 	bool AgentContinueCarrying(int agentID, int taskID);
 	vector<int> taskPlannedStep;
-	vector<int> pre_taskPlannedStep;
+	vector<int> task_startStep_in_graph;
 	// int getDepSatTime(int dep_taskID, int sameLoc_dep_step);
 	int getType2SatTime(int taskID, int taskStep);
 	void updateNodeDep(int ori_to_TaskID, int ori_to_TaskStep);
 	void updateEdgeDep(int ori_from_TaskID, int ori_from_TaskStep, int ori_to_TaskID, int ori_to_TaskStep);
-	bool trajReplan(int agentID, TPG & TPG);
+	bool trajReplan(int taskID, TPG & TPG);
 	void trajReplanMain();
 	int getType2DepNum(); // get the num of type 2 dependencies
 	int traj_replan_window = 1; // replan for traj_replan_window steps 
-	int getTrajStep(vector<pair<int,int>> & traj, int start_step);
+	int getHoldEndStep(vector<pair<int,int>> & traj, int start_step, int replan_window);
 	vector<pair<int,int>> getSimpTraj(vector<pair<int,int>> & traj);
 	int seed = 1;
 	int TRAJ_PLAN_OPTION = 2; // 0 - no replan; 1 - replan single agent; 2 - replan a group of agents; 
 	bool trajReplanSingle(int agentID, set<int> & finished_shelves, vector<vector<bool>> mapf_map, vector<vector<pair<int, int>>> & mapf_solution, TPG & TPG);
-	bool trajReplanGroup(int agentID, set<int> & finished_shelves, vector<vector<bool>> & mapf_map, vector<vector<pair<int, int>>> & mapf_solution, TPG & TPG);
-	bool rebuild_TPG;
+	bool trajReplanGroup(int agentID, set<int> & finished_shelves, vector<vector<bool>> & mapf_map, vector<vector<pair<int, int>>>  mapf_solution, TPG & TPG);
+	bool rebuild_TPG = true;
 	// just for debug
 	int TPG_build_count = 0;
 	int TPG_update_count = 0;
