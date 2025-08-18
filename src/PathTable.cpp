@@ -69,6 +69,8 @@ void PathTable::insertPathAllowAfter(int agent_id, vector<pair<int,int>> & path,
         if (table[loc].size() <= t + contrained_startTime_offset){
             table[loc].resize(t + 1 + contrained_startTime_offset , NO_AGENT);
         }
+
+    
             
         if (t <= hold_end_time){
             for (int t_occ = 0; t_occ <= t ; t_occ++) // mark all time steps after t as occupied / till t + 1 if one robust
@@ -76,9 +78,11 @@ void PathTable::insertPathAllowAfter(int agent_id, vector<pair<int,int>> & path,
                 table[loc][t_occ + contrained_startTime_offset] = agent_id;
                 // cout << "insertPathAllowAfter: loc = " << loc << " @ ( " << loc / num_of_cols << "," << loc % num_of_cols << " ) at time " << t_occ + contrained_startTime_offset << " for agent " << agent_id << endl;
             }
+            if (record_loc_time) loc_earlistT[loc] = contrained_startTime_offset;
         }
         else{
             table[loc][t + contrained_startTime_offset] = agent_id; 
+            if (record_loc_time) loc_earlistT[loc] = min(loc_earlistT[loc], contrained_startTime_offset + t);
             // cout << "insertPathAllowAfter: loc = " << loc << " @ ( " << loc / num_of_cols << "," << loc % num_of_cols << " ) at time " << t + contrained_startTime_offset << " for agent " << agent_id << endl;
         }
         

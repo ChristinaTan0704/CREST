@@ -428,3 +428,170 @@ void SpaceTimeAStar::releaseNodes()
 	allNodes_table.clear();
 }
 
+
+
+
+
+Path SpaceTimeAStar::findPathMaxCarry(const ConstraintTable& constraint_table, vector<int>& loc_earlistT, int start_timestep, int min_carry, int max_cost, int max_cost_simp)
+{
+    reset();
+    Path path;
+    if (constraint_table.constrained(start_location, 0))
+    {
+        return path;
+    }
+    auto holding_time = constraint_table.getHoldingTime(goal_location, constraint_table.length_min); // the earliest timestep that the agent can hold its goal location. The length_min is considered here.
+    auto static_timestep = constraint_table.getMaxTimestep() + 1; // everything is static after this timestep
+    auto last_target_collision_time = constraint_table.getLastCollisionTimestep(goal_location);
+    // generate start and add it to the OPEN & FOCAL list
+    auto h = max(max(my_heuristic[start_location], holding_time), last_target_collision_time + 1);
+    auto start = new AStarNode(start_location, start_timestep, h, nullptr, start_timestep, 0, 1, 1, true);
+    num_generated++;
+    start->in_openlist = true;
+    start->focal_handle_contiLen = focal_list_contiLen.push(start); // we only use focal list; no open list is used
+    allNodes_table.insert(start);
+    while (!focal_list_contiLen.empty())
+    {
+        auto* curr = focal_list_contiLen.top();
+        focal_list_contiLen.pop();
+        curr->in_openlist = false;
+        num_expanded++;
+        assert(curr->location >= 0);
+        // check if the popped node is a goal
+        if (curr->is_goal)
+        {
+            updatePath(curr, path);
+            break;
+        }
+        else if (curr->location == goal_location and // arrive at the goal location
+                 !curr->wait_at_goal and // not wait at the goal location
+                 curr->timestep >= holding_time) // the agent can hold the goal location afterward
+         {
+            int future_collisions = constraint_table.getFutureNumOfCollisions(curr->location, curr->timestep);
+            if (future_collisions == 0)
+            {
+                updatePath(curr, path);
+                break;
+            }
+            // generate a goal node
+            auto goal = new AStarNode(*curr);
+            goal->is_goal = true;
+            goal->parent = curr;
+            goal->num_of_conflicts += future_collisions;
+            goal->h_val = 0;
+            // try to retrieve it from the hash table
+            auto it = allNodes_table.find(goal);
+            if (it == allNodes_table.end())
+            {
+                goal->focal_handle_contiLen = focal_list_contiLen.push(goal);
+                goal->in_openlist = true;
+                num_generated++;
+                allNodes_table.insert(goal);
+            }
+            else // update existing node's if needed (only in the open_list)
+            {
+                auto existing_next = *it;
+                if (existing_next->num_of_conflicts > goal->num_of_conflicts ||
+                   (existing_next->num_of_conflicts == goal->num_of_conflicts &&
+                    existing_next->getFVal() > goal->getFVal()))
+                {
+                    assert(existing_next->in_openlist);
+                    existing_next->copy(*goal);	// update existing node
+                    focal_list_contiLen.update(existing_next->focal_handle_contiLen);
+                    num_generated++; // reopen is considered as a new node
+                }
+                delete (goal);
+            }
+        }
+        if (curr->timestep >= constraint_table.length_max)
+            continue;
+
+        auto next_locations = instance.getNeighbors(curr->location);
+        next_locations.emplace_back(curr->location);
+        for (int next_location : next_locations)
+        {
+			
+            int next_timestep = curr->timestep + 1;
+			int next_conti_len = curr->conti_len;
+			int next_continue_move = curr->continue_move;
+			int next_simp_g_val = curr->simp_g_val;
+			if (loc_earlistT[next_location] > next_timestep){ // if next location is not passed by any other agent
+				if (next_location != curr->location && curr->continue_move){ // if next location is different
+					next_conti_len += 1;
+				}
+			}
+			else{
+				next_continue_move = false;
+			}
+
+			if (next_location != curr->location){ // if next location is different, add one to the simplified g value
+				next_simp_g_val += 1;
+			}
+
+
+
+            if (constraint_table.constrained(next_location, next_timestep) ||
+                constraint_table.constrained(curr->location, next_location, next_timestep))
+                continue;
+
+            // compute cost to next_id via curr node
+            int next_g_val = curr->g_val + 1;
+            int next_h_val = my_heuristic[next_location];
+            if (next_g_val + next_h_val > constraint_table.length_max)
+                continue;
+
+			if ((!next_continue_move && next_conti_len < min_carry) || next_timestep + next_h_val > max_cost || next_simp_g_val + next_h_val > max_cost_simp){
+				continue; // if the conti_len is less than min_carry OR the cost of the path is larger than max_cost
+			}
+
+            auto num_conflicts = curr->num_of_conflicts +
+                    constraint_table.getNumOfConflictsForStep(curr->location, next_location, next_timestep);
+            if (num_conflicts == 0)
+                next_h_val = max(next_h_val, curr->getFVal() - next_g_val);  // path max
+            else
+                next_h_val = max(next_h_val, holding_time - next_g_val); // path max
+            // generate (maybe temporary) node
+            auto next = new AStarNode(next_location, next_g_val, next_h_val,
+                                      curr, next_timestep, num_conflicts, next_simp_g_val, next_conti_len, next_continue_move);
+
+            if (next_location == goal_location && curr->location == goal_location)
+                next->wait_at_goal = true;
+
+            // try to retrieve it from the hash table
+            auto it = allNodes_table.find(next);
+            if (it == allNodes_table.end())
+            {
+                next->focal_handle_contiLen = focal_list_contiLen.push(next);
+                next->in_openlist = true;
+                num_generated++;
+                allNodes_table.insert(next);
+                continue;
+            }
+            // update existing node's if needed (only in the open_list)
+
+            auto existing_next = *it;
+            if (existing_next->num_of_conflicts > next->num_of_conflicts  ||
+                (existing_next->num_of_conflicts == next->num_of_conflicts &&
+                existing_next->getFVal() > next->getFVal()))
+            {
+                if (!existing_next->in_openlist) // if its in the closed list (reopen)
+                {
+                    existing_next->copy(*next);
+                    existing_next->focal_handle_contiLen = focal_list_contiLen.push(existing_next);
+                    existing_next->in_openlist = true;
+                    num_generated++; // reopen is considered as a new node
+                }
+                else
+                {
+                    existing_next->copy(*next);	// update existing node
+                    focal_list_contiLen.update(existing_next->focal_handle_contiLen);
+                }
+            }
+
+            delete(next);  // not needed anymore -- we already generated it before
+        }  // end for loop that generates successors
+    }  // end while loop
+
+    releaseNodes();
+    return path;
+}

@@ -238,7 +238,7 @@ python /local-scratchb/jiaqit/exp/dd-mapd-lns/debug/result_check.py --option 3 -
 
 
 
-       /local-scratchf/jiaqit/exp/CoMAWR/CoMAWR -m /local-scratchb/jiaqit/exp/dd-mapd-lns/data/S24-2/11.map -a /local-scratchb/jiaqit/exp/dd-mapd-lns/data/S24-2/11.scen -k 8 --fut=10000 --skp=0 --bal=1 --suboptimality=1.8 --usepp=0 --mlapp=1 --initR=1 --logAll=1 --option 0 --switch 0 --adv_est true --replan_all false --debug false --overhead 0 --switch_simp_graph 1 --trail_threshold 5 --traj_replan_option 2 --heap_threshold 5  > waste/debug24S_new.log
+/local-scratchf/jiaqit/exp/CoMAWR/CoMAWR -m /local-scratchb/jiaqit/exp/dd-mapd-lns/data/S24-2/11.map -a /local-scratchb/jiaqit/exp/dd-mapd-lns/data/S24-2/11.scen -k 8 --fut=10000 --skp=0 --bal=1 --suboptimality=1.8 --usepp=0 --mlapp=1 --initR=1 --logAll=1 --option 0 --switch 0 --adv_est true --replan_all false --debug false --overhead 0 --switch_simp_graph 1 --trail_threshold 5 --traj_replan_option 2 --heap_threshold 5  > waste/debug24S_new.log
 
 
 

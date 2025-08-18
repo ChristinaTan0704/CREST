@@ -9,10 +9,6 @@ list<int> SingleAgentSolver::getNextLocations(int curr) const // including itsel
 }
 
 
-
-
-
-
 void SingleAgentSolver::compute_heuristics()
 {
 	struct Node

@@ -480,8 +480,9 @@ public:
 	vector<pair<int,int>> getSimpTraj(vector<pair<int,int>> & traj);
 	int seed = 1;
 	int TRAJ_PLAN_OPTION = 2; // 0 - no replan; 1 - replan single agent; 2 - replan a group of agents; 
-	bool trajReplanSingle(int agentID, set<int> & finished_shelves, vector<vector<bool>> mapf_map, vector<vector<pair<int, int>>> & mapf_solution, TPG & TPG);
-	bool trajReplanGroup(int agentID, set<int> & finished_shelves, vector<vector<bool>> & mapf_map, vector<vector<pair<int, int>>>  mapf_solution, TPG & TPG);
+	bool TRAJ_REPLAN = true;
+	bool trajReplanSingle(int taskID, set<int> & finished_shelves, vector<vector<bool>> & mapf_map, vector<vector<pair<int, int>>> & mapf_solution, TPG & TPG);
+	bool trajReplanGroup(int taskID, set<int> & finished_shelves, vector<vector<bool>> & mapf_map, vector<vector<pair<int, int>>>  mapf_solution, TPG & TPG);
 	bool rebuild_TPG = true;
 	// just for debug
 	int TPG_build_count = 0;

@@ -15,6 +15,9 @@ public:
 	bool wait_at_goal = false; // the action is to wait at the goal vertex or not. This is used for >lenghth constraints
     bool is_goal = false;
 	int traj_step = -1;
+	bool continue_move = true;
+	int simp_g_val = 0; // the g value of the simplified trajectory
+	int conti_len = -1;
 	int label = -1;
 	int conflict_step = 0; // the number of soft conflicts that this node has, i.e., the number of soft constraints that this node violates
 	// the following is used to comapre nodes in the OPEN list
@@ -48,11 +51,17 @@ public:
 					{
 						if (n1->h_val == n2->h_val)
 						{
-							if (n1->conflict_step == n2->conflict_step)
+							if (n1->conti_len == n2->conti_len)
 							{
-								return rand() % 2 == 0;   // break ties randomly
+								if (n1->conflict_step == n2->conflict_step)
+								{
+									return rand() % 2 == 0;   // break ties randomly
+								}
+								return n1->conflict_step <= n2->conflict_step;  // break ties towards larger conflict_step (occupied the trajectory location later on)
 							}
-							return n1->conflict_step <= n2->conflict_step;  // break ties towards larger conflict_step (occupied the trajectory location later on)
+							else{
+								return n1->conti_len < n2->conti_len;  // break ties towards larger conti_len 
+							}
 						}
 						return n1->h_val >= n2->h_val;  // break ties towards smaller h_vals (closer to goal location)
 					}
@@ -66,6 +75,28 @@ public:
 	};  // used by FOCAL (heap) to compare nodes (top of the heap has min number-of-conflicts)
 
 
+		// the following is used to compare nodes in the FOCAL list
+	struct secondary_compare_node_contiLen
+	{
+		bool operator()(const LLNode* n1, const LLNode* n2) const // returns true if n1 > n2
+		{
+			if (n1->conti_len == n2->conti_len)
+			{
+				if (n1->g_val + n1->h_val == n2->g_val + n2->h_val)
+				{
+					if (n1->h_val == n2->h_val)
+					{
+						return rand() % 2 == 0;   // break ties randomly
+					}
+					return n1->h_val >= n2->h_val;  // break ties towards smaller h_vals (closer to goal location)
+				}
+				return n1->g_val+n1->h_val >= n2->g_val+n2->h_val;  // break ties towards smaller f_vals (prefer shorter solutions)
+			}
+			else{
+				return n1->conti_len < n2->conti_len;  // break ties towards larger conti_len 
+			}
+		}
+	};  // used by FOCAL (heap) to compare nodes (top of the heap has min number-of-conflicts)
 	
 
 	LLNode() {}
@@ -75,6 +106,9 @@ public:
 	LLNode(int location, int g_val, int h_val, LLNode* parent, int timestep, int label, int traj_step) :
 		location(location), g_val(g_val), h_val(h_val), parent(parent), timestep(timestep), traj_step(traj_step),
 		label(label) {}
+	LLNode(int location, int g_val, int h_val, LLNode* parent, int timestep, int num_of_conflicts, int simp_g_val, int conti_len, bool continue_move) :
+		location(location), g_val(g_val), h_val(h_val), parent(parent), timestep(timestep), num_of_conflicts(num_of_conflicts), simp_g_val(simp_g_val), conti_len(conti_len),
+		continue_move(continue_move) {}
 	
 	LLNode(const LLNode& other) { copy(other); }
     ~LLNode()= default;
@@ -92,6 +126,8 @@ public:
 		traj_step = other.traj_step;
 		label = other.label;
 		conflict_step = other.conflict_step;
+		continue_move = other.continue_move;
+		simp_g_val = other.simp_g_val;
 	}
     inline int getFVal() const { return g_val + h_val; }
 };
@@ -113,6 +149,8 @@ public:
 	int start_location;
 	int goal_location;
 	int pickup_offset;
+	int num_of_cols;
+	int simp_g_val = 0; // the g value of the simplified trajectory
 	vector<int> my_heuristic;  // this is the precomputed heuristic for this agent
 	int compute_heuristic(int from, int to) const  // compute admissible heuristic between two locations
 	{
@@ -136,7 +174,15 @@ public:
     uint64_t getNumExpanded() const { return num_expanded; }
 	// int getStartLocation() const {return instance.start_locations[agent]; }
 	// int getGoalLocation() const {return instance.goal_locations[agent]; }
-	SingleAgentSolver(vector<vector<bool>>& map, pair<int,int> start_xy, pair<int,int> goal_xy, int pickup_offset){};
+	SingleAgentSolver(vector<vector<bool>>& map, pair<int,int> start_xy, pair<int,int> goal_xy, int pickup_offset){
+		num_of_cols = map[0].size();
+		pickup_offset = pickup_offset;
+		goal_location = linearizeCoordinate(goal_xy.first, goal_xy.second);
+		start_location = linearizeCoordinate(start_xy.first, start_xy.second);
+		compute_heuristics();
+		cout << "SIPP: start = " << start_location << " ( " << start_xy.first << "," << start_xy.second << ")"
+		     << ", goal = " << goal_location << " ( " << goal_xy.first << "," << goal_xy.second << ")" << " pickup_offset = " << pickup_offset << endl;
+	}
 	SingleAgentSolver(const Instance& instance, int agent) :
 		instance(instance), //agent(agent), 
 		start_location(instance.start_locations[agent]),
@@ -162,10 +208,12 @@ protected:
     uint64_t num_expanded = 0;
     uint64_t num_generated = 0;
     uint64_t num_reopened = 0;
+
+
 	int min_f_val; // minimal f value in OPEN
 	// int lower_bound; // Threshold for FOCAL
 	double w = 1; // suboptimal bound
-
+    inline int linearizeCoordinate(int row, int col) const { return (this->num_of_cols * row + col); }
 	void compute_heuristics();
 	int get_DH_heuristic(int from, int to) const { return abs(my_heuristic[from] - my_heuristic[to]); }
 };
