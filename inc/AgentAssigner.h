@@ -456,7 +456,7 @@ public:
 	int MoveAgents();
 	int MoveAgentsByStep(int move_timestep);
 	bool SingleAgentPlanPath(int agentID, int taskID);
-	bool SingleAgentPlanPathAdv(int agentID, int taskID);
+	bool SingleAgentPlanPathAdv(int agentID, int taskID, TPG & TPG);
 	void printTraj();
 	void printTrajTillPark();
 	int getFinishTime(int taskID, vector<int> & curTaskLoc);
@@ -481,8 +481,8 @@ public:
 	int seed = 1;
 	int TRAJ_PLAN_OPTION = 2; // 0 - no replan; 1 - replan single agent; 2 - replan a group of agents; 
 	bool TRAJ_REPLAN = true;
-	bool trajReplanSingle(int taskID, set<int> & finished_shelves, vector<vector<bool>> & mapf_map, vector<vector<pair<int, int>>> & mapf_solution, TPG & TPG);
-	bool trajReplanGroup(int taskID, set<int> & finished_shelves, vector<vector<bool>> & mapf_map, vector<vector<pair<int, int>>>  mapf_solution, TPG & TPG);
+	bool trajReplanSingle(int agentID, int taskID, vector<vector<pair<int, int>>>  mapf_solution, TPG & TPG);
+	bool trajReplanGroup(int taskID, vector<vector<pair<int, int>>>  mapf_solution, TPG & TPG);
 	bool rebuild_TPG = true;
 	// just for debug
 	int TPG_build_count = 0;

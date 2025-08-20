@@ -313,12 +313,10 @@ public:
 				// Check if this position is already occupied at this time
 				if (vertex_occupancy.find(pos) != vertex_occupancy.end()) {
 					// Vertex collision found between agent_i and vertex_occupancy[pos]
-					if (print_debug) {
 						std::cout << "Error : Vertex collision at time " << t 
 								  << " between agent " << agent_i 
 								  << " and agent " << vertex_occupancy[pos] 
 								  << " at position (" << pos.first << "," << pos.second << ")" << std::endl;
-					}
 					return false;
 				}
 				vertex_occupancy[pos] = agent_i;
@@ -345,13 +343,11 @@ public:
 					auto reverse_edge = std::make_pair(pos2, pos1);
 					if (edge_usage.find(reverse_edge) != edge_usage.end()) {
 						// Edge collision found between agent_i and edge_usage[reverse_edge]
-						if (print_debug) {
 							std::cout << "Error : Edge collision at time " << t 
 									  << " between agent " << agent_i 
 									  << " and agent " << edge_usage[reverse_edge]
 									  << " on edge (" << pos1.first << "," << pos1.second << ")-(" 
 									  << pos2.first << "," << pos2.second << ")" << std::endl;
-						}
 						return false;
 					}
 					
@@ -388,12 +384,11 @@ public:
 				// Check if this position is already occupied at this time
 				if (vertex_occupancy.find(pos) != vertex_occupancy.end()) {
 					// Vertex collision found between agent_i and vertex_occupancy[pos]
-					if (print_debug) {
-						std::cout << "Error : One robust check Vertex collision at time " << t 
-								  << " between agent " << agent_i 
-								  << " and agent " << vertex_occupancy[pos] 
-								  << " at position (" << pos.first << "," << pos.second << ")" << std::endl;
-					}
+					
+					std::cout << "Error : One robust check Vertex collision at time " << t 
+								<< " between agent " << agent_i 
+								<< " and agent " << vertex_occupancy[pos] 
+								<< " at position (" << pos.first << "," << pos.second << ")" << std::endl;
 					return false;
 				}
 				vertex_occupancy[pos] = agent_i;
@@ -406,21 +401,15 @@ public:
 					
 					if (vertex_occupancy.find(previous_pos) != vertex_occupancy.end() && vertex_occupancy[previous_pos] != agent_i) {
 						// One robust condition: if the position was occupied by another agent at the previous time step
-						if (print_debug) {
-							std::cout << "Error : One robust condition failed at time " << t 
-									  << " for agent " << agent_i 
-									  << " at position (" << pos.first << "," << pos.second << ")" 
-									  << " previously occupied by agent " << vertex_occupancy[previous_pos] 
-									  << " at time " << previous_t << std::endl;
-						}
+						std::cout << "Error : One robust condition failed at time " << t 
+									<< " for agent " << agent_i 
+									<< " at position (" << pos.first << "," << pos.second << ")" 
+									<< " previously occupied by agent " << vertex_occupancy[previous_pos] 
+									<< " at time " << previous_t << std::endl;
 						return false;
 					}
 					vertex_occupancy[previous_pos] = agent_i; // Update occupancy for the previous position
 				}
-				
-
-
-				
 			}
 		}
 	
@@ -444,13 +433,11 @@ public:
 					auto reverse_edge = std::make_pair(pos2, pos1);
 					if (edge_usage.find(reverse_edge) != edge_usage.end()) {
 						// Edge collision found between agent_i and edge_usage[reverse_edge]
-						if (print_debug) {
-							std::cout << "Edge collision at time " << t 
-									  << " between agent " << agent_i 
-									  << " and agent " << edge_usage[reverse_edge]
-									  << " on edge (" << pos1.first << "," << pos1.second << ")-(" 
-									  << pos2.first << "," << pos2.second << ")" << std::endl;
-						}
+						std::cout << "Edge collision at time " << t 
+									<< " between agent " << agent_i 
+									<< " and agent " << edge_usage[reverse_edge]
+									<< " on edge (" << pos1.first << "," << pos1.second << ")-(" 
+									<< pos2.first << "," << pos2.second << ")" << std::endl;
 						return false;
 					}
 					

@@ -727,7 +727,7 @@ void AgentAssigner::PlanPaths()
 		// IF end point can continue ; end time should available at the time arrived at that location ; "pickup_offset + release_offset" is beucase allowing the task to hold and wait, if it's (pickup_offset + release_offset) timestep we can already relase and pickup a nearby task
 		if (next_loc_avail_start != INT_MAX) // check if the next step of the task is reachable
 		{
-			int succ = SingleAgentPlanPathAdv(agentID, taskID);
+			int succ = SingleAgentPlanPathAdv(agentID, taskID, TPG);
 			if (succ)
 			{
 				agents_heap.makeAllMovable();
@@ -765,7 +765,7 @@ void AgentAssigner::PlanPaths()
 		}
 		else if (SWITCH > 0 && next_loc_avail_start == INT_MAX && SwitchableMain(taskID, taskPlannedStep[taskID] + 1)){
 			rebuild_TPG = true;
-			int succ = SingleAgentPlanPathAdv(agentID, taskID);
+			int succ = SingleAgentPlanPathAdv(agentID, taskID, TPG);
 			if (succ)
 			{
 				agents_heap.makeAllMovable();
@@ -777,7 +777,7 @@ void AgentAssigner::PlanPaths()
 				agents_heap.update({agentID, replan_agent.time, false, failed_count + 1});
 			}
 		}else if (TRAJ_PLAN_OPTION > 0 && next_loc_avail_start == INT_MAX && trajReplan(taskID, TPG)){
-			int succ = SingleAgentPlanPathAdv(agentID, taskID);
+			int succ = SingleAgentPlanPathAdv(agentID, taskID, TPG);
 			if (succ)
 			{
 				agents_heap.makeAllMovable();
@@ -835,8 +835,16 @@ int AgentAssigner::getType2SatTime(int taskID, int step)
 	return dep_sat_time; // the time when the task is available
 }
 
-bool AgentAssigner::SingleAgentPlanPathAdv(int agentID, int taskID)
+bool AgentAssigner::SingleAgentPlanPathAdv(int agentID, int taskID, TPG & TPG)
 {
+
+	if (rebuild_TPG){
+		TPG.build_TPG(graph_start_t, resultTrack, taskTrajInfo, task_startStep_in_graph, taskPlannedStep, curr_graph, taskStep2id, id2taskStep);
+		rebuild_TPG = false; // no need to update TPG again
+	}
+	auto single_replan_succ = trajReplanSingle(agentID, taskID, TPG.mapf, TPG);
+	cout << "trajReplanSingle for agent " << agentID << " task " << taskID << " succ " << single_replan_succ << endl;
+
 	auto start_time = std::chrono::system_clock::now();
 	pair<int, int> agent_curr_loc = getAgentLoc(agentID);
 	bool matched_agent_first_plan = (agentID == matched_agent && !matched_planned); // if the agent is the matched agent and not planned yet
@@ -981,7 +989,12 @@ bool AgentAssigner::SingleAgentPlanPathAdv(int agentID, int taskID)
 		}
 		agentDummyPaths[agentID] = dummyPath;		 // update the dummy path for the agent
 		taskPlannedStep[taskID] = futureShelfTrajStep.back(); // update the task planned step to the last step of the carrying path
-		if (taskPlannedStep[taskID] == taskTrajInfo[taskID].size() - 1) finished_shelves.insert(taskID); // add the task to the finished shelves
+		if (taskPlannedStep[taskID] == taskTrajInfo[taskID].size() - 1){
+			finished_shelves.insert(taskID);
+			auto shelf_loc = taskTrajInfo[taskID].back().loc;
+			lowMap_with_shelves[shelf_loc.first][shelf_loc.second] = true;
+		} 
+		
 	}
 
 	if (print_debug)
@@ -1027,6 +1040,7 @@ bool AgentAssigner::SingleAgentPlanPathAdv(int agentID, int taskID)
 		cout << "agent " << agentID << " resultTrack size : " << resultTrack[agentID].size() << endl;
 	}
 
+	exit(0); // TODO del
 	return succ;
 }
 
@@ -1760,7 +1774,6 @@ bool AgentAssigner::trajReplan(int taskID, TPG & TPG)
 {
 
 	cout << " replan path to realse constrained point" << endl;
-	printTrajTillPark(); // TODO del
 	auto start_time = std::chrono::system_clock::now();
 	if (rebuild_TPG){
 		TPG_build_count += 1; // increase the TPG build count
@@ -1784,19 +1797,10 @@ bool AgentAssigner::trajReplan(int taskID, TPG & TPG)
 		}
 	}
 	
-	for (int shelf_i = 0; shelf_i < taskNum; ++shelf_i)
-	{
-		if (taskPlannedStep[shelf_i] == taskTrajInfo[shelf_i].size() - 1)
-		{
-			finished_shelves.insert(shelf_i);
-			auto shelf_loc = taskTrajInfo[shelf_i].back().loc;
-			lowMap_with_shelves[shelf_loc.first][shelf_loc.second] = true;
-		}
-	}
 
 	start_time = std::chrono::system_clock::now();
 	bool replan_succ = false;
-	replan_succ = trajReplanGroup(taskID, finished_shelves, lowMap_with_shelves, TPG.mapf, TPG);
+	replan_succ = trajReplanGroup(taskID, TPG.mapf, TPG);
 	debug_time["trajRelan -- planpath total"] += std::chrono::duration<double>(std::chrono::system_clock::now() - start_time).count(); // update the time for trajReplan
 
 	if (replan_succ){
@@ -1810,11 +1814,11 @@ bool AgentAssigner::trajReplan(int taskID, TPG & TPG)
 }
 
 
-bool AgentAssigner::trajReplanGroup(int taskID, set<int> &finished_shelves, vector<vector<bool>> & mapf_map, vector<vector<pair<int, int>>> mapf_solution, TPG &TPG)
+bool AgentAssigner::trajReplanGroup(int taskID, vector<vector<pair<int, int>>> mapf_solution, TPG &TPG)
 {
 	auto build_table_start_time = std::chrono::system_clock::now();
 
-	SIPP path_planner(mapf_map, mapf_solution[taskID][0], mapf_solution[taskID].back(), pickup_offset);
+	SIPP path_planner(lowMap_with_shelves, mapf_solution[taskID][0], mapf_solution[taskID].back(), pickup_offset);
 
 	// build PathTable
 	PathTable path_table(path_planner.map_size);
@@ -2370,12 +2374,11 @@ int AgentAssigner::getHoldEndStep(vector<pair<int, int>> &traj, int start_step, 
 
 
 
-/*
-bool AgentAssigner::trajReplanSingle(int taskID, set<int> &finished_shelves, vector<vector<bool>> & mapf_map, vector<vector<pair<int, int>>> & mapf_solution, TPG &TPG)
+bool AgentAssigner::trajReplanSingle(int agentID, int taskID, vector<vector<pair<int, int>>>  mapf_solution, TPG & TPG)
 {
 	auto build_table_start_time = std::chrono::system_clock::now();
 
-	SpaceTimeAStar path_planner(mapf_map, mapf_solution[taskID][TPG.shelf_constrain_mapfStep[taskID]], mapf_solution[taskID].back(), pickup_offset);
+	SpaceTimeAStar path_planner(lowMap_with_shelves, mapf_solution[taskID][TPG.shelf_constrain_mapfStep[taskID]], mapf_solution[taskID].back(), pickup_offset);
 
 	// build PathTable
 	PathTable path_table(path_planner.map_size, true);
@@ -2393,11 +2396,14 @@ bool AgentAssigner::trajReplanSingle(int taskID, set<int> &finished_shelves, vec
 	bool replan_succ = true;
 
 	auto sipp_start_time = std::chrono::system_clock::now();
-	// Path SpaceTimeAStar::findPathMaxCarry(const ConstraintTable& constraint_table, vector<int>& loc_earlistT, int start_timestep, int min_carry, int max_cost, int max_cost_simp)
-	// TODO update min_carry and check if those start from start time 
-	auto new_traj = path_planner.findPathMaxCarry(constraint_table, path_table.loc_earlistT, TPG.shelf_constrain_mapfStep[taskID], 0, mapf_solution[taskID].size(), taskTrajInfo[taskID].size() - 1);
-	cout << "replan path for shelf " << taskID << " SIPP traj start time : " << TPG.shelf_constrain_mapfStep[taskID] << endl;
-	debug_time["trajRelan -- SIPP total"] += std::chrono::duration<double>(std::chrono::system_clock::now() - sipp_start_time).count();
+	bool continue_carrying = (taskID == get<1>(resultTrack[agentID].back()) && get<0>(resultTrack[agentID].back()) == taskTrajInfo[taskID][taskPlannedStep[taskID]].loc && get<3>(resultTrack[agentID].back()) == taskPlannedStep[taskID]);		// if the agent is carrying the same task as the matched task and already planned
+	int agent_start_time = resultTrack[agentID].size() - 1;							// the time when the agent starts to plan the path
+	if (continue_carrying)
+	{
+		agent_start_time -= release_offset;
+	}
+	auto [task_end_step, task_earliest_start] = getFinishTimeAdv(agentID, taskID, agent_start_time, continue_carrying);
+	auto new_traj = path_planner.findPathMaxCarry(constraint_table, path_table.loc_earlistT, TPG.shelf_constrain_mapfStep[taskID], task_end_step - taskPlannedStep[taskID] + 1, mapf_solution[taskID].size(), taskTrajInfo[taskID].size() - taskPlannedStep[taskID]);
 	if (new_traj.size() == 0)
 	{
 		cout << "Warning : path planner failed to find a path for shelf " << taskID << endl;
@@ -2405,7 +2411,12 @@ bool AgentAssigner::trajReplanSingle(int taskID, set<int> &finished_shelves, vec
 	}
 	else
 	{
-		auto new_path = path_planner.formatPath(new_traj, true);
+		// auto new_path = path_planner.formatPath(new_traj, true);
+		vector<pair<int, int>> new_path;
+		for (auto &step : new_traj)
+		{
+			new_path.push_back({step.location % path_planner.num_of_cols, step.location / path_planner.num_of_cols});
+		}
 		// add the path before contrain to the beginning
 		auto reserved_path = mapf_solution[taskID];
 		reserved_path.resize(TPG.shelf_constrain_mapfStep[taskID]); 
@@ -2420,20 +2431,19 @@ bool AgentAssigner::trajReplanSingle(int taskID, set<int> &finished_shelves, vec
 			cout << endl;
 		}
 
-		int shelf_i = new_path.first;
-		auto simp_path = getSimpTraj(new_path.second);
-		auto ori_simp_path = getSimpTraj(mapf_solution[shelf_i]);
-		int ori_size = mapf_solution[shelf_i].size();
-		mapf_solution[shelf_i].clear();
-		mapf_solution[shelf_i] = new_path.second; // update the mapf_solution with the new path
+		auto simp_path = getSimpTraj(new_path);
+		auto ori_simp_path = getSimpTraj(mapf_solution[taskID]);
+		int ori_size = mapf_solution[taskID].size();
+		mapf_solution[taskID].clear();
+		mapf_solution[taskID] = new_path; // update the mapf_solution with the new path
 		
-		if (simp_path.size() > ori_simp_path.size() || new_path.second.size() > mapf_solution[shelf_i].size())
+		if (simp_path.size() > ori_simp_path.size() || new_path.size() > mapf_solution[taskID].size())
 		{
-			cout << "Warning : new path for shelf " << shelf_i << " is longer than the original path, new path size " << simp_path.size() << " > original path size " << ori_simp_path.size() << endl;
+			cout << "Warning : new path for shelf " << taskID << " is longer than the original path, new path size " << simp_path.size() << " > original path size " << ori_simp_path.size() << endl;
 			replan_succ = false;
 		}
 		else{
-			cout << "replan shelf traj okay " << shelf_i << " with new simp path size " << simp_path.size() << " <= original simp path size " << ori_simp_path.size() << " and new traj size "  << mapf_solution[shelf_i].size() << " ori " << ori_size << endl;
+			cout << "replan shelf traj okay " << taskID << " with new simp path size " << simp_path.size() << " <= original simp path size " << ori_simp_path.size() << " and new traj size "  << mapf_solution[taskID].size() << " ori " << ori_size << endl;
 		}
 	}
 	
@@ -2675,13 +2685,13 @@ bool AgentAssigner::trajReplanSingle(int taskID, set<int> &finished_shelves, vec
 					int to_shelfID = sameLoc[loc.first][loc.second][to_idx].second;
 					int to_shelfTime = sameLoc[loc.first][loc.second][to_idx].first;
 					// only update the taskTrajInfo and curr_graph if the from_shelfID OR to_shelfID are in the removal_vec
-					if (from_shelfID != to_shelfID && (find(removal_vec.begin(), removal_vec.end(), from_shelfID) != removal_vec.end() || find(removal_vec.begin(), removal_vec.end(), to_shelfID) != removal_vec.end()))
+					if (from_shelfID != to_shelfID && (from_shelfID == taskID || to_shelfID == taskID))
 					{
 
 						int from_step;
 						int to_step;
 
-						if (find(removal_vec.begin(), removal_vec.end(), from_shelfID) == removal_vec.end())
+						if (from_shelfID != taskID) // get the original step for the shelf in the mapf_solution
 						{
 							from_step = TPG.mapf_oriStep[from_shelfID][from_shelfTime] + 1; // get the original step for the shelf in the mapf_solution
 						}
@@ -2690,7 +2700,7 @@ bool AgentAssigner::trajReplanSingle(int taskID, set<int> &finished_shelves, vec
 							from_step = mapfStep_simpStep[from_shelfID][from_shelfTime] + 1; // get the simplified step for the shelf in the mapf_solution
 						}
 
-						if (find(removal_vec.begin(), removal_vec.end(), to_shelfID) == removal_vec.end())
+						if (to_shelfID != taskID) // get the original step for the shelf in the mapf_solution
 						{
 							to_step = TPG.mapf_oriStep[to_shelfID][to_shelfTime]; // get the original step for the shelf in the mapf_solution
 						}
@@ -2821,4 +2831,3 @@ bool AgentAssigner::trajReplanSingle(int taskID, set<int> &finished_shelves, vec
 	return replan_succ;
 }
 
-*/

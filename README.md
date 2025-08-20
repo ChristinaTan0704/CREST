@@ -243,3 +243,19 @@ python /local-scratchb/jiaqit/exp/dd-mapd-lns/debug/result_check.py --option 3 -
 
 
         python /local-scratchb/jiaqit/exp/dd-mapd-lns/debug/result_check.py --option 3 --overhead 0 --file_path  waste/debug24S_new.log
+
+
+
+
+/home/jiaqit/exp/ddmapd-adv/CoMAWR -m /home/jiaqit/exp/data/S24-2/11.map -a /home/jiaqit/exp/data/S24-2/11.scen -k 8 --fut=10000 --skp=0 --bal=1 --suboptimality=1.8 --usepp=0 --mlapp=1 --initR=1 --logAll=1 --option 0 --switch 0 --adv_est true --replan_all false --debug false --overhead 0 --switch_simp_graph 1 --trail_threshold 5 --traj_replan_option 0 --heap_threshold 5  > waste/debug24S_new.log
+
+
+
+ python /home/jiaqit/exp/dd-mapd-lns/debug/result_check.py --option 3 --overhead 0 --file_path  waste/debug24S_new.log
+
+
+
+ /home/jiaqit/exp/ddmapd-adv/CoMAWR -m /home/jiaqit/exp/data/S24-2/11.map -a /home/jiaqit/exp/data/S24-2/11.scen -k 8 --fut=10000 --skp=0 --bal=1 --suboptimality=1.8 --usepp=0 --mlapp=1 --initR=1 --logAll=1 --option 0 --switch 0 --adv_est true --replan_all false --debug true --overhead 0 --switch_simp_graph 1 --trail_threshold 5 --traj_replan_option 0 --heap_threshold 5  > waste/debug24S_new.log
+
+
+ /home/jiaqit/exp/ddmapd-adv/CoMAWR -m /home/jiaqit/exp/data/S24-2/11.map -a /home/jiaqit/exp/data/S24-2/11.scen -k 8 --fut=10000 --skp=0 --bal=1 --suboptimality=1.8 --usepp=0 --mlapp=1 --initR=1 --logAll=1 --option 1 --switch 0 --adv_est true --replan_all false --debug true --overhead 0 --switch_simp_graph 1 --trail_threshold 5 --traj_replan_option 0 --heap_threshold 5  > waste/debug24S_new.log

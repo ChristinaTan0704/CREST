@@ -150,6 +150,7 @@ public:
 	int goal_location;
 	int pickup_offset;
 	int num_of_cols;
+	int num_of_rows;
 	int simp_g_val = 0; // the g value of the simplified trajectory
 	vector<int> my_heuristic;  // this is the precomputed heuristic for this agent
 	int compute_heuristic(int from, int to) const  // compute admissible heuristic between two locations
@@ -172,17 +173,19 @@ public:
 	list<int> getNextLocations(int curr) const; // including itself and its neighbors
 	list<int> getNeighbors(int curr) const { return instance.getNeighbors(curr); }
     uint64_t getNumExpanded() const { return num_expanded; }
+
 	// int getStartLocation() const {return instance.start_locations[agent]; }
 	// int getGoalLocation() const {return instance.goal_locations[agent]; }
 	SingleAgentSolver(vector<vector<bool>>& map, pair<int,int> start_xy, pair<int,int> goal_xy, int pickup_offset){
 		num_of_cols = map[0].size();
+		num_of_rows = map.size();
 		pickup_offset = pickup_offset;
 		goal_location = linearizeCoordinate(goal_xy.first, goal_xy.second);
 		start_location = linearizeCoordinate(start_xy.first, start_xy.second);
-		compute_heuristics();
 		cout << "SIPP: start = " << start_location << " ( " << start_xy.first << "," << start_xy.second << ")"
 		     << ", goal = " << goal_location << " ( " << goal_xy.first << "," << goal_xy.second << ")" << " pickup_offset = " << pickup_offset << endl;
 	}
+
 	SingleAgentSolver(const Instance& instance, int agent) :
 		instance(instance), //agent(agent), 
 		start_location(instance.start_locations[agent]),

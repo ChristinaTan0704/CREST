@@ -19,10 +19,9 @@ public:
 		
 		LLNode* parent, int timestep, int num_of_conflicts) :
 		LLNode(loc, g_val, h_val, parent, timestep, num_of_conflicts) {}
-	AStarNode(int location, int g_val, int h_val, LLNode* parent, int timestep, int num_of_conflicts, int simp_g_val, int conti_len, bool continue_move) :
+	AStarNode(int location, int g_val, int h_val, LLNode* parent, int timestep, int num_of_conflicts, int simp_g_val, int conti_len, bool continue_move):
 		LLNode(location, g_val, h_val, parent, timestep, num_of_conflicts, simp_g_val, conti_len, continue_move) {}
-		// location(location), g_val(g_val), h_val(h_val), parent(parent), timestep(timestep), num_of_conflicts(num_of_conflicts), simp_g_val(simp_g_val), conti_len(conti_len),
-		// continue_move(continue_move) {}
+
 
 	
 
@@ -50,7 +49,10 @@ public:
                         s1->location == s2->location &&
                         s1->timestep == s2->timestep &&
 						s1->wait_at_goal == s2->wait_at_goal &&
-						s1->is_goal == s2->is_goal);
+						s1->is_goal == s2->is_goal &&
+						s1->continue_move == s2->continue_move &&
+						s1->simp_g_val == s2->simp_g_val &&
+						s1->conti_len == s2->conti_len );
 		}
 	};
 };
@@ -67,6 +69,8 @@ public:
 	// Returns a shortest path that satisfies the constraints of the give node  while
 	// minimizing the number of internal conflicts (that is conflicts with known_paths for other agents found so far).
 	// lowerbound is an underestimation of the length of the path in order to speed up the search.
+	vector<bool> my_map;
+	int map_size;
 	Path findOptimalPath(const HLNode& node, const ConstraintTable& initial_constraints,
 						const vector<Path*>& paths, int agent, int lower_bound);
 
@@ -87,18 +91,25 @@ public:
 
 	SpaceTimeAStar(const Instance& instance, int agent):
 		SingleAgentSolver(instance, agent) {}
+	SpaceTimeAStar(vector<vector<bool>>& map, pair<int,int> start_xy, pair<int,int> goal_xy, int pickup_offset):
+	SingleAgentSolver(map, start_xy, goal_xy, pickup_offset){
+			for (int i = 0; i < map.size(); i++)
+			{
+				for (int j = 0; j < map[i].size(); j++)
+				{
+					if (!map[i][j])
+						my_map.push_back(false);
+					else
+						my_map.push_back(true);
+				}
+			}
 
-	SpaceTimeAStar(vector<vector<bool>>& map, pair<int,int> start_xy, pair<int,int> goal_xy, int pickup_offset): 
-		SingleAgentSolver(map, start_xy, goal_xy, pickup_offset){
-			// add safe locations 
-			this->num_of_rows = map.size();
-			this->num_of_cols = map[0].size();
-			this->map_size = num_of_rows*num_of_cols;
-		}
+			map_size = my_map.size();
+			compute_heuristicsAstar();
+	}
 
 
 private:
-	inline int linearizeCoordinate(int row, int col) const { return (this->num_of_cols * row + col); }
 	// define typedefs and handles for heap
 	typedef pairing_heap< AStarNode*, compare<AStarNode::compare_node> > heap_open_t;
 	typedef pairing_heap< AStarNode*, compare<AStarNode::secondary_compare_node> > heap_focal_t;
@@ -106,9 +117,7 @@ private:
 	heap_open_t open_list;
 	heap_focal_t focal_list;
 	heap_focal_t_contiLen focal_list_contiLen;
-	int num_of_cols;
-	int num_of_rows;
-	int map_size;
+	
 	int pickup_offset;
 	bool continue_move = true;
 	int conti_len = -1;
@@ -124,5 +133,90 @@ private:
 	inline AStarNode* popNode();
 	inline void pushNode(AStarNode* node);
 	void releaseNodes();
+
+	inline bool validMove(int curr, int next) const
+    {
+        if (next < 0 || next >= map_size)
+            return false;
+        if (my_map[next])
+            return false;
+        return getManhattanDistance(curr, next) < 2;
+    }
+	inline int getManhattanDistance(int loc1, int loc2) const
+    {
+        int loc1_x = getRowCoordinate(loc1);
+        int loc1_y = getColCoordinate(loc1);
+        int loc2_x = getRowCoordinate(loc2);
+        int loc2_y = getColCoordinate(loc2);
+        return abs(loc1_x - loc2_x) + abs(loc1_y - loc2_y);
+    }
+
+
+	inline int linearizeCoordinate(int row, int col) const { return ( num_of_cols * row + col); }
+	inline int getRowCoordinate(int id) const { return id / num_of_cols; }
+    inline int getColCoordinate(int id) const { return id % num_of_cols; }
+
+	inline int getManhattanDistanceXY(pair<int,int> loc1, pair<int,int> loc2) const
+    {
+        return abs(loc1.first - loc2.first) + abs(loc1.second - loc2.second);
+    }
+
+
+	list<int> getNeighbors(int curr) const
+	{
+		list<int> neighbors;
+		int candidates[4] = {curr + 1, curr - 1, curr + num_of_cols, curr - num_of_cols};
+		for (int next : candidates)
+		{
+			if (validMove(curr, next))
+				neighbors.emplace_back(next);
+		}
+		return neighbors;
+	}
+
+	void compute_heuristicsAstar()
+	{
+		struct Node
+		{
+			int location;
+			int value;
+
+			Node() = default;
+			Node(int location, int value) : location(location), value(value) {}
+			// the following is used to compare nodes in the OPEN list
+			struct compare_node
+			{
+				// returns true if n1 > n2 (note -- this gives us *min*-heap).
+				bool operator()(const Node &n1, const Node &n2) const
+				{
+					return n1.value >= n2.value;
+				}
+			}; // used by OPEN (heap) to compare nodes (top of the heap has min f-val, and then highest g-val)
+		};
+
+		my_heuristic.resize(map_size, MAX_TIMESTEP);
+
+		// generate a heap that can save nodes (and a open_handle)
+		boost::heap::pairing_heap<Node, boost::heap::compare<Node::compare_node>> heap;
+
+		Node root(goal_location, 0);
+		my_heuristic[goal_location] = 0;
+		heap.push(root); // add root to heap
+		while (!heap.empty())
+		{
+			Node curr = heap.top();
+			heap.pop();
+			for (int next_location : getNeighbors(curr.location))
+			{
+				if (my_heuristic[next_location] > curr.value + 1)
+				{
+					my_heuristic[next_location] = curr.value + 1;
+					Node next(next_location, curr.value + 1);
+					heap.push(next);
+				}
+			}
+		}
+	}
+
 
 };
