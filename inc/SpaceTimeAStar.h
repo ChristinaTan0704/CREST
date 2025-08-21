@@ -19,8 +19,8 @@ public:
 		
 		LLNode* parent, int timestep, int num_of_conflicts) :
 		LLNode(loc, g_val, h_val, parent, timestep, num_of_conflicts) {}
-	AStarNode(int location, int g_val, int h_val, LLNode* parent, int timestep, int num_of_conflicts, int simp_g_val, int conti_len, bool continue_move):
-		LLNode(location, g_val, h_val, parent, timestep, num_of_conflicts, simp_g_val, conti_len, continue_move) {}
+	AStarNode(int location, int g_val, int h_val, LLNode* parent, int timestep, int num_of_conflicts, int simp_g_val, int conti_len, int fut_conti_len, bool continue_move):
+		LLNode(location, g_val, h_val, parent, timestep, num_of_conflicts, simp_g_val, conti_len, fut_conti_len, continue_move) {}
 
 
 	
@@ -52,7 +52,9 @@ public:
 						s1->is_goal == s2->is_goal &&
 						s1->continue_move == s2->continue_move &&
 						s1->simp_g_val == s2->simp_g_val &&
-						s1->conti_len == s2->conti_len );
+						s1->conti_len == s2->conti_len &&
+						s1->fut_conti_len == s2->fut_conti_len
+					);
 		}
 	};
 };
@@ -78,7 +80,7 @@ public:
     // Returns a path that satisfies the constraint_table while
     // minimizing the number of conflicts with constraint_table, breaking ties by the path length.
     Path findPath(const ConstraintTable& constraint_table);
-    Path findPathMinCost(const ConstraintTable& constraint_table, vector<int>& loc_earlistT, int start_timestep=0, int min_carry=0);
+    Path findPathMinCost(const ConstraintTable& constraint_table, vector<int>& loc_earlistT, int start_timestep=0, int min_carry=0, int max_cost=0, int max_cost_simp=0);
     Path findPathMaxCarry(const ConstraintTable& constraint_table, vector<int>& loc_earlistT, int start_timestep=0, int min_carry=0, int max_cost=0, int max_cost_simp=0);
 
 	pair<Path, int> findSuboptimalPath(const HLNode& node, const ConstraintTable& initial_constraints,
@@ -122,6 +124,7 @@ private:
 	bool continue_move = true;
 	int conti_len = -1;
 	int simp_g_val = 0; // the g value of the simplified trajectory
+	int fut_conti_len = 0; // the future carrying length
 
 	// define typedef for hash_map
 	typedef unordered_set<AStarNode*, AStarNode::NodeHasher, AStarNode::eqnode> hashtable_t;

@@ -18,6 +18,7 @@ public:
 	bool continue_move = true;
 	int simp_g_val = 0; // the g value of the simplified trajectory
 	int conti_len = -1;
+	int fut_conti_len = 0; // estimate future continue carrying length
 	int label = -1;
 	int conflict_step = 0; // the number of soft conflicts that this node has, i.e., the number of soft constraints that this node violates
 	// the following is used to comapre nodes in the OPEN list
@@ -51,16 +52,26 @@ public:
 					{
 						if (n1->h_val == n2->h_val)
 						{
-							if (n1->conti_len == n2->conti_len)
-							{
-								if (n1->conflict_step == n2->conflict_step)
+							if (n1->simp_g_val == n2->simp_g_val){
+								if (n1->conti_len + n1->fut_conti_len == n2->conti_len + n2-> fut_conti_len)
 								{
-									return rand() % 2 == 0;   // break ties randomly
+									if (n1->conti_len == n2->conti_len){
+										if (n1->conflict_step == n2->conflict_step)
+										{
+											return rand() % 2 == 0;   // break ties randomly
+										}
+										return n1->conflict_step <= n2->conflict_step;  // break ties towards larger conflict_step (occupied the trajectory location later on)
+									}
+									else{
+										return n1->conti_len < n2->conti_len;  // break ties towards larger conti_len
+									}
 								}
-								return n1->conflict_step <= n2->conflict_step;  // break ties towards larger conflict_step (occupied the trajectory location later on)
+								else{
+									return n1->conti_len + n1->fut_conti_len < n2->conti_len + n2->fut_conti_len;  // break ties towards larger conti_len
+								}
 							}
 							else{
-								return n1->conti_len < n2->conti_len;  // break ties towards larger conti_len 
+								return n1->simp_g_val < n2->simp_g_val;  // break ties towards larger simp_g_val
 							}
 						}
 						return n1->h_val >= n2->h_val;  // break ties towards smaller h_vals (closer to goal location)
@@ -80,20 +91,27 @@ public:
 	{
 		bool operator()(const LLNode* n1, const LLNode* n2) const // returns true if n1 > n2
 		{
-			if (n1->conti_len == n2->conti_len)
+			if (n1->conti_len + n1->fut_conti_len == n2->conti_len + n2->fut_conti_len)
 			{
-				if (n1->g_val + n1->h_val == n2->g_val + n2->h_val)
-				{
-					if (n1->h_val == n2->h_val)
+				if (n1->conti_len == n2->conti_len){
+					
+					if (n1->g_val + n1->h_val == n2->g_val + n2->h_val)
 					{
-						return rand() % 2 == 0;   // break ties randomly
+						if (n1->h_val == n2->h_val)
+						{
+							if (n1->simp_g_val == n2->simp_g_val){
+								return rand() % 2 == 0;   // break ties randomly
+							}
+							return n1->simp_g_val < n2->simp_g_val;  // break ties towards larger simp_g_val
+						}
+						return n1->h_val >= n2->h_val;  // break ties towards smaller h_vals (closer to goal location)
 					}
-					return n1->h_val >= n2->h_val;  // break ties towards smaller h_vals (closer to goal location)
+					return n1->g_val+n1->h_val >= n2->g_val+n2->h_val;  // break ties towards smaller f_vals (prefer shorter solutions)
 				}
-				return n1->g_val+n1->h_val >= n2->g_val+n2->h_val;  // break ties towards smaller f_vals (prefer shorter solutions)
+				return n1->conti_len < n2->conti_len;  // break ties towards larger conti_len
 			}
 			else{
-				return n1->conti_len < n2->conti_len;  // break ties towards larger conti_len 
+				return n1->conti_len + n1->fut_conti_len < n2->conti_len + n2->fut_conti_len;  // break ties towards larger conti_len
 			}
 		}
 	};  // used by FOCAL (heap) to compare nodes (top of the heap has min number-of-conflicts)
@@ -106,8 +124,8 @@ public:
 	LLNode(int location, int g_val, int h_val, LLNode* parent, int timestep, int label, int traj_step) :
 		location(location), g_val(g_val), h_val(h_val), parent(parent), timestep(timestep), traj_step(traj_step),
 		label(label) {}
-	LLNode(int location, int g_val, int h_val, LLNode* parent, int timestep, int num_of_conflicts, int simp_g_val, int conti_len, bool continue_move) :
-		location(location), g_val(g_val), h_val(h_val), parent(parent), timestep(timestep), num_of_conflicts(num_of_conflicts), simp_g_val(simp_g_val), conti_len(conti_len),
+	LLNode(int location, int g_val, int h_val, LLNode* parent, int timestep, int num_of_conflicts, int simp_g_val, int conti_len, int fut_conti_len, bool continue_move) :
+		location(location), g_val(g_val), h_val(h_val), parent(parent), timestep(timestep), num_of_conflicts(num_of_conflicts), simp_g_val(simp_g_val), conti_len(conti_len), fut_conti_len(fut_conti_len),
 		continue_move(continue_move) {}
 	
 	LLNode(const LLNode& other) { copy(other); }
@@ -128,6 +146,8 @@ public:
 		conflict_step = other.conflict_step;
 		continue_move = other.continue_move;
 		simp_g_val = other.simp_g_val;
+		fut_conti_len = other.fut_conti_len;
+		conti_len = other.conti_len;
 	}
     inline int getFVal() const { return g_val + h_val; }
 };

@@ -22,8 +22,10 @@ int main(int argc, char** argv)
 	desc.add_options()
 		("help", "produce help message")
 		// advanced 
+		("heu_option", po::value<int>()->default_value(0), "")
+		("singleReplan_option", po::value<int>()->default_value(0), "")
 		("traj_replan_option", po::value<int>()->default_value(0), "(0) no replan; (1) replan all agents; (2) replan only the finished / blocked agents")
-		("heap_threshold", po::value<int>()->default_value(3), "(0) no replan; (1) replan all agents; (2) replan only the finished / blocked agents")
+		("heap_threshold", po::value<int>()->default_value(3), "")
 		("switch", po::value<int>()->default_value(2), "(0) non-switchable ; (1) simple switchable for one edge (2) advanced switchable by breaking cycle")
 		("complete", po::value<bool>()->default_value(true), "gaurantee completeness or not")
 		("option", po::value<int>()->default_value(0), "(0) original verion, replan free agent when state change (1) greedy match ")
@@ -246,7 +248,7 @@ int main(int argc, char** argv)
 	agentAssigner.trail_threshold = vm["trail_threshold"].as<int>();
 	agentAssigner.TRAJ_PLAN_OPTION = vm["traj_replan_option"].as<int>();
 	agentAssigner.heap_threshold = vm["heap_threshold"].as<int>();
-
+	agentAssigner.SINGLE_REPLAN_OPTION = vm["singleReplan_option"].as<int>();
 
 	agentAssigner.Run();
 	// }

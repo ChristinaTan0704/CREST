@@ -433,10 +433,10 @@ void SpaceTimeAStar::releaseNodes()
 
 
 
-Path SpaceTimeAStar::findPathMaxCarry(const ConstraintTable& constraint_table, vector<int>& loc_earlistT, int start_timestep, int min_carry, int max_cost, int max_cost_simp)
+Path SpaceTimeAStar::findPathMinCost(const ConstraintTable& constraint_table, vector<int>& loc_earlistT, int start_timestep, int min_carry, int max_cost, int max_cost_simp)
 {
-    bool print_debug = true; // TODO false;
-    cout << "findPathMaxCarry called with min_carry: " << min_carry << ", max_cost: " << max_cost << ", max_cost_simp: " << max_cost_simp << " start_timestep: " << start_timestep << endl;
+    bool print_debug = false; // TODO false;
+    cout << "findPathMinCost called with min_carry: " << min_carry << ", max_cost: " << max_cost << ", max_cost_simp: " << max_cost_simp << " start_timestep: " << start_timestep << endl;
     reset();
     Path path;
     if (constraint_table.constrained(start_location, 0))
@@ -448,8 +448,217 @@ Path SpaceTimeAStar::findPathMaxCarry(const ConstraintTable& constraint_table, v
     auto last_target_collision_time = constraint_table.getLastCollisionTimestep(goal_location);
     // generate start and add it to the OPEN & FOCAL list
     auto h = max(max(my_heuristic[start_location], holding_time), last_target_collision_time + 1);
-    // AStarNode(int location, int g_val, int h_val, LLNode* parent, int timestep, int num_of_conflicts, int simp_g_val, int conti_len, bool continue_move)
-    auto start = new AStarNode(start_location, start_timestep, h, nullptr, start_timestep, 0, 1, 1, true);
+    // AStarNode(int location, int g_val, int h_val, LLNode* parent, int timestep, int num_of_conflicts, int simp_g_val, int conti_len, int fut_conti_len, bool continue_move)
+    auto start = new AStarNode(start_location, start_timestep, h, nullptr, start_timestep, 0, 1, 1, max_cost_simp, true);
+    num_generated++;
+    start->in_openlist = true;
+    start->focal_handle = focal_list.push(start); // we only use focal list; no open list is used
+    allNodes_table.insert(start);
+    while (!focal_list.empty())
+    {
+        auto* curr = focal_list.top();
+
+        if (print_debug)
+            cout << "Popping node: " << curr->location << " (" << curr->location / num_of_cols << ", " << curr->location % num_of_cols << ")"
+                 << ", timestep: " << curr->timestep
+                 << ", g_val: " << curr->g_val << ", h_val: " << curr->h_val
+                 << ", conti_len: " << curr->conti_len
+                 << ", continue_move: " << curr->continue_move
+                 << ", simp_g_val: " << curr->simp_g_val
+                 << ", fut_conti_len: " << curr->fut_conti_len
+                 << endl;
+
+        focal_list.pop();
+        curr->in_openlist = false;
+        num_expanded++;
+        assert(curr->location >= 0);
+        // check if the popped node is a goal
+        if (curr->is_goal)
+        {
+            updatePath(curr, path);
+            break;
+        }
+        else if (curr->location == goal_location and // arrive at the goal location
+                 !curr->wait_at_goal and // not wait at the goal location
+                 curr->timestep >= holding_time) // the agent can hold the goal location afterward
+         {
+            int future_collisions = constraint_table.getFutureNumOfCollisions(curr->location, curr->timestep);
+            if (future_collisions == 0)
+            {
+                updatePath(curr, path);
+                break;
+            }
+            // generate a goal node
+            auto goal = new AStarNode(*curr);
+            goal->is_goal = true;
+            goal->parent = curr;
+            goal->num_of_conflicts += future_collisions;
+            goal->h_val = 0;
+            // try to retrieve it from the hash table
+            auto it = allNodes_table.find(goal);
+            if (it == allNodes_table.end())
+            {
+                goal->focal_handle = focal_list.push(goal);
+                goal->in_openlist = true;
+                num_generated++;
+                allNodes_table.insert(goal);
+            }
+            else // update existing node's if needed (only in the open_list)
+            {
+                auto existing_next = *it;
+                if (existing_next->num_of_conflicts > goal->num_of_conflicts ||
+                   (existing_next->num_of_conflicts == goal->num_of_conflicts &&
+                    existing_next->getFVal() > goal->getFVal()))
+                {
+                    assert(existing_next->in_openlist);
+                    existing_next->copy(*goal);	// update existing node
+                    focal_list.update(existing_next->focal_handle);
+                    num_generated++; // reopen is considered as a new node
+                }
+                delete (goal);
+            }
+        }
+        if (curr->timestep >= constraint_table.length_max)
+            continue;
+
+        auto next_locations = getNeighbors(curr->location);
+        next_locations.emplace_back(curr->location);
+        for (int next_location : next_locations)
+        {
+            int next_timestep = curr->timestep + 1;
+			int next_conti_len = curr->conti_len;
+			int next_continue_move = curr->continue_move;
+			int next_simp_g_val = curr->simp_g_val;
+            // compute cost to next_id via curr node
+            int next_g_val = curr->g_val + 1;
+            int next_h_val = my_heuristic[next_location];
+            int next_fut_conti_len = curr->fut_conti_len;
+
+			if (loc_earlistT[next_location] > next_timestep){ // if next location is not passed by any other agent
+				if (next_location != curr->location && curr->continue_move){ // if next location is different
+					next_conti_len += 1;
+                    next_fut_conti_len = max_cost_simp - next_conti_len; // maximum continue carry for max_cost_simp steps
+				}
+			}
+			else{
+				next_continue_move = false;
+                next_fut_conti_len = 0;
+			}
+
+			if (next_location != curr->location){ // if next location is different, add one to the simplified g value
+				next_simp_g_val += 1;
+			}
+
+
+            // min_carry : carry length from t start_timestep ; max_cost : mapf cost from t 0 ;  max_cost_simp : cost from t start_timestep
+            // if the conti_len is less than min_carry OR the cost of the path is larger than max_cost
+            if (constraint_table.constrained(next_location, next_timestep) || constraint_table.constrained(curr->location, next_location, next_timestep) || (!next_continue_move && next_conti_len < min_carry) || next_timestep + next_h_val > max_cost || next_simp_g_val > max_cost_simp){
+                if (print_debug)
+                    cout << "Skipping next_location: " << next_location << " (" << next_location / num_of_cols << ", " << next_location % num_of_cols << ")"
+                        << ", next_timestep: " << next_timestep
+                         << ", next_g_val: " << next_g_val << ", next_h_val: " << next_h_val
+                         << ", next_conti_len: " << next_conti_len
+                         << ", next_continue_move: " << next_continue_move
+                         << ", next_simp_g_val: " << next_simp_g_val
+                         << ", lower than min_carry: " << (!next_continue_move && next_conti_len < min_carry) 
+                         << ", or exceeds max_cost: " << (next_timestep + next_h_val > max_cost)
+                         << ", or exceeds max_cost_simp: " << (next_simp_g_val > max_cost_simp)
+                         << endl;
+                continue;
+            }
+            
+            if (next_g_val + next_h_val > constraint_table.length_max)
+                continue;
+
+	
+            auto num_conflicts = curr->num_of_conflicts +
+                    constraint_table.getNumOfConflictsForStep(curr->location, next_location, next_timestep);
+            if (num_conflicts == 0)
+                next_h_val = max(next_h_val, curr->getFVal() - next_g_val);  // path max
+            else
+                next_h_val = max(next_h_val, holding_time - next_g_val); // path max
+            // generate (maybe temporary) node
+            auto next = new AStarNode(next_location, next_g_val, next_h_val,
+                                      curr, next_timestep, num_conflicts, next_simp_g_val, next_conti_len, next_fut_conti_len, next_continue_move);
+
+            if (next_location == goal_location && curr->location == goal_location)
+                next->wait_at_goal = true;
+
+            // try to retrieve it from the hash table
+            auto it = allNodes_table.find(next);
+            if (it == allNodes_table.end())
+            {
+
+                if (print_debug)
+                    cout << "Adding node next_location: " << next_location  << " (" << next_location / num_of_cols << ", " << next_location % num_of_cols << ")"
+                        << ", next_timestep: " << next_timestep
+                         << ", next_g_val: " << next_g_val << ", next_h_val: " << next_h_val
+                         << ", next_conti_len: " << next_conti_len
+                         << ", next_continue_move: " << next_continue_move
+                         << ", next_simp_g_val: " << next_simp_g_val
+                         << endl;
+                next->focal_handle = focal_list.push(next);
+                next->in_openlist = true;
+                num_generated++;
+                allNodes_table.insert(next);
+                continue;
+            }
+            // update existing node's if needed (only in the open_list)
+
+            auto existing_next = *it;
+            if (existing_next->num_of_conflicts > next->num_of_conflicts  ||
+                (existing_next->num_of_conflicts == next->num_of_conflicts &&
+                existing_next->getFVal() > next->getFVal()))
+            {
+                if (!existing_next->in_openlist) // if its in the closed list (reopen)
+                {
+                    if (print_debug)
+                        cout << "Reopening node next_location: " << next_location << " (" << next_location / num_of_cols << ", " << next_location % num_of_cols << ")"
+                             << ", next_timestep: " << next_timestep
+                             << ", next_g_val: " << next_g_val << ", next_h_val: " << next_h_val
+                             << ", next_conti_len: " << next_conti_len
+                             << ", next_continue_move: " << next_continue_move
+                             << ", next_simp_g_val: " << next_simp_g_val
+                             << endl;
+                    existing_next->copy(*next);
+                    existing_next->focal_handle = focal_list.push(existing_next);
+                    existing_next->in_openlist = true;
+                    num_generated++; // reopen is considered as a new node
+                }
+                else
+                {
+                    existing_next->copy(*next);	// update existing node
+                    focal_list.update(existing_next->focal_handle);
+                }
+            }
+
+            delete(next);  // not needed anymore -- we already generated it before
+        }  // end for loop that generates successors
+    }  // end while loop
+
+    releaseNodes();
+    return path;
+}
+
+
+
+Path SpaceTimeAStar::findPathMaxCarry(const ConstraintTable& constraint_table, vector<int>& loc_earlistT, int start_timestep, int min_carry, int max_cost, int max_cost_simp)
+{
+    bool print_debug = false; // TODO false;
+    cout << "findPathMinCost called with min_carry: " << min_carry << ", max_cost: " << max_cost << ", max_cost_simp: " << max_cost_simp << " start_timestep: " << start_timestep << endl;
+    reset();
+    Path path;
+    if (constraint_table.constrained(start_location, 0))
+    {
+        return path;
+    }
+    auto holding_time = constraint_table.getHoldingTime(goal_location, constraint_table.length_min); // the earliest timestep that the agent can hold its goal location. The length_min is considered here.
+    auto static_timestep = constraint_table.getMaxTimestep() + 1; // everything is static after this timestep
+    auto last_target_collision_time = constraint_table.getLastCollisionTimestep(goal_location);
+    // generate start and add it to the OPEN & FOCAL list
+    auto h = max(max(my_heuristic[start_location], holding_time), last_target_collision_time + 1);
+    // AStarNode(int location, int g_val, int h_val, LLNode* parent, int timestep, int num_of_conflicts, int simp_g_val, int conti_len, int fut_conti_len, bool continue_move)
+    auto start = new AStarNode(start_location, start_timestep, h, nullptr, start_timestep, 0, 1, 1, max_cost_simp, true);
     num_generated++;
     start->in_openlist = true;
     start->focal_handle_contiLen = focal_list_contiLen.push(start); // we only use focal list; no open list is used
@@ -459,12 +668,13 @@ Path SpaceTimeAStar::findPathMaxCarry(const ConstraintTable& constraint_table, v
         auto* curr = focal_list_contiLen.top();
 
         if (print_debug)
-            cout << "Popping node: " << curr->location << " (" << curr->location % num_of_cols << ", " << curr->location / num_of_cols << ")"
+            cout << "Popping node: " << curr->location << " (" << curr->location / num_of_cols << ", " << curr->location % num_of_cols << ")"
                  << ", timestep: " << curr->timestep
                  << ", g_val: " << curr->g_val << ", h_val: " << curr->h_val
                  << ", conti_len: " << curr->conti_len
                  << ", continue_move: " << curr->continue_move
                  << ", simp_g_val: " << curr->simp_g_val
+                 << ", fut_conti_len: " << curr->fut_conti_len
                  << endl;
 
         focal_list_contiLen.pop();
@@ -531,14 +741,17 @@ Path SpaceTimeAStar::findPathMaxCarry(const ConstraintTable& constraint_table, v
             // compute cost to next_id via curr node
             int next_g_val = curr->g_val + 1;
             int next_h_val = my_heuristic[next_location];
+            int next_fut_conti_len = curr->fut_conti_len;
 
 			if (loc_earlistT[next_location] > next_timestep){ // if next location is not passed by any other agent
 				if (next_location != curr->location && curr->continue_move){ // if next location is different
 					next_conti_len += 1;
+                    next_fut_conti_len = max_cost_simp - next_conti_len; // maximum continue carry for max_cost_simp steps
 				}
 			}
 			else{
 				next_continue_move = false;
+                next_fut_conti_len = 0;
 			}
 
 			if (next_location != curr->location){ // if next location is different, add one to the simplified g value
@@ -550,7 +763,7 @@ Path SpaceTimeAStar::findPathMaxCarry(const ConstraintTable& constraint_table, v
             // if the conti_len is less than min_carry OR the cost of the path is larger than max_cost
             if (constraint_table.constrained(next_location, next_timestep) || constraint_table.constrained(curr->location, next_location, next_timestep) || (!next_continue_move && next_conti_len < min_carry) || next_timestep + next_h_val > max_cost || next_simp_g_val > max_cost_simp){
                 if (print_debug)
-                    cout << "Skipping next_location: " << next_location << " (" << next_location % num_of_cols << ", " << next_location / num_of_cols << ")"
+                    cout << "Skipping next_location: " << next_location << " (" << next_location / num_of_cols << ", " << next_location % num_of_cols << ")"
                         << ", next_timestep: " << next_timestep
                          << ", next_g_val: " << next_g_val << ", next_h_val: " << next_h_val
                          << ", next_conti_len: " << next_conti_len
@@ -575,7 +788,7 @@ Path SpaceTimeAStar::findPathMaxCarry(const ConstraintTable& constraint_table, v
                 next_h_val = max(next_h_val, holding_time - next_g_val); // path max
             // generate (maybe temporary) node
             auto next = new AStarNode(next_location, next_g_val, next_h_val,
-                                      curr, next_timestep, num_conflicts, next_simp_g_val, next_conti_len, next_continue_move);
+                                      curr, next_timestep, num_conflicts, next_simp_g_val, next_conti_len, next_fut_conti_len, next_continue_move);
 
             if (next_location == goal_location && curr->location == goal_location)
                 next->wait_at_goal = true;
@@ -584,8 +797,9 @@ Path SpaceTimeAStar::findPathMaxCarry(const ConstraintTable& constraint_table, v
             auto it = allNodes_table.find(next);
             if (it == allNodes_table.end())
             {
+
                 if (print_debug)
-                    cout << "Adding node next_location: " << next_location  << " (" << next_location % num_of_cols << ", " << next_location / num_of_cols << ")"
+                    cout << "Adding node next_location: " << next_location  << " (" << next_location / num_of_cols << ", " << next_location % num_of_cols << ")"
                         << ", next_timestep: " << next_timestep
                          << ", next_g_val: " << next_g_val << ", next_h_val: " << next_h_val
                          << ", next_conti_len: " << next_conti_len
@@ -608,7 +822,7 @@ Path SpaceTimeAStar::findPathMaxCarry(const ConstraintTable& constraint_table, v
                 if (!existing_next->in_openlist) // if its in the closed list (reopen)
                 {
                     if (print_debug)
-                        cout << "Reopening node next_location: " << next_location << " (" << next_location % num_of_cols << ", " << next_location / num_of_cols << ")"
+                        cout << "Reopening node next_location: " << next_location << " (" << next_location / num_of_cols << ", " << next_location % num_of_cols << ")"
                              << ", next_timestep: " << next_timestep
                              << ", next_g_val: " << next_g_val << ", next_h_val: " << next_h_val
                              << ", next_conti_len: " << next_conti_len
@@ -634,3 +848,5 @@ Path SpaceTimeAStar::findPathMaxCarry(const ConstraintTable& constraint_table, v
     releaseNodes();
     return path;
 }
+
+
