@@ -482,8 +482,20 @@ bool AgentAssigner::Run()
 		debug_time["pathFinding -- A*"] = 0.0;
 		debug_time["continue moving"] = 0.0;
 		auto run_time1 = std::chrono::system_clock::now();
-		cout << "current graph_start_t : " << graph_start_t << "=========================" << finished_shelves.size() << "/" << taskNum << " finished_ratio" << finished_shelves_ratio << endl;
-		 
+
+		int finish_traj_len = 0;
+		int traj_sum = 0;
+		if (print_debug){
+			for (int task_i = 0; task_i < taskNum; ++task_i)
+			{
+				finish_traj_len += taskPlannedStep[task_i];
+				traj_sum += (taskTrajInfo[task_i].size() - 1);
+			}
+		}
+
+
+		cout << "current graph_start_t : " << graph_start_t << "=========================" << finished_shelves.size() << "/" << taskNum << " finished_ratio" << finished_shelves_ratio <<  " finish_traj_len : " << finish_traj_len << " traj_sum : " << traj_sum << " finished_step_ratio : " << (float)finish_traj_len / (float)traj_sum << endl;
+
 		auto start_time = std::chrono::system_clock::now();
 		TaskAssignment();
 		debug_time["TaskAssignment"] = std::chrono::duration<double>(std::chrono::system_clock::now() - start_time).count();
