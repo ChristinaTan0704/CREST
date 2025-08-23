@@ -133,9 +133,6 @@ vector<bool> my_map;
 				// move to the next trajectory location; only allow to move to new_carry_step_idx after task_newStep_earlist_start_time
 				if (curr_traj_step + 1 <= trajectory.size() - 1 ){
 					neighbors.emplace_back(make_tuple(trajectory[curr_traj_step + 1], curr_traj_step + 1, 1)); // add the next trajectory location
-					// if (curr_traj_step + 1 < new_carry_step_idx || (curr_traj_step + 1 >= new_carry_step_idx && curr_time >= task_newStep_earlist_start_time)){ 
-					// 	neighbors.emplace_back(make_tuple(trajectory[curr_traj_step + 1], curr_traj_step + 1, 1)); // add the next trajectory location
-					// }
 				}
 				
 			}

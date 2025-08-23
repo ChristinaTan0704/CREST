@@ -668,8 +668,6 @@ void AgentAssigner::TaskAssignment()
 	}
 	
 	assert(matched_task != -1);
-	
-
 
 	if (print_progress)
 	{
@@ -710,15 +708,6 @@ void AgentAssigner::PlanPaths()
 		}
 		else{
 			taskID = matched_task; // get the task ID that the matched agent is carrying
-		}
-
-		// if the end point is already the end of the trajectory; not movable and skip
-		if (taskPlannedStep[taskID] >= taskTrajInfo[taskID].size() - 1)
-		{
-			agents_heap.remove(agentID);
-			agent_assignTask[agentID] = -1; // reset the task assignment
-			if (print_debug) cout << "BREAK : " << "agent " << agentID << " is carrying task  " << agent_assignTask[agentID] << " to the end " << taskPlannedStep[taskID] << " / " << taskTrajInfo[taskID].size() - 1 << endl;
-			continue;
 		}
 
 		int failed_count = replan_agent.fail_count;
@@ -819,6 +808,16 @@ void AgentAssigner::PlanPaths()
 			if (print_debug) cout << "PlanPaths: BREAK : " << "agent " << agentID << " is carrying task " << agent_assignTask[agentID] << " till step " << taskPlannedStep[taskID] << " / " << taskTrajInfo[taskID].size() - 1 << endl;
 			agents_heap.update({agentID, replan_agent.time, false, failed_count + 1});
 		}
+
+
+		// if the end point is already the end of the trajectory; not movable and skip
+		if (taskPlannedStep[taskID] >= taskTrajInfo[taskID].size() - 1)
+		{
+			agents_heap.remove(agentID);
+			agent_assignTask[agentID] = -1; // reset the task assignment
+			if (print_debug) cout << "BREAK : " << "agent " << agentID << " is carrying task  " << agent_assignTask[agentID] << " to the end " << taskPlannedStep[taskID] << " / " << taskTrajInfo[taskID].size() - 1 << endl;
+			continue;
+		}
 	}
 }
 
@@ -857,6 +856,16 @@ bool AgentAssigner::SingleAgentPlanPathAdv(int agentID, int taskID, TPG & TPG)
 
 	if (SINGLE_REPLAN_OPTION > 0){
 		auto single_replan_succ = trajReplanSingle(agentID, taskID, TPG.mapf, TPG);
+		if (taskPlannedStep[taskID] >= taskTrajInfo[taskID].size() - 1) // if the task reach the end due to trajectory replan
+		{
+			trajStep_Sat_Lastest[make_pair(taskID, taskPlannedStep[taskID])] = graph_start_t;
+			trajStep_Sat_Earliest[make_pair(taskID, taskPlannedStep[taskID])] = graph_start_t;
+			finished_shelves.insert(taskID);
+			auto shelf_loc = taskTrajInfo[taskID].back().loc;
+			lowMap_with_shelves[shelf_loc.first][shelf_loc.second] = true;
+			if (print_debug) cout << "task reach the end after trajReplanSingle for agent " << agentID << " task " << taskID << " at step " << taskPlannedStep[taskID] << " / " << taskTrajInfo[taskID].size() - 1 << endl;
+			return false; // if the task is already at the end, then return false; meaning the agent is not able to move further
+		}
 		cout << "trajReplanSingle for agent " << agentID << " task " << taskID << " succ " << single_replan_succ << endl;
 	}
 	
@@ -1005,7 +1014,7 @@ bool AgentAssigner::SingleAgentPlanPathAdv(int agentID, int taskID, TPG & TPG)
 		}
 		agentDummyPaths[agentID] = dummyPath;		 // update the dummy path for the agent
 		taskPlannedStep[taskID] = futureShelfTrajStep.back(); // update the task planned step to the last step of the carrying path
-		if (taskPlannedStep[taskID] == taskTrajInfo[taskID].size() - 1){
+		if (taskPlannedStep[taskID] >= taskTrajInfo[taskID].size() - 1){
 			finished_shelves.insert(taskID);
 			auto shelf_loc = taskTrajInfo[taskID].back().loc;
 			lowMap_with_shelves[shelf_loc.first][shelf_loc.second] = true;
@@ -2332,6 +2341,16 @@ bool AgentAssigner::trajReplanGroup(int taskID, vector<vector<pair<int, int>>> m
 				TPG.mapf[one_remove_shelfID] = mapf_solution[one_remove_shelfID]; // update the mapf for the shelf
 				TPG.mapf_oriStep[one_remove_shelfID].clear();
 				TPG.mapf_oriStep[one_remove_shelfID] = one_update_info.second;
+				
+				if (taskPlannedStep[one_remove_shelfID] >= taskTrajInfo[one_remove_shelfID].size() - 1 )
+				{
+					cout << "trajReplanGroup : taskPlannedStep for shelf " << one_remove_shelfID << " finished " << taskPlannedStep[one_remove_shelfID] << " >= taskTrajInfo size " << taskTrajInfo[one_remove_shelfID].size() - 1 << endl;
+					finished_shelves.insert(one_remove_shelfID); // add the shelf to the finished shelves
+					lowMap_with_shelves[taskTrajInfo[one_remove_shelfID].back().loc.first][taskTrajInfo[one_remove_shelfID].back().loc.second] = true; // update the lowMap_with_shelves to true for the last location of the shelf
+					trajStep_Sat_Earliest[make_pair(one_remove_shelfID, taskPlannedStep[one_remove_shelfID])] = graph_start_t; // set the sat time to INT_MAX for the last step
+					trajStep_Sat_Lastest[make_pair(one_remove_shelfID, taskPlannedStep[one_remove_shelfID])] = graph_start_t;
+				}
+				
 				if (print_debug){
 					cout << "update mapf_oriStep for shelf " << one_remove_shelfID << " with size " << TPG.mapf_oriStep[one_remove_shelfID].size() << endl;
 					for (int i = 0; i < TPG.mapf_oriStep[one_remove_shelfID].size(); ++i)
@@ -2342,6 +2361,7 @@ bool AgentAssigner::trajReplanGroup(int taskID, vector<vector<pair<int, int>>> m
 					cout << endl;
 				}
 			}
+
 		}
 	}
 	return replan_succ;
@@ -2391,6 +2411,8 @@ int AgentAssigner::getHoldEndStep(vector<pair<int, int>> &traj, int start_step, 
 
 bool AgentAssigner::trajReplanSingle(int agentID, int taskID, vector<vector<pair<int, int>>>  mapf_solution, TPG & TPG)
 {
+
+	if (print_debug) cout << "trajReplanSingle shelf " << taskID  << endl;
 	auto build_table_start_time = std::chrono::system_clock::now();
 
 	SpaceTimeAStar path_planner(lowMap_with_shelves, mapf_solution[taskID][TPG.shelf_constrain_mapfStep[taskID]], mapf_solution[taskID].back(), pickup_offset);
@@ -2467,6 +2489,12 @@ bool AgentAssigner::trajReplanSingle(int agentID, int taskID, vector<vector<pair
 		else{
 			cout << "replan shelf traj okay " << taskID << " with new simp path size " << simp_path.size() << " <= original simp path size " << ori_simp_path.size() << " and new traj size "  << mapf_solution[taskID].size() << " ori " << ori_size << endl;
 		}
+	}
+
+
+	if (taskPlannedStep[taskID] >= mapf_solution[taskID].size() - 1)
+	{
+		int debug = 1;
 	}
 	
 
@@ -2649,7 +2677,7 @@ bool AgentAssigner::trajReplanSingle(int agentID, int taskID, vector<vector<pair
 			for (int shelf_i : removal_vec)
 			{
 				cout << "removal shelf " << shelf_i << " : ";
-				cout << "taskTrajInfo size : " << taskTrajInfo[shelf_i].size() <<" trajStep_Sat_Lastest size : " << trajStep_Sat_Lastest.size() << endl;
+				cout << "taskTrajInfo size : " << taskTrajInfo[shelf_i].size() << endl;
 				for (int step = 0; step < taskTrajInfo[shelf_i].size(); ++step)
 				{
 					cout << "( t" << step << " " << taskTrajInfo[shelf_i][step].loc.first << "," << taskTrajInfo[shelf_i][step].loc.second << " sat " << trajStep_Sat_Lastest[make_pair(shelf_i, step)] << " ) --> ";
