@@ -27,7 +27,7 @@ int main(int argc, char** argv)
 		("sipp_option", po::value<int>()->default_value(0), "")
 		("singleReplan_option", po::value<int>()->default_value(0), "")
 		("traj_replan_option", po::value<int>()->default_value(0), "(0) no replan; (1) replan all agents; (2) replan only the finished / blocked agents")
-		("heap_threshold", po::value<int>()->default_value(3), "")
+		("heap_threshold", po::value<int>()->default_value(INT_MAX), "")
 		("switch", po::value<int>()->default_value(2), "(0) non-switchable ; (1) simple switchable for one edge (2) advanced switchable by breaking cycle")
 		("complete", po::value<bool>()->default_value(true), "gaurantee completeness or not")
 		("option", po::value<int>()->default_value(0), "(0) original verion, replan free agent when state change (1) greedy match ")
@@ -35,7 +35,6 @@ int main(int argc, char** argv)
 		("replan_all", po::value<bool>()->default_value(false), "replan all free agent or replan only the finsihed / blocked agents")
 		("adv_est", po::value<bool>()->default_value(true), "")
 		("overhead", po::value<int>()->default_value(0), "overhead for pickup and release")
-		("trail_threshold", po::value<int>()->default_value(50), "trail threshold for SWITCH_OPTION 5; break all cycles ")
 
 		// init 1-robust
 		("initR", po::value<bool>()->default_value(true), " generate 1-robust initial solution or not")
@@ -178,7 +177,6 @@ int main(int argc, char** argv)
 	agentAssigner.ADV_EST = vm["adv_est"].as<bool>();
 	agentAssigner.pickup_offset = vm["overhead"].as<int>();
 	agentAssigner.release_offset = vm["overhead"].as<int>();
-	agentAssigner.trail_threshold = vm["trail_threshold"].as<int>();
 	agentAssigner.TRAJ_REPLAN_OPTION = vm["traj_replan_option"].as<int>();
 	agentAssigner.heap_threshold = vm["heap_threshold"].as<int>();
 	agentAssigner.SINGLE_REPLAN_OPTION = vm["singleReplan_option"].as<int>();

@@ -232,6 +232,8 @@ AgentAssigner::AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, 
 {
 	program_start_time = std::chrono::system_clock::now();
 	roundedMatch = balancedMatch;
+	agents_heap.set_trial_threshold(heap_threshold);
+
 	// ---------------- Init taskTrajInfo ----------------
 	vector<vector<pair<int, int>>> rawSolution;
 	getShelfTraj(rawSolution);
@@ -452,6 +454,8 @@ AgentAssigner::AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, 
 		}
 	}
 	updateVertexTime(vertex_time, estimate_makespan);
+
+
 	cout << "preplan done" << endl;
 	init_time = std::chrono::duration<double>(std::chrono::system_clock::now() - program_start_time).count();
 }
@@ -1335,6 +1339,7 @@ bool AgentAssigner::SwitchableMain(int taskID, int taskStep)
 	vector<pair<pair<int, int>, pair<int, int>>> updated_task_step;
 	auto start_switchable = std::chrono::system_clock::now();
 	std::unordered_set<std::pair<int, int>, pair_hash_map> created_edges;
+	switched_trail = 0;
 	bool succ = AdvSwitchable(curr_graph, -1, -1, taskID, taskStep, 0, updated_task_step, created_edges);
 	debug_time["SWITCH_OPTION -- AdvSwitchable"] += std::chrono::duration<double>(std::chrono::system_clock::now() - start_switchable).count();
 
@@ -1413,7 +1418,10 @@ bool AgentAssigner::SwitchableMain(int taskID, int taskStep)
 
 bool AgentAssigner::AdvSwitchable(DirectedGraph & graph, int fromTask, int fromTaskStep, int taskID, int taskStep, int depth, vector<pair<pair<int, int>, pair<int, int>>> &updated_task_step, std::unordered_set<std::pair<int, int>, pair_hash_map> & created_edges)
 {
-
+	if (switched_trail > switched_trail_threshold){
+		return false;
+	}
+	switched_trail += 1;
 	vector<pair<int,int>> added_fromTo_edge;
 	vector<pair<int,int>> removed_fromTo_edge;
 	// debug_time["SWITCH_OPTION -- AdvSwitchable -- copyGraph"] += graph.debug_build_time;

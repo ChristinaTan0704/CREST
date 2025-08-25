@@ -56,7 +56,7 @@ private:
 	std::vector<AgentTime> heap;
 	std::unordered_map<int, size_t> agentToIndex;
 	CompareAgentTime comparator;
-	int trail_threshold = INT_MAX;
+	int heap_threshold = INT_MAX;
 
 	void heapifyUp(size_t index) {
 		while (index > 0) {
@@ -101,7 +101,12 @@ public:
 		return heap;  // returns a copy
 	}
 	AgentHeap(){}
-	AgentHeap(int threshold) : trail_threshold(threshold) {}
+
+
+	void set_trial_threshold(int t){
+		heap_threshold = t;
+	}
+
 	void print_heap() {
 		std::cout << "Heap contents: ";
 		for (const auto& agent : heap) {
@@ -117,7 +122,7 @@ public:
     {
         for (auto &agent : heap)
         {
-			if (agent.fail_count >= trail_threshold)
+			if (agent.fail_count >= heap_threshold)
 				agent.movable = false;
 			else
 				agent.movable = true;
@@ -360,7 +365,8 @@ public:
 	vector<pair<int,int>> sortCycleEdges(vector<int> cycle);
 	int switch_depth_threshold = 5;
 	int switch_edge_threshold = 30;
-	int trail_threshold = 50;
+	int switched_trail_threshold = 10;
+	int switched_trail = 0;
 	int pickup_offset = 1;
 	int release_offset = 1;
 
