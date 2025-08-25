@@ -28,7 +28,7 @@ int main(int argc, char** argv)
 		("singleReplan_option", po::value<int>()->default_value(0), "")
 		("traj_replan_option", po::value<int>()->default_value(0), "(0) no replan; (1) replan all agents; (2) replan only the finished / blocked agents")
 		("heap_threshold", po::value<int>()->default_value(INT_MAX), "")
-		("switch", po::value<int>()->default_value(2), "(0) non-switchable ; (1) simple switchable for one edge (2) advanced switchable by breaking cycle")
+		("switch_option", po::value<int>()->default_value(2), "(0) non-switchable ; (1) simple switchable for one edge (2) advanced switchable by breaking cycle")
 		("complete", po::value<bool>()->default_value(true), "gaurantee completeness or not")
 		("option", po::value<int>()->default_value(0), "(0) original verion, replan free agent when state change (1) greedy match ")
 		("debug", po::value<bool>()->default_value(true), "gaurantee completeness or not")
@@ -74,7 +74,7 @@ int main(int argc, char** argv)
 		("usepp", po::value<bool>()->default_value(false), "use pp when eecbs lead to potential conflict")
 		("priorpp", po::value<bool>()->default_value(false), "use pp first, then eecbs")
 		("nocycle", po::value<bool>()->default_value(false), "try break all cycles")
-		("mlapp", po::value<bool>()->default_value(false), "use mla pp")
+		("mlapp", po::value<bool>()->default_value(true), "use mla pp")
 		;
 	po::variables_map vm;
 	po::store(po::parse_command_line(argc, argv, desc), vm);
@@ -169,7 +169,7 @@ int main(int argc, char** argv)
 	AgentAssigner agentAssigner(vm["map"].as<string>(), vm["agents"].as<string>(),
 		vm["agentNum"].as<int>(), vm["bal"].as<bool>(), vm["skp"].as<bool>(), vm["fut"].as<int>(), 
 		vm["usepp"].as<bool>(), vm["priorpp"].as<bool>(), vm["nocycle"].as<bool>(), vm["mlapp"].as<bool>(), cbs, g, vm["initR"].as<bool>(), vm["logAll"].as<bool>());
-	agentAssigner.SWITCH_OPTION = vm["switch"].as<int>();
+	agentAssigner.SWITCH_OPTION = vm["switch_option"].as<int>();
 	agentAssigner.COMPLETE = vm["complete"].as<bool>();
 	agentAssigner.ASSIGNMENT_OPTION = vm["option"].as<int>();
 	agentAssigner.print_debug = vm["debug"].as<bool>();
