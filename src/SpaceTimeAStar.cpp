@@ -682,7 +682,7 @@ Path SpaceTimeAStar::findPathMaxCarry(const ConstraintTable& constraint_table, v
         num_expanded++;
         assert(curr->location >= 0);
         // check if the popped node is a goal
-        if (curr->is_goal)
+        if (curr->is_goal && constraint_table.getFutureNumOfCollisions(curr->location, curr->timestep) == 0)
         {
             updatePath(curr, path);
             break;

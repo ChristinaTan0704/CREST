@@ -17,7 +17,7 @@ public:
     void insertPath(int agent_id, const Path& path);
     void insertPathAllowBefore(int agent_id, vector<pair<int,int>> & path, int num_of_cols, int hold_end_time, int one_robust=1); // time after the path step will be considered as occupied
     void insertPathXY(int agent_id, vector<pair<int,int>> & path, int num_of_cols); // time after the path step will be considered as occupied
-    void insertPathAllowAfter(int agent_id, vector<pair<int,int>> & path, int num_of_cols, int hold_end_time, int pathStart_idx=0, int contrained_startTime_offset=0); // time after the path step will be considered as occupied
+    void insertPathAllowAfter(int agent_id, vector<pair<int,int>> & path, int num_of_cols, int hold_end_time, int pathStart_idx=0, int contrained_startTime_offset=0, bool set_goal=true); // time after the path step will be considered as occupied
     void insertPathAllowAfterTuplePath(int agent_id, vector<tuple<pair<int,int>, int, int, int>> & path, int num_of_cols, int path_start_step, int contrained_startTime_offset); // time after the path step will be considered as occupied
     void deletePath(int agent_id, const Path& path);
     bool constrained(int from, int to, int to_time) const;

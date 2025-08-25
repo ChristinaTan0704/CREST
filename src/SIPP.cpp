@@ -128,7 +128,7 @@ Path SIPP::findPathTraj(const ConstraintTable &constraint_table, int start_time_
 
 	if (path.empty())
 	{
-		printSearchTree();
+		// printSearchTree();
 	}
 	releaseNodes();
 	return path;
@@ -240,7 +240,7 @@ Path SIPP::findTrajColFrist(const ConstraintTable &constraint_table, int start_t
 
 	if (path.empty())
 	{
-		printSearchTree();
+		// printSearchTree();
 	}
 	releaseNodes();
 	return path;
@@ -525,7 +525,7 @@ bool SIPP::MultiLabelPathFinding(const ConstraintTable &constraint_table, int ag
 	bool succ = false;
 	if (path.empty())
 	{
-		printSearchTree();
+		// printSearchTree();
 	}
 	else
 	{

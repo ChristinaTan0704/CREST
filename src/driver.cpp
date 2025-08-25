@@ -23,6 +23,8 @@ int main(int argc, char** argv)
 		("help", "produce help message")
 		// advanced 
 		("heu_option", po::value<int>()->default_value(0), "")
+		("framework_option", po::value<int>()->default_value(0), "")
+		("sipp_option", po::value<int>()->default_value(0), "")
 		("singleReplan_option", po::value<int>()->default_value(0), "")
 		("traj_replan_option", po::value<int>()->default_value(0), "(0) no replan; (1) replan all agents; (2) replan only the finished / blocked agents")
 		("heap_threshold", po::value<int>()->default_value(3), "")
@@ -32,9 +34,8 @@ int main(int argc, char** argv)
 		("debug", po::value<bool>()->default_value(true), "gaurantee completeness or not")
 		("replan_all", po::value<bool>()->default_value(false), "replan all free agent or replan only the finsihed / blocked agents")
 		("adv_est", po::value<bool>()->default_value(true), "")
-		("switch_simp_graph", po::value<bool>()->default_value(true), "")
 		("overhead", po::value<int>()->default_value(0), "overhead for pickup and release")
-		("trail_threshold", po::value<int>()->default_value(50), "trail threshold for SWITCH 5; break all cycles ")
+		("trail_threshold", po::value<int>()->default_value(50), "trail threshold for SWITCH_OPTION 5; break all cycles ")
 
 		// init 1-robust
 		("initR", po::value<bool>()->default_value(true), " generate 1-robust initial solution or not")
@@ -79,73 +80,6 @@ int main(int argc, char** argv)
 	po::variables_map vm;
 	po::store(po::parse_command_line(argc, argv, desc), vm);
 
-
-
-	// TODO Del
-	// DirectedGraph graph;
-
-    // // Add edges based on the given lines
-    // graph.addEdge(153, 221);
-    // graph.addEdge(153, 39);
-    // graph.addEdge(153, 154);
-
-    // graph.addEdge(221, 598);
-    // graph.addEdge(221, 512);
-    // graph.addEdge(221, 222);
-
-    // graph.addEdge(598, 671);
-    // graph.addEdge(598, 500);
-    // graph.addEdge(598, 37);
-    // graph.addEdge(598, 599);
-
-    // graph.addEdge(671, 222);
-    // graph.addEdge(671, 501);
-    // graph.addEdge(671, 151);
-    // graph.addEdge(671, 424);
-    // graph.addEdge(671, 38);
-    // graph.addEdge(671, 672);
-
-    // graph.addEdge(222, 39);
-    // graph.addEdge(222, 223);
-
-    // graph.addEdge(223, 501);
-    // graph.addEdge(223, 424);
-    // graph.addEdge(223, 151);
-    // graph.addEdge(223, 38);
-    // graph.addEdge(223, 224);
-
-    // graph.addEdge(151, 808);
-    // graph.addEdge(151, 423);
-    // graph.addEdge(151, 152);
-
-    // graph.addEdge(152, 501);
-    // graph.addEdge(152, 424);
-    // graph.addEdge(152, 38);
-    // graph.addEdge(152, 153);
-
-	// /*
-	// [151, 152, 153, 221, 222, 223, 151]
-
-	// [151, 152, 153, 221, 598, 671, 151]
-
-	// [151, 152, 153, 221, 598, 671, 222, 223, 151]
-	
-	// */
-
-    // // Get all cycles
-    // std::vector<std::vector<int>> cycles = graph.getCycleInGraph(153);
-
-    // // Print all cycles
-    // std::cout << "Detected cycles:\n";
-    // for (const auto &cycle : cycles) {
-    //     for (size_t i = 0; i < cycle.size(); ++i) {
-    //         std::cout << cycle[i];
-    //         if (i < cycle.size() - 1) std::cout << " -> ";
-    //     }
-    //     std::cout << std::endl;
-    // }
-	// exit(1);
-	// TODO del
 
 	
 	if (vm.count("help")) {
@@ -236,73 +170,23 @@ int main(int argc, char** argv)
 	AgentAssigner agentAssigner(vm["map"].as<string>(), vm["agents"].as<string>(),
 		vm["agentNum"].as<int>(), vm["bal"].as<bool>(), vm["skp"].as<bool>(), vm["fut"].as<int>(), 
 		vm["usepp"].as<bool>(), vm["priorpp"].as<bool>(), vm["nocycle"].as<bool>(), vm["mlapp"].as<bool>(), cbs, g, vm["initR"].as<bool>(), vm["logAll"].as<bool>());
-	agentAssigner.SWITCH = vm["switch"].as<int>();
+	agentAssigner.SWITCH_OPTION = vm["switch"].as<int>();
 	agentAssigner.COMPLETE = vm["complete"].as<bool>();
-	agentAssigner.OPTION = vm["option"].as<int>();
+	agentAssigner.ASSIGNMENT_OPTION = vm["option"].as<int>();
 	agentAssigner.print_debug = vm["debug"].as<bool>();
 	agentAssigner.REPLAN_ALL= vm["replan_all"].as<bool>();
 	agentAssigner.ADV_EST = vm["adv_est"].as<bool>();
 	agentAssigner.pickup_offset = vm["overhead"].as<int>();
 	agentAssigner.release_offset = vm["overhead"].as<int>();
-	agentAssigner.switch_simp_graph = vm["switch_simp_graph"].as<bool>();
 	agentAssigner.trail_threshold = vm["trail_threshold"].as<int>();
-	agentAssigner.TRAJ_PLAN_OPTION = vm["traj_replan_option"].as<int>();
+	agentAssigner.TRAJ_REPLAN_OPTION = vm["traj_replan_option"].as<int>();
 	agentAssigner.heap_threshold = vm["heap_threshold"].as<int>();
 	agentAssigner.SINGLE_REPLAN_OPTION = vm["singleReplan_option"].as<int>();
+	agentAssigner.DIS_OPTION = vm["heu_option"].as<int>();
+	agentAssigner.FRAMEWORK_OPTION = vm["framework_option"].as<int>();
+	agentAssigner.SIPP_OPTION = vm["sipp_option"].as<int>();
 
 	agentAssigner.Run();
-	// }
-	// 	//run
-	// 	int f1 = agentAssigner.fail();
-	// 	if(f1){
-	// 		failureType = f1;
-	// 	}
-	// 	else {
-	// 		if (!naive_mode) {
-	// 			bool f2 = agentAssigner.Run();
-	// 			if (!f2) {
-	// 				failureType = -1;
-	// 			}
-	// 			else {
-	// 				failureType = 0;
-	// 				break;
-	// 			}
-	// 		}
-	// 		else {
-	// 			int len = 0;
-	// 			pair<int,int> prev = agentAssigner.agent[0];
-	// 			for (int ii = 0;; ++ii) {
-	// 				bool finished = true;
-	// 				for (auto track : agentAssigner.taskTrajInfo) {
-	// 					if (track.size() > ii + 1) {
-	// 						finished = false;
-	// 						len += abs(track[ii].loc.first - prev.first) + abs(track[ii].loc.second - prev.second) + 1;
-	// 						prev = track[ii + 1].loc;
-	// 					}
-	// 				}
-	// 				if (finished) {
-	// 					break;
-	// 				}
-	// 			}
-	// 			freopen("data.txt", "a", stdout);
-	// 			double pad = 0.0;
-	// 			printf("%f\t%f\t%f\t%f\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\n", pad, pad, pad, pad, len, pad, pad,
-	// 				len, len, pad, pad, pad, pad, pad, pad, pad);
-	// 			fclose(stdout);
-	// 			break;
-	// 		}
-	// 	}
-	// 	if (i < runs) {
-	// 		cout << "failed, will start " << (i + 1) << "th retry" << endl;
-	// 		//subOpt += 0.2;
-	// 	}
-	// 	else {
-	// 		cout << "all retry failed" << endl;
-	// 	}
-	// }
-	// freopen("error.txt", "a", stdout);
-	// printf("%d %f\n", failureType, subOpt);
-	// fclose(stdout);
 	
  
 

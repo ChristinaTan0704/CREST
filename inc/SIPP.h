@@ -124,11 +124,13 @@ vector<bool> my_map;
 			}
 
 			if (curr_traj_step <= trajectory.size() - 1){ 
-				// stay at the current location
-				neighbors.emplace_back(make_tuple(curr, curr_traj_step, 1)); 
-				// move to the previous trajectory location; only allow to move back to new_carry_step_idx or later idx
-				if (curr_traj_step >= new_carry_step_idx + 1){
-					neighbors.emplace_back(make_tuple(trajectory[curr_traj_step - 1], curr_traj_step - 1, 1)); // add the previous trajectory location
+				if (SIPP_OPTION == 0){
+					// stay at the current location
+					neighbors.emplace_back(make_tuple(curr, curr_traj_step, 1)); 
+					// move to the previous trajectory location; only allow to move back to new_carry_step_idx or later idx
+					if (curr_traj_step >= new_carry_step_idx + 1){
+						neighbors.emplace_back(make_tuple(trajectory[curr_traj_step - 1], curr_traj_step - 1, 1)); // add the previous trajectory location
+					}
 				}
 				// move to the next trajectory location; only allow to move to new_carry_step_idx after task_newStep_earlist_start_time
 				if (curr_traj_step + 1 <= trajectory.size() - 1 ){
@@ -198,6 +200,32 @@ vector<bool> my_map;
     int getTravelTime(int start, int end, const ConstraintTable& constraint_table, int upper_bound);
 	void compute_heuristics_sipp(int map_size, int goal_location);
 	string getName() const { return "SIPP"; }
+	int SIPP_OPTION = 0;
+
+
+	SIPP(vector<vector<bool>>& map, pair<int,int> start_xy, pair<int,int> goal_xy, int pickup_offset, int sipp_option): 
+		SingleAgentSolver(map, start_xy, goal_xy, pickup_offset), pickup_offset(pickup_offset){
+		// add safe locations 
+		for (int i = 0; i < map.size(); i++)
+		{
+			for (int j = 0; j < map[i].size(); j++)
+			{
+				if (!map[i][j])
+					my_map.push_back(false);
+				else
+					my_map.push_back(true);
+			}
+		}
+		SIPP_OPTION = sipp_option;
+		map_size = my_map.size();
+		num_of_rows = map.size();
+		num_of_cols = map[0].size();
+		goal_location = linearizeCoordinate(goal_xy.first, goal_xy.second);
+		start_location = linearizeCoordinate(start_xy.first, start_xy.second);
+		cout << "SIPP: map size = " << map_size << ", start = " << start_location << " ( " << start_xy.first << "," << start_xy.second << ")"
+		     << ", goal = " << goal_location << " ( " << goal_xy.first << "," << goal_xy.second << ")" << " pickup_offset = " << pickup_offset << endl;
+		compute_heuristics_sipp(map_size, goal_location);
+	}
 
 	SIPP(vector<vector<bool>>& map, pair<int,int> start_xy, pair<int,int> goal_xy, int pickup_offset): 
 		SingleAgentSolver(map, start_xy, goal_xy, pickup_offset), pickup_offset(pickup_offset){

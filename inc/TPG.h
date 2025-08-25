@@ -62,7 +62,7 @@ public:
 		std::unordered_map<std::tuple<int, int>, int, tuple_hash> & taskStep2id,
 		std::unordered_map<int, std::tuple<int, int>> & id2taskStep)
 	{
-
+		
 		cout << "################# TPG constructor called #################" << endl;
 		curr_graph.print_debug = print_debug;
 		int taskNum = taskTrajInfo.size();
@@ -82,10 +82,6 @@ public:
 		int finished_num = 0;
 		while (finished_num < taskNum)
 		{
-
-			if (mapf_t > 1000){
-				int debug = 1;
-			}
 
 			if (print_debug) cout << "finished_num " << finished_num << " / " << taskNum << endl;
 			// record the current step information
@@ -180,7 +176,12 @@ public:
 				cout << "task " << task_i << " constrained step " << shelf_constrain_mapfStep[task_i] << endl;
 			}
 			print_mapf(graph_start_t);
-			mapf_collision_check(mapf);
+			
+		}
+
+		bool valid = mapf_collision_check(mapf);
+		if (!valid){
+			exit(0);
 		}
 		
 		
@@ -317,6 +318,7 @@ public:
 								  << " between agent " << agent_i 
 								  << " and agent " << vertex_occupancy[pos] 
 								  << " at position (" << pos.first << "," << pos.second << ")" << std::endl;
+					
 					return false;
 				}
 				vertex_occupancy[pos] = agent_i;

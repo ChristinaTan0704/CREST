@@ -50,13 +50,13 @@ struct CompareAgentTime {
 	}
 };
 
-class UpdatableAgentHeap {
+class AgentHeap {
 
 private:
 	std::vector<AgentTime> heap;
 	std::unordered_map<int, size_t> agentToIndex;
 	CompareAgentTime comparator;
-	const int fail_threshold = 3;  // (2) example threshold, change as needed
+	int trail_threshold = INT_MAX;
 
 	void heapifyUp(size_t index) {
 		while (index > 0) {
@@ -100,7 +100,8 @@ public:
 	std::vector<AgentTime> getAllAgents() const {
 		return heap;  // returns a copy
 	}
-	UpdatableAgentHeap(int threshold) : fail_threshold(threshold) {}
+	AgentHeap(){}
+	AgentHeap(int threshold) : trail_threshold(threshold) {}
 	void print_heap() {
 		std::cout << "Heap contents: ";
 		for (const auto& agent : heap) {
@@ -116,7 +117,10 @@ public:
     {
         for (auto &agent : heap)
         {
-			agent.movable = true;
+			if (agent.fail_count >= trail_threshold)
+				agent.movable = false;
+			else
+				agent.movable = true;
         }
 
         for (size_t i = 0; i < heap.size(); ++i)
@@ -276,7 +280,7 @@ public:
 	int numTaskFinished();
 	int numTaskRunning();
 	// vector<int> task_avail_time;
-	bool betterMatch(int agentID, int taskID, vector<int> & task_avail_time);
+	bool betterMatch(int agentID, int taskID, vector<int> & task_avail_time, vector<vector<int>> & dis);
 	// get current loc of an agent
 	pair<int, int>getAgentLoc(int agentId) {
 		return std::get<0>(resultTrack[agentId].back());
@@ -288,15 +292,17 @@ public:
 	bool curTaskHasDep(int taskId, const vector<int>& curTaskLoc);
 	int taskOnlyDirectDep(int taskId);
 	int curTaskOnlyDirectDep(int taskId, const vector<int>& curTaskLoc);
-	// bool runCBS(std::vector<std::vector<bool>> _map, std::vector<std::pair<std::pair<int, int>, std::pair<int, int>>> _agent,
-	//     const vector<vector<pair<pair<pair<int,int>, pair<int,int>>, int>>>& constraints,
-	//     vector<vector<pair<int, int>>>& solution, bool chain_conflict = false);
-	// bool runCBS(std::vector<std::vector<bool>> _map, std::vector<std::pair<std::pair<int, int>, std::pair<int, int>>> _agent,
-	//     const vector<vector<pair<pair<pair<int,int>, pair<int,int>>, int>>>& constraints,
-	//     vector<vector<pair<int, int>>>& solution, vector<vector<pair<int, int>>>& futureTrack);
-	// bool runCBS(std::vector<std::vector<bool>> _map, std::vector<std::pair<std::pair<int, int>, std::pair<int, int>>> _agent,
-	//     const vector<vector<pair<pair<pair<int,int>, pair<int,int>>, int>>>& constraints,
-	//     vector<vector<pair<int, int>>>& solution, vector<int>& priority);
+
+
+	// ASSIGNMENT_OPTION
+	int ASSIGNMENT_OPTION = 0; // (0) Hungarian with earliest task (1) hungarian with earliest agent (2) greedy 
+	int DIS_OPTION = 0; // distance option for hungarian (0) travel distance (1) delay
+	int SWITCH_OPTION = 0; // release constrained location by dependency switch (0) no switch; (1) with switch
+	int TRAJ_REPLAN_OPTION = 0; // *0 (0) no replan (1) with group replan
+	int SINGLE_REPLAN_OPTION = 0; // single agent carrying shelf trajectory replan (0) no replan (1) findPathMinCost (2) findPathMaxCarry
+	int FRAMEWORK_OPTION = 0; // (0) one round with everything (1) second round with switch and / or replan
+	int SIPP_OPTION = 0; // (0) SIPP MLA* with shelve moving forward and backward (1) SIPP MLA* with only forward moving
+
 
 	bool initR;
 	bool logAll;
@@ -400,10 +406,7 @@ public:
 	
 	bool COMPLETE = true;
 	bool CONTINUE = false;
-	int OPTION;
 	bool TRAJ_SIMPLIFY = true;
-	int SWITCH = 2;
-	bool switch_simp_graph = true;
 	int PRIORITY = 0;
 	bool ADV_EST = false ; 
 	bool REPLAN_ALL = true;  // replan for all agents that's not carring shelves 
@@ -452,6 +455,7 @@ public:
 	int matched_task;
 	bool matched_planned = false;
 	void PlanPaths();
+	void PlanPathsSep(int SWITCH_copy, int TRAJ_REPLAN_copy);
 	void UpdateDepGraph();
 	int MoveAgents();
 	int MoveAgentsByStep(int move_timestep);
@@ -479,8 +483,7 @@ public:
 	int getHoldEndStep(vector<pair<int,int>> & traj, int start_step, int replan_window);
 	vector<pair<int,int>> getSimpTraj(vector<pair<int,int>> & traj);
 	int seed = 1;
-	int TRAJ_PLAN_OPTION = 2; // 0 - no replan; 1 - replan single agent; 2 - replan a group of agents; 
-	int SINGLE_REPLAN_OPTION = 0; // (0) no replan (1) findPathMinCost (2) findPathMaxCarry
+
 	bool TRAJ_REPLAN = true;
 	bool trajReplanSingle(int agentID, int taskID, vector<vector<pair<int, int>>>  mapf_solution, TPG & TPG);
 	bool trajReplanGroup(int taskID, vector<vector<pair<int, int>>>  mapf_solution, TPG & TPG);
@@ -490,7 +493,7 @@ public:
 	int TPG_update_count = 0;
 	int TPG_call_time = 0;
 	int heap_threshold = 3;
-	UpdatableAgentHeap agents_heap;
+	AgentHeap agents_heap;
 	double swtich_replan_start = 0; // 0.9
 	std::chrono::time_point<std::chrono::system_clock> program_start_time;    
 	double agent_path_finding_time;
