@@ -409,3 +409,88 @@ File: /home/jiaqit/exp/output/ablation/framework_testout/S24-2_agent20_option0_h
 
 
 /home/jiaqit/exp/ddmapd-adv/CoMAWR -m /home/jiaqit/exp/data/S24-2/25.map -a /home/jiaqit/exp/data/S24-2/25.scen -k 20 --fut=10000 --skp=0 --bal=1 --suboptimality=1.6 --usepp=0 --mlapp=1 --initR=1 --logAll=1 --option 0 --switch 0 --adv_est true --replan_all false  --debug false --overhead 1 --traj_replan_option 2 --heap_threshold 100000 --heu_option 2 --singleReplan_option 0 --framework_option 0 --sipp_option 1 >  waste/debug24S_framework0_sipp1.log
+
+
+
+/home/jiaqit/exp/ddmapd-adv/CoMAWR --suboptimality=1.2 --debug false -m /home/jiaqit/exp/data/S24-2/25.map -a /home/jiaqit/exp/data/S24-2/25.scen -k 24 --framework_option=1 --sipp_option=1 --option=0 --heu_option=2 --singleReplan_option=2 --switch_replan=1 --traj_replan_option=1 --overhead=1 --heap_threshold=5 >  waste/debug24S_new.log
+
+
+
+/home/jiaqit/exp/output/ablation/setting_testout/S24-2_agent8_framework0_sipp0_option0_heu_option2_singleReplan_option0_switch0_trajReplan0_overhead0_heap_threshold5/log_map_id4.log
+
+
+
+
+/home/jiaqit/exp/ddmapd-adv/CoMAWR  -m /home/jiaqit/exp/data/S24-2/4.map -a /home/jiaqit/exp/data/S24-2/4.scen -k 8 --suboptimality=1.2 --debug=false --framework_option=0 --sipp_option=0 --option=0 --heu_option=2 --singleReplan_option=0 --switch_option=0 --traj_replan_option=0 --overhead=0 --heap_threshold=5 >  waste/debug24S_new.log
+
+
+/home/jiaqit/exp/ddmapd-adv/CoMAWR  -m /home/jiaqit/exp/data/S24-2/4.map -a /home/jiaqit/exp/data/S24-2/4.scen -k 8 --suboptimality=1.2 --debug=false --framework_option=0 --sipp_option=0 --option=0 --heu_option=2 --singleReplan_option=0 --switch_option=0 --traj_replan_option=0 --overhead=0 --heap_threshold=5 
+
+
+
+File: /home/jiaqit/exp/output/ablation/setting_testout/S24-2_agent24_framework0_sipp0_option0_HEU0_SIPP0_singleReplan0_switch0_trajReplan0_overhead0_heapThreshold5/log_map_id22.log
+Result:
+ERROR Edge collision at timestep 50, between (10, 7) and (11, 7) involving agent 6 and agent 5.
+ERROR Edge collision at timestep 84, between (5, 19) and (5, 18) involving agent 21 and agent 1.
+ERROR Collision detected.
+
+
+File: /home/jiaqit/exp/output/ablation/setting_testout/S24-2_agent24_framework0_sipp0_option0_HEU0_SIPP0_singleReplan0_switch0_trajReplan0_overhead0_heapThreshold5/log_map_id22.log
+Result:
+ERROR Edge collision at timestep 50, between (10, 7) and (11, 7) involving agent 6 and agent 5.
+ERROR Edge collision at timestep 84, between (5, 19) and (5, 18) involving agent 21 and agent 1.
+ERROR Collision detected.
+
+/home/jiaqit/exp/ddmapd-adv/CoMAWR --suboptimality=1.6 --debug true -m /home/jiaqit/exp/data/S24-2/22.map -a /home/jiaqit/exp/data/S24-2/22.scen -k 24 --framework_option=0 --sipp_option=0 --option=0 --heu_option=0 --singleReplan_option=0 --switch_option=0 --traj_replan_option=0 --overhead=0 --heap_threshold=5  >  waste/debug24S_new.log
+
+
+ERROR Edge collision at timestep 50, between (10, 7) and (11, 7) involving agent 6 and agent 5.
+
+
+
+
+/home/jiaqit/exp/ddmapd-adv/CoMAWR --suboptimality=1.6 --debug false -m /home/jiaqit/exp/data/S24-2/22.map -a /home/jiaqit/exp/data/S24-2/22.scen -k 24 --framework_option=0 --sipp_option=0 --option=0 --heu_option=0 --singleReplan_option=0 --switch_option=0 --traj_replan_option=0 --overhead=0 --heap_threshold=5  >  waste/debug24S_new.log
+
+
+
+ python /home/jiaqit/exp/dd-mapd-lns/debug/result_check.py --option 3 --overhead 0 --file_path waste/debug24S_new.log
+
+
+
+/home/jiaqit/exp/output/ablation/setting_testout/S24-2_agent8_framework1_sipp0_option0_HEU0_SIPP0_singleReplan1_switch1_trajReplan0_overhead0_heapThreshold5/log_map_id8.log
+
+
+gdb --args /home/jiaqit/exp/ddmapd-adv/CoMAWR --suboptimality=1.6 --debug false -m /home/jiaqit/exp/data/S24-2/8.map -a /home/jiaqit/exp/data/S24-2/8.scen -k 8 --framework_option=1 --sipp_option=0 --option=0 --heu_option=0 --singleReplan_option=1 --switch_option=1 --traj_replan_option=0 --overhead=0 --heap_threshold=5 
+
+
+
+gdb --args 
+/home/jiaqit/exp/ddmapd-adv/CoMAWR --suboptimality=1.6 --debug true -m /home/jiaqit/exp/data/S24-2/8.map -a /home/jiaqit/exp/data/S24-2/8.scen -k 8 --framework_option=1 --sipp_option=0 --option=0 --heu_option=0 --singleReplan_option=1 --switch_option=1 --traj_replan_option=0 --overhead=0 --heap_threshold=5 >  waste/debug24S_new.log
+
+
+
+ python /home/jiaqit/exp/dd-mapd-lns/debug/result_check.py --option 3 --overhead 0 --file_path waste/debug24S_new.log
+
+1488052 Error : dep from shelf 110 step 17 to shelf 38 step 13 is added before the planned step, this may cause sth wrong
+
+
+/home/jiaqit/exp/output/ablation/setting_testout/S24-2_agent8_framework0_sipp0_option0_HEU2_SIPP0_singleReplan2_switch0_trajReplan0_overhead1_heapThreshold5/log_map_id20.log
+
+
+
+/home/jiaqit/exp/ddmapd-adv/CoMAWR --suboptimality=1.6 --debug true -m /home/jiaqit/exp/data/S24-2/20.map -a /home/jiaqit/exp/data/S24-2/20.scen -k 8 --framework_option=0 --sipp_option=0 --option=0 --heu_option=2 --singleReplan_option=2 --switch_option=0 --traj_replan_option=0 --overhead=1 --heap_threshold=5 >  waste/debug24S_new.log
+
+
+
+/usr/bin/bash: line 1: 3940663 Segmentation fault      (core dumped) /home/jiaqit/exp/ddmapd-adv/CoMAWR --suboptimality=1.6 --debug false -m /home/jiaqit/exp/data/S24-2/20.map -a /home/jiaqit/exp/data/S24-2/20.scen -k 8 --framework_option=0 --sipp_option=0 --option=0 --heu_option=2 --singleReplan_option=2 --switch_option=0 --traj_replan_option=0 --overhead=1 --heap_threshold=5 &> /home/jiaqit/exp/output/ablation/setting_testout/S24-2_agent8_framework0_sipp0_option0_HEU2_SIPP0_singleReplan2_switch0_trajReplan0_overhead1_heapThreshold5/log_map_id20.log
+/usr/bin/bash: line 1: 3959531 Segmentation fault      (core dumped) /home/jiaqit/exp/ddmapd-adv/CoMAWR --suboptimality=1.6 --debug false -m /home/jiaqit/exp/data/S24-2/7.map -a /home/jiaqit/exp/data/S24-2/7.scen -k 8 --framework_option=0 --sipp_option=0 --option=0 --heu_option=2 --singleReplan_option=2 --switch_option=0 --traj_replan_option=1 --overhead=1 --heap_threshold=5 &> /home/jiaqit/exp/output/ablation/setting_testout/S24-2_agent8_framework0_sipp0_option0_HEU2_SIPP0_singleReplan2_switch0_trajReplan1_overhead1_heapThreshold5/log_map_id7.log
+/usr/bin/bash: line 1: 3964418 Segmentation fault      (core dumped) /home/jiaqit/exp/ddmapd-adv/CoMAWR --suboptimality=1.6 --debug false -m /home/jiaqit/exp/data/S24-2/20.map -a /home/jiaqit/exp/data/S24-2/20.scen -k 8 --framework_option=1 --sipp_option=1 --option=0 --heu_option=0 --singleReplan_option=2 --switch_option=0 --traj_replan_option=1 --overhead=0 --heap_threshold=5 &> /home/jiaqit/exp/output/ablation/setting_testout/S24-2_agent8_framework1_sipp1_option0_HEU0_SIPP1_singleReplan2_switch0_trajReplan1_overhead0_heapThreshold5/log_map_id20.log
+/usr/bin/bash: line 1: 4019380 Segmentation fault      (core dumped) /home/jiaqit/exp/ddmapd-adv/CoMAWR --suboptimality=1.6 --debug false -m /home/jiaqit/exp/data/S24-2/17.map -a /home/jiaqit/exp/data/S24-2/17.scen -k 24 --framework_option=0 --sipp_option=0 --option=0 --heu_option=0 --singleReplan_option=2 --switch_option=1 --traj_replan_option=1 --overhead=0 --heap_threshold=5 &> /home/jiaqit/exp/output/ablation/setting_testout/S24-2_agent24_framework0_sipp0_option0_HEU0_SIPP0_singleReplan2_switch1_trajReplan1_overhead0_heapThreshold5/log_map_id17.log
+
+
+/home/jiaqit/exp/output/ablation/setting_testout/S24-2_agent24_framework0_sipp0_option0_HEU0_SIPP0_singleReplan2_switch1_trajReplan1_overhead0_heapThreshold5/log_map_id17.log
+
+
+/home/jiaqit/exp/ddmapd-adv/CoMAWR --suboptimality=1.6 --debug true -m /home/jiaqit/exp/data/S24-2/20.map -a /home/jiaqit/exp/data/S24-2/20.scen -k 8 --framework_option=0 --sipp_option=0 --option=0 --heu_option=2 --singleReplan_option=2 --switch_option=0 --traj_replan_option=0 --overhead=1 --heap_threshold=5 >  waste/debug24S_new.log
+
+/home/jiaqit/exp/ddmapd-adv/CoMAWR --suboptimality=1.6 --debug true -m /home/jiaqit/exp/data/S24-2/20.map -a /home/jiaqit/exp/data/S24-2/20.scen -k 8 --framework_option=0 --sipp_option=0 --option=0 --heu_option=2 --singleReplan_option=2 --switch_option=0 --traj_replan_option=0 --overhead=1 --heap_threshold=5 &>  waste/debug24S_new.log

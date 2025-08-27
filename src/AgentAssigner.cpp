@@ -460,6 +460,33 @@ AgentAssigner::AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, 
 	init_time = std::chrono::duration<double>(std::chrono::system_clock::now() - program_start_time).count();
 }
 
+
+void AgentAssigner::printTraj()
+{
+	auto program_time = std::chrono::duration<double>(std::chrono::system_clock::now() - program_start_time).count();
+	int makespan = 0;
+	int sum_of_cost = 0;
+	int agent_travel_time = 0;
+	int pickup_count = 0;
+	for (int i = 0; i < resultTrack.size(); ++i)
+	{
+
+		cout << "result path for agent " << i << " (length " << findLastIndex(resultTrack[i]) << " / " << resultTrack[i].size() << ") : ";
+		int sys_t = 0;
+		for (int t = 0; t < resultTrack[i].size(); ++t)
+		{
+			auto one_state_info = resultTrack[i][t];
+			int state = get<1>(one_state_info);
+			cout << get<0>(one_state_info).first << "," << get<0>(one_state_info).second << "(t " << sys_t << " state " << state << " task " << get<2>(one_state_info) << ", " << get<3>(one_state_info) << ")" << "-->";
+			sys_t += 1;
+
+		}
+		cout << endl;
+	}
+
+}
+
+
 void AgentAssigner::printTrajTillPark()
 {
 	auto program_time = std::chrono::duration<double>(std::chrono::system_clock::now() - program_start_time).count();
@@ -572,7 +599,7 @@ bool AgentAssigner::Run()
 				cout << debug_t.first << " : " << debug_t.second << " seconds" << endl;
 			}
 			cout << "check_TPG_times : " << " TPG_build_count " << TPG_build_count << " TPG_update_count " << TPG_update_count << " TPG_call_time " << TPG_call_time << endl;
-			if (print_debug) printTrajTillPark();
+			if (print_debug) printTraj();
 		}
 	}
 
@@ -815,6 +842,7 @@ void AgentAssigner::PlanPaths()
 	TPG TPG;
 	rebuild_TPG = true;
 	matched_planned = false; // has the matched pair been planned
+	agents_heap.reset_fail_count();
 	// plan paths for non-idle agent (agent that has a task)
 	while (!agents_heap.empty() && agents_heap.top().movable != false)
 	{
@@ -845,7 +873,6 @@ void AgentAssigner::PlanPaths()
 			continue;
 		}
 
-
 		// IF end point can continue ; end time should available at the time arrived at that location ; "pickup_offset + release_offset" is beucase allowing the task to hold and wait, if it's (pickup_offset + release_offset) timestep we can already relase and pickup a nearby task
 		if (next_loc_avail_start != INT_MAX) // check if the next step of the task is reachable
 		{
@@ -862,18 +889,6 @@ void AgentAssigner::PlanPaths()
 				if (agentID == matched_agent) // if the agent is the matched agent, then we can mark it as planned
 				{
 					matched_planned = true;
-				}
-				if (!rebuild_TPG && (TRAJ_REPLAN > 0 || SINGLE_REPLAN_OPTION > 0)){ // if not rebuilding TPG, then upate it; otherwise the shelf_constrain_mapfStep will be updated in TPG.build_TPG()
-					for (int mapf_planned_t = TPG.shelf_constrain_mapfStep[taskID]+1; mapf_planned_t < TPG.mapf_oriStep[taskID].size(); ++mapf_planned_t)
-					{
-						if (TPG.mapf_oriStep[taskID][mapf_planned_t - 1] == taskPlannedStep[taskID] && (TPG.mapf_oriStep[taskID][mapf_planned_t] != taskPlannedStep[taskID] || mapf_planned_t == TPG.mapf_oriStep[taskID].size() - 1))
-						{
-							TPG.shelf_constrain_mapfStep[taskID] = mapf_planned_t - 1; // update the shelf_constrain_mapfStep to the next step
-							if (print_debug)
-								cout << "trajReplanMain: update shelf_constrain_mapfStep for task " << taskID << " to " << TPG.shelf_constrain_mapfStep[taskID] << endl;
-							break;
-						}
-					}
 				}
 			}
 			else
@@ -902,18 +917,6 @@ void AgentAssigner::PlanPaths()
 			{
 				agents_heap.makeAllMovable();
 				agents_heap.update({agentID, (int)resultTrack[agentID].size() - 1, false, failed_count});
-				if (!rebuild_TPG &&  (TRAJ_REPLAN > 0 || SINGLE_REPLAN_OPTION > 0)){ // if not rebuilding TPG, then upate it; otherwise the shelf_constrain_mapfStep will be updated in TPG.build_TPG()
-					for (int mapf_planned_t = TPG.shelf_constrain_mapfStep[taskID]+1; mapf_planned_t < TPG.mapf_oriStep[taskID].size(); ++mapf_planned_t)
-					{
-						if (TPG.mapf_oriStep[taskID][mapf_planned_t - 1] == taskPlannedStep[taskID] && (TPG.mapf_oriStep[taskID][mapf_planned_t] != taskPlannedStep[taskID] || mapf_planned_t == TPG.mapf_oriStep[taskID].size() - 1))
-						{
-							TPG.shelf_constrain_mapfStep[taskID] = mapf_planned_t - 1; // update the shelf_constrain_mapfStep to the next step
-							if (print_debug)
-								cout << "trajReplanMain: update shelf_constrain_mapfStep for task " << taskID << " to " << TPG.shelf_constrain_mapfStep[taskID] << endl;
-							break;
-						}
-					}
-				}
 				
 			}
 			else
@@ -997,8 +1000,8 @@ bool AgentAssigner::SingleAgentPlanPathAdv(int agentID, int taskID, TPG & TPG)
 	{
 		agent_start_time -= release_offset;
 	}
-	cout << "## plan path for agent " << agentID << " continue_carrying " << continue_carrying << " at (" << agent_curr_loc.first << ", " << agent_curr_loc.second << ") to task " << taskID << " at (" << taskTrajInfo[taskID][taskPlannedStep[taskID]].loc.first << ", " << taskTrajInfo[taskID][taskPlannedStep[taskID]].loc.second << " ) step " << taskPlannedStep[taskID] << " agent start time " << agent_start_time << endl;
-	if (print_debug) printTrajTillPark();
+	cout << "## plan path for agent " << agentID << " continue_carrying " << continue_carrying << " at (" << agent_curr_loc.first << ", " << agent_curr_loc.second << ") to carry task " << taskID << " at (" << taskTrajInfo[taskID][taskPlannedStep[taskID]].loc.first << ", " << taskTrajInfo[taskID][taskPlannedStep[taskID]].loc.second << " ) step " << taskPlannedStep[taskID] << " agent start time " << agent_start_time << endl;
+	if (print_debug) printTraj();
 
 	// construct the carrying path
 	vector<pair<int, int>> futureShelfTraj;
@@ -1064,10 +1067,11 @@ bool AgentAssigner::SingleAgentPlanPathAdv(int agentID, int taskID, TPG & TPG)
 		{
 			continue; // skip the current agent and idle agents
 		}
-		path_table.insertPathAllowAfterTuplePath(agent_i, resultTrack[agent_i], agent_obstacle_map[0].size(), agent_start_time, 0);			 // insert the current location to the path
+		int edge_collision_offset = 1; // to avoid edge collision, the other agents should stay at least one step earlier
+		path_table.insertPathAllowAfterTuplePath(agent_i, resultTrack[agent_i], agent_obstacle_map[0].size(), max(agent_start_time - edge_collision_offset, 0), 0);			 // insert the current location to the path, start from "agent_start_time - 1" to avoid edge collision for the start time step
 		int dummy_start_idx = max(0, agent_start_time - (int)(resultTrack[agent_i].size() - 1));
 		if (dummy_start_idx <= agentDummyPaths[agent_i].size() - 1){ // no need to avoid if the timestep passed 
-			path_table.insertPathAllowAfter(agent_i, agentDummyPaths[agent_i], agent_obstacle_map[0].size(), 0, dummy_start_idx, resultTrack[agent_i].size()); // insert the current location to the path
+			path_table.insertPathAllowAfter(agent_i, agentDummyPaths[agent_i], agent_obstacle_map[0].size(), 0, max(dummy_start_idx - edge_collision_offset, 0), resultTrack[agent_i].size()); // insert the current location to the path
 		}
 	}
 	ConstraintTable constraint_table(agent_obstacle_map[0].size(), path_planner.map_size, &path_table);
@@ -1142,6 +1146,22 @@ bool AgentAssigner::SingleAgentPlanPathAdv(int agentID, int taskID, TPG & TPG)
 		agentDummyPaths[agentID] = dummyPath;		 // update the dummy path for the agent
 		taskPlannedStep[taskID] = futureShelfTrajStep.back(); // update the task planned step to the last step of the carrying path
 		if (taskPlannedStep[taskID] == taskTrajInfo[taskID].size() - 1) finished_shelves.insert(taskID); // add the task to the finished shelves
+
+
+		if (!rebuild_TPG && (TRAJ_REPLAN > 0 || SINGLE_REPLAN_OPTION > 0)){ // if not rebuilding TPG, then upate it; otherwise the shelf_constrain_mapfStep will be updated in TPG.build_TPG()
+			for (int mapf_planned_t = TPG.shelf_constrain_mapfStep[taskID]+1; mapf_planned_t < TPG.mapf_oriStep[taskID].size(); ++mapf_planned_t)
+			{
+				if (mapf_planned_t == TPG.mapf_oriStep[taskID].size() - 1 || (TPG.mapf_oriStep[taskID][mapf_planned_t - 1] == taskPlannedStep[taskID] && (TPG.mapf_oriStep[taskID][mapf_planned_t] != taskPlannedStep[taskID] )))
+				{
+					TPG.shelf_constrain_mapfStep[taskID] = mapf_planned_t - 1; // update the shelf_constrain_mapfStep to the next step
+					if (print_debug)
+						cout << "update shelf_constrain_mapfStep for task " << taskID << " to " << TPG.shelf_constrain_mapfStep[taskID] << endl;
+					break;
+				}
+			}
+		}
+
+		
 	}
 
 	if (print_debug)
@@ -2462,12 +2482,7 @@ bool AgentAssigner::trajReplanGroup(int taskID, vector<vector<pair<int, int>>> m
 			{
 				auto fromNode = edge.first;
 				auto toNode = edge.second;
-				if (curr_graph.NodeInGraph(fromNode) && curr_graph.NodeInGraph(toNode)){
-					curr_graph.addEdge(fromNode, toNode); // add the edge to the graph
-				}
-				else{
-					if (print_debug) cout << "skip adding edge from " << fromNode << " to " << toNode << " because one of the node is not in the graph" << endl;
-				}
+				curr_graph.addEdge(fromNode, toNode); // add the edge to the graph
 			}
 		}
 
@@ -3022,6 +3037,8 @@ bool AgentAssigner::trajReplanSingle(int agentID, int taskID, vector<vector<pair
 						if (print_debug && (to_step <= taskPlannedStep[to_shelfID]))
 						{
 							cout << "Error : dep from shelf " << from_shelfID << " step " << from_step - 1 << " to shelf " << to_shelfID << " step " << to_step << " is added before the planned step, this may cause sth wrong" << endl;
+							cout << "from_shelfID " << from_shelfID << " shelf_constrain_mapfStep " << TPG.shelf_constrain_mapfStep[from_shelfID] << " plannedStep " << taskPlannedStep[from_shelfID] << " " << endl;
+							cout << "to_shelfID " << to_shelfID << " shelf_constrain_mapfStep " << TPG.shelf_constrain_mapfStep[to_shelfID] << " plannedStep " << taskPlannedStep[to_shelfID] << " " << endl;
 							exit(1); // exit the program if the graph has cycle
 						}
 
@@ -3051,12 +3068,8 @@ bool AgentAssigner::trajReplanSingle(int agentID, int taskID, vector<vector<pair
 			{
 				auto fromNode = edge.first;
 				auto toNode = edge.second;
-				if (curr_graph.NodeInGraph(fromNode) && curr_graph.NodeInGraph(toNode)){
-					curr_graph.addEdge(fromNode, toNode); // add the edge to the graph
-				}
-				else{
-					if (print_debug) cout << "skip adding edge from " << fromNode << " to " << toNode << " because one of the node is not in the graph" << endl;
-				}
+				curr_graph.addEdge(fromNode, toNode); // add the edge to the graph
+			
 			}
 		}
 

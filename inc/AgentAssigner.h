@@ -103,6 +103,12 @@ public:
 	AgentHeap(){}
 
 
+	void reset_fail_count() {
+		for (auto &agent : heap) {
+			agent.fail_count = 0;
+		}
+	}
+
 	void set_trial_threshold(int t){
 		heap_threshold = t;
 	}

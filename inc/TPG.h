@@ -315,8 +315,8 @@ public:
 				if (vertex_occupancy.find(pos) != vertex_occupancy.end()) {
 					// Vertex collision found between agent_i and vertex_occupancy[pos]
 						std::cout << "Error : Vertex collision at time " << t 
-								  << " between agent " << agent_i 
-								  << " and agent " << vertex_occupancy[pos] 
+								  << " between shelf " << agent_i 
+								  << " and shelf " << vertex_occupancy[pos] 
 								  << " at position (" << pos.first << "," << pos.second << ")" << std::endl;
 					
 					return false;
