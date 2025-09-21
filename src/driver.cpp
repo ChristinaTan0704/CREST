@@ -42,6 +42,7 @@ int main(int argc, char** argv)
 
 
 		// params for the input instance and experiment settings
+		("solution", po::value<string>()->default_value(""), "input file for map")
 		("map,m", po::value<string>()->required(), "input file for map")
 		("agents,a", po::value<string>()->required(), "input file for agents")
 		("output,o", po::value<string>(), "output file for statistics")
@@ -166,23 +167,13 @@ int main(int argc, char** argv)
 	std::mt19937 g(randomSeed);
 	CBSHelper cbs(h, h_hat, s, vm, subOpt);
 	//read file
-	AgentAssigner agentAssigner(vm["map"].as<string>(), vm["agents"].as<string>(),
+	AgentAssigner agentAssigner(vm["map"].as<string>(), vm["agents"].as<string>(), vm["solution"].as<string>(),
 		vm["agentNum"].as<int>(), vm["bal"].as<bool>(), vm["skp"].as<bool>(), vm["fut"].as<int>(), 
-		vm["usepp"].as<bool>(), vm["priorpp"].as<bool>(), vm["nocycle"].as<bool>(), vm["mlapp"].as<bool>(), cbs, g, vm["initR"].as<bool>(), vm["logAll"].as<bool>());
-	agentAssigner.SWITCH_OPTION = vm["switch_option"].as<int>();
-	agentAssigner.COMPLETE = vm["complete"].as<bool>();
-	agentAssigner.ASSIGNMENT_OPTION = vm["option"].as<int>();
-	agentAssigner.print_debug = vm["debug"].as<bool>();
-	agentAssigner.REPLAN_ALL= vm["replan_all"].as<bool>();
-	agentAssigner.ADV_EST = vm["adv_est"].as<bool>();
-	agentAssigner.pickup_offset = vm["overhead"].as<int>();
-	agentAssigner.release_offset = vm["overhead"].as<int>();
-	agentAssigner.TRAJ_REPLAN_OPTION = vm["traj_replan_option"].as<int>();
-	agentAssigner.heap_threshold = vm["heap_threshold"].as<int>();
-	agentAssigner.SINGLE_REPLAN_OPTION = vm["singleReplan_option"].as<int>();
-	agentAssigner.DIS_OPTION = vm["heu_option"].as<int>();
-	agentAssigner.FRAMEWORK_OPTION = vm["framework_option"].as<int>();
-	agentAssigner.SIPP_OPTION = vm["sipp_option"].as<int>();
+		vm["usepp"].as<bool>(), vm["priorpp"].as<bool>(), vm["nocycle"].as<bool>(), vm["mlapp"].as<bool>(), cbs, g, vm["initR"].as<bool>(), vm["logAll"].as<bool>(),
+		vm["switch_option"].as<int>(), vm["complete"].as<bool>(), vm["option"].as<int>(), vm["debug"].as<bool>(), vm["replan_all"].as<bool>(), vm["adv_est"].as<bool>(),
+		vm["overhead"].as<int>(), vm["traj_replan_option"].as<int>(), vm["heap_threshold"].as<int>(), vm["singleReplan_option"].as<int>(),
+		vm["heu_option"].as<int>(), vm["framework_option"].as<int>(), vm["sipp_option"].as<int>());
+
 
 	agentAssigner.Run();
 	

@@ -46,6 +46,9 @@ Path SpaceTimeAStar::findPath(const ConstraintTable& constraint_table)
     allNodes_table.insert(start);
     while (!focal_list.empty())
     {
+        if (num_expanded > 2000){
+            return path;
+        }
         auto* curr = focal_list.top();
         focal_list.pop();
         curr->in_openlist = false;
@@ -436,11 +439,14 @@ void SpaceTimeAStar::releaseNodes()
 Path SpaceTimeAStar::findPathMinCost(const ConstraintTable& constraint_table, vector<int>& loc_earlistT, int start_timestep, int min_carry, int max_cost, int max_cost_simp)
 {
     bool print_debug = false; // TODO false;
-    cout << "findPathMinCost called with min_carry: " << min_carry << ", max_cost: " << max_cost << ", max_cost_simp: " << max_cost_simp << " start_timestep: " << start_timestep << endl;
+    num_expanded = 0;
+    num_generated = 0;
+    auto start_time = std::chrono::system_clock::now();
     reset();
     Path path;
     if (constraint_table.constrained(start_location, 0))
     {
+        cout << "Called findPathMinCost called with min_carry: " << min_carry << ", max_cost: " << max_cost << ", max_cost_simp: " << max_cost_simp << " start_timestep: " << start_timestep << " num_expanded: " << num_expanded << " time: " << std::chrono::duration<double>(std::chrono::system_clock::now() - start_time).count() << endl;
         return path;
     }
     auto holding_time = constraint_table.getHoldingTime(goal_location, constraint_table.length_min); // the earliest timestep that the agent can hold its goal location. The length_min is considered here.
@@ -456,6 +462,9 @@ Path SpaceTimeAStar::findPathMinCost(const ConstraintTable& constraint_table, ve
     allNodes_table.insert(start);
     while (!focal_list.empty())
     {
+        if (num_expanded > 2000){
+            return path;
+        }
         auto* curr = focal_list.top();
 
         if (print_debug)
@@ -637,6 +646,7 @@ Path SpaceTimeAStar::findPathMinCost(const ConstraintTable& constraint_table, ve
     }  // end while loop
 
     releaseNodes();
+    cout << "Called findPathMinCost called with min_carry: " << min_carry << ", max_cost: " << max_cost << ", max_cost_simp: " << max_cost_simp << " start_timestep: " << start_timestep << " num_expanded: " << num_expanded << " time: " << std::chrono::duration<double>(std::chrono::system_clock::now() - start_time).count() << endl;
     return path;
 }
 
@@ -644,12 +654,14 @@ Path SpaceTimeAStar::findPathMinCost(const ConstraintTable& constraint_table, ve
 
 Path SpaceTimeAStar::findPathMaxCarry(const ConstraintTable& constraint_table, vector<int>& loc_earlistT, int start_timestep, int min_carry, int max_cost, int max_cost_simp)
 {
+    auto start_time = std::chrono::system_clock::now();
     bool print_debug = false; // TODO false;
-    cout << "findPathMinCost called with min_carry: " << min_carry << ", max_cost: " << max_cost << ", max_cost_simp: " << max_cost_simp << " start_timestep: " << start_timestep << endl;
     reset();
     Path path;
+    num_expanded = 0;
     if (constraint_table.constrained(start_location, 0))
     {
+        cout << "Called findPathMaxCarry called with min_carry: " << min_carry << ", max_cost: " << max_cost << ", max_cost_simp: " << max_cost_simp << " start_timestep: " << start_timestep << " num_expanded: " << num_expanded << " time: " << std::chrono::duration<double>(std::chrono::system_clock::now() - start_time).count() << endl;
         return path;
     }
     auto holding_time = constraint_table.getHoldingTime(goal_location, constraint_table.length_min); // the earliest timestep that the agent can hold its goal location. The length_min is considered here.
@@ -846,6 +858,7 @@ Path SpaceTimeAStar::findPathMaxCarry(const ConstraintTable& constraint_table, v
     }  // end while loop
 
     releaseNodes();
+    cout << "Called findPathMaxCarry called with min_carry: " << min_carry << ", max_cost: " << max_cost << ", max_cost_simp: " << max_cost_simp << " start_timestep: " << start_timestep << " num_expanded: " << num_expanded << " time: " << std::chrono::duration<double>(std::chrono::system_clock::now() - start_time).count() << endl;
     return path;
 }
 

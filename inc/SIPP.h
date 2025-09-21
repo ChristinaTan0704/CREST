@@ -222,8 +222,8 @@ vector<bool> my_map;
 		num_of_cols = map[0].size();
 		goal_location = linearizeCoordinate(goal_xy.first, goal_xy.second);
 		start_location = linearizeCoordinate(start_xy.first, start_xy.second);
-		cout << "SIPP: map size = " << map_size << ", start = " << start_location << " ( " << start_xy.first << "," << start_xy.second << ")"
-		     << ", goal = " << goal_location << " ( " << goal_xy.first << "," << goal_xy.second << ")" << " pickup_offset = " << pickup_offset << endl;
+		// cout << "SIPP: map size = " << map_size << ", start = " << start_location << " ( " << start_xy.first << "," << start_xy.second << ")"
+		//      << ", goal = " << goal_location << " ( " << goal_xy.first << "," << goal_xy.second << ")" << " pickup_offset = " << pickup_offset << endl;
 		compute_heuristics_sipp(map_size, goal_location);
 	}
 
@@ -245,8 +245,8 @@ vector<bool> my_map;
 		num_of_cols = map[0].size();
 		goal_location = linearizeCoordinate(goal_xy.first, goal_xy.second);
 		start_location = linearizeCoordinate(start_xy.first, start_xy.second);
-		cout << "SIPP: map size = " << map_size << ", start = " << start_location << " ( " << start_xy.first << "," << start_xy.second << ")"
-		     << ", goal = " << goal_location << " ( " << goal_xy.first << "," << goal_xy.second << ")" << " pickup_offset = " << pickup_offset << endl;
+		// cout << "SIPP: map size = " << map_size << ", start = " << start_location << " ( " << start_xy.first << "," << start_xy.second << ")"
+		//      << ", goal = " << goal_location << " ( " << goal_xy.first << "," << goal_xy.second << ")" << " pickup_offset = " << pickup_offset << endl;
 		compute_heuristics_sipp(map_size, goal_location);
 	}
 
@@ -270,8 +270,8 @@ vector<bool> my_map;
 
 	goal_location = linearizeCoordinate(goal_xy.first, goal_xy.second);
 	start_location = linearizeCoordinate(start_xy.first, start_xy.second);
-	cout << "SIPP: map size = " << map_size << ", start = " << start_location << " ( " << start_xy.first << "," << start_xy.second << ")"
-		 << ", goal = " << goal_location << " ( " << goal_xy.first << "," << goal_xy.second << ")" << endl;
+	// cout << "SIPP: map size = " << map_size << ", start = " << start_location << " ( " << start_xy.first << "," << start_xy.second << ")"
+	// 	 << ", goal = " << goal_location << " ( " << goal_xy.first << "," << goal_xy.second << ")" << endl;
 	if (compute_heuristic) compute_heuristics_sipp(map_size, goal_location);
 	}
 	SIPP(const Instance& instance, int agent):
@@ -282,8 +282,8 @@ vector<bool> my_map;
 	void update_config(pair<int,int> start_xy, pair<int,int> goal_xy, int max_step = -1){
 		start_location = linearizeCoordinate(start_xy.first, start_xy.second);
 		goal_location = linearizeCoordinate(goal_xy.first, goal_xy.second);
-		cout << "SIPP: start = " << start_location << " ( " << start_xy.first << "," << start_xy.second << ")"
-		     << ", goal = " << goal_location << " ( " << goal_xy.first << "," << goal_xy.second << ")" << endl;
+		// cout << "SIPP: start = " << start_location << " ( " << start_xy.first << "," << start_xy.second << ")"
+		//      << ", goal = " << goal_location << " ( " << goal_xy.first << "," << goal_xy.second << ")" << endl;
 		compute_heuristics_sipp(map_size, goal_location);
 		if (max_step == -1){
 			max_step = map_size; // default max step

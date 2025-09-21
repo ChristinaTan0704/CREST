@@ -1,114 +1,122 @@
 #pragma once
 
-#include<string>
-#include<vector>
-#include<cstdio>
-#include<queue>
-#include<iostream>
-#include<set>
-#include<stack>
-#include<chrono>
-
+#include <string>
 #include <vector>
-#include <unordered_map>
+#include <iostream>
 #include <algorithm>
+#include <limits>
 
+using namespace std;
 
 class Matcher {
 public:
+    // dis[i][j] = cost, or -1 if no edge
     Matcher(const vector<vector<int>>& dis) {
-		nx = dis.size(); // number of agents
-		ny = dis[0].size(); // number of tasks
-		w = vector<vector<int>>(nx, vector<int>(ny));
-		for (int i = 0; i < nx; ++i) {
-			//reverse to count minimum dis match(-inf for no link) with best match
-			for (int j = 0; j < ny; ++j) {
-				w[i][j] = (dis[i][j] == -1) ? -inf : -dis[i][j];
-			}
-		}
-	}
-    void BestMatch(vector<int>& result) {
-			KMBestMatch(result);
-		}
-    void KMBestMatch(vector<int>& result);
-private:
-    bool KMDFS(int x);
-    
+        nx = dis.size();              // number of agents
+        ny = dis[0].size();           // number of tasks
+        cost.assign(nx, vector<int>(ny, BIG));
 
-    vector<vector<int>> w;
-    vector<int> link, lx, ly, slack;
-    vector<bool> vitx, vity;
-    int nx, ny;
-    const int nolink = 1;
-    const int inf = 1e9;
-};
-
-
-
-
-bool Matcher::KMDFS(int x)
-{
-    vitx[x] = true;
-    for (int y = 0; y < ny; y++)
-    {
-        if (vity[y])
-            continue;
-        int t = lx[x] + ly[y] - w[x][y];
-        if (t == 0)
-        {
-            vity[y] = true;
-            if (link[y] == -1 || KMDFS(link[y]))
-            {
-                link[y] = x;
-                return true;
+        for (int i = 0; i < nx; ++i) {
+            for (int j = 0; j < ny; ++j) {
+                if (dis[i][j] != -1) {
+                    // we want to minimize dis[i][j]
+                    cost[i][j] = dis[i][j];
+                }
             }
         }
-        else if (slack[y] > t)
-            slack[y] = t;
     }
-    return false;
-}
-// match with largest match point, using KM algorithm
-void Matcher::KMBestMatch(vector<int> &result)
-{
-    // cout << "start match"<<endl;
-    int i, j;
-    link = vector<int>(ny, -1);
-    lx = vector<int>(nx, 0);
-    ly = vector<int>(ny, 0);
-    for (i = 0; i < nx; i++) // get the best match task for each agent
-        for (j = 0, lx[i] = -inf; j < ny; j++)
-            if (w[i][j] > lx[i])
-                lx[i] = w[i][j];
 
-    for (int x = 0; x < nx; x++)
-    {
-        slack = vector<int>(ny, inf);
-        while (1)
-        {
-            vitx = vector<bool>(nx, false);
-            vity = vector<bool>(ny, false);
-            if (KMDFS(x))
-                break;
-            int d = inf;
-            for (i = 0; i < ny; i++)
-                if (!vity[i] && d > slack[i])
-                    d = slack[i];
-            for (i = 0; i < nx; i++)
-                if (vitx[i])
-                    lx[i] -= d;
-            for (i = 0; i < ny; i++)
-                if (vity[i])
-                    ly[i] += d;
-                else
-                    slack[i] -= d;
+    // result[i] = matched task index or -1
+    void BestMatch(vector<int>& result) {
+        Hungarian(result);
+    }
+    void Hungarian(vector<int>& result);
+
+private:
+
+    vector<vector<int>> cost; // rectangular cost matrix
+    int nx, ny;
+    const int BIG = 1000000000; // large penalty for forbidden edges
+};
+
+// Hungarian algorithm (rectangular, min-cost assignment)
+// Complexity: O(n*m + min(n,m)^2 * max(n,m))
+void Matcher::Hungarian(vector<int>& result)
+{
+    int n = nx;
+    int m = ny;
+
+    // Hungarian requires n <= m, if not swap roles
+    bool transposed = false;
+    if (n > m) {
+        transposed = true;
+        vector<vector<int>> costT(m, vector<int>(n, BIG));
+        for (int i = 0; i < n; i++)
+            for (int j = 0; j < m; j++)
+                costT[j][i] = cost[i][j];
+        swap(n, m);
+        cost.swap(costT);
+    }
+
+    vector<int> u(n+1), v(m+1), p(m+1), way(m+1);
+    for (int i = 1; i <= n; i++) {
+        p[0] = i;
+        int j0 = 0;
+        vector<int> minv(m+1, BIG);
+        vector<char> used(m+1, false);
+        do {
+            used[j0] = true;
+            int i0 = p[j0], j1 = 0;
+            int delta = BIG;
+            for (int j = 1; j <= m; j++) if (!used[j]) {
+                int cur = cost[i0-1][j-1] - u[i0] - v[j];
+                if (cur < minv[j]) {
+                    minv[j] = cur;
+                    way[j] = j0;
+                }
+                if (minv[j] < delta) {
+                    delta = minv[j];
+                    j1 = j;
+                }
+            }
+            for (int j = 0; j <= m; j++) {
+                if (used[j]) {
+                    u[p[j]] += delta;
+                    v[j] -= delta;
+                } else {
+                    minv[j] -= delta;
+                }
+            }
+            j0 = j1;
+        } while (p[j0] != 0);
+        do {
+            int j1 = way[j0];
+            p[j0] = p[j1];
+            j0 = j1;
+        } while (j0);
+    }
+
+    vector<int> assign(n, -1);
+    for (int j = 1; j <= m; j++) {
+        if (p[j] > 0 && p[j] <= n) {
+            assign[p[j]-1] = j-1;
         }
     }
-    result = vector<int>(nx, -1); // result for each agent
-    for (i = 0; i < ny; i++)
-        if (link[i] >= 0 && w[link[i]][i] > -inf)
-            result[link[i]] = i;
-    return;
+
+    // Convert assignment back to original orientation
+    result.assign(nx, -1);
+    if (!transposed) {
+        for (int i = 0; i < n; i++) {
+            if (assign[i] >= 0 && assign[i] < ny && cost[i][assign[i]] < BIG/2) {
+                result[i] = assign[i];
+            }
+        }
+    } else {
+        for (int j = 0; j < n; j++) {
+            int i = assign[j];
+            if (i >= 0 && i < nx && cost[j][i] < BIG/2) {
+                result[i] = j;
+            }
+        }
+    }
 }
-
-

@@ -234,16 +234,32 @@ public:
 
 
 class AgentAssigner {
+// AgentAssigner::AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, bool _skp, int _fut, bool _usepp, bool _priorpp,
+// 							 bool _nocycle, bool _mlapp, CBSHelper &_c, std::mt19937 _g, bool initR, bool logAll, 
+// 							 int switch_option, bool complete, int option, bool debug, bool replan_all, bool adv_est,
+// 							 int overhead, int traj_replan_option, int heap_threshold, int single_replan_option
+// 							 , int heu_option, int framework_option, int sipp_option);
+
+
+
 public:
 	// AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, bool _skp, int _fut, bool _usepp, bool _priorpp, 
 	//     bool _nocycle, bool _mlapp, CBSHelper& _c, std::mt19937 _g);
-	AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, bool _skp, int _fut, bool _usepp, bool _priorpp, 
-		bool _nocycle, bool _mlapp, CBSHelper& _c, std::mt19937 _g, bool initR, bool logAll);
-	
+	// AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, bool _skp, int _fut, bool _usepp, bool _priorpp, 
+	// 	bool _nocycle, bool _mlapp, CBSHelper& _c, std::mt19937 _g, bool initR, bool logAll);
+
+	AgentAssigner(std::string _m, std::string _a, std::string solution, int _k, bool _bal, bool _skp, int _fut, bool _usepp, bool _priorpp, 
+	bool _nocycle, bool _mlapp, CBSHelper& _c, std::mt19937 _g, bool initR, bool logAll,
+	int switch_option, bool complete, int option, bool debug, bool replan_all, bool adv_est,
+	int overhead, int traj_replan_option, int heap_threshold, int single_replan_option
+	, int heu_option, int framework_option, int sipp_option);
+
 	~AgentAssigner(){};
-	void getShelfTraj(vector<vector<pair<int, int>>> & rawSolution);
+	void getShelfTraj(vector<vector<pair<int, int>>> & rawSolution, string solution);
 	bool Run();
-	
+	vector<int> pre_task_avail_time;
+	vector<int> pre_taskPlannedStep;
+	bool large_scale_speedUp = false;
 	void planAndMove(vector<int> mainTaskForAgent);
 	vector<bool> agentIdle; // only used for option 2
 	int fail();
@@ -337,6 +353,7 @@ public:
 	}
 	bool readMapFile(std::string& file, std::vector<std::vector<int>>& map);
 	bool writeMapFile(std::string& file, std::vector<std::vector<bool>>& map);
+	bool readSolutionFile(std::string& file, std::vector<std::pair<std::pair<int, int>, std::pair<int, int>>> task, vector<vector<pair<int, int>>> &rawSolution);
 	bool readTaskFile(std::string& file, std::vector<std::pair<std::pair<int, int>, std::pair<int, int>>>& task,
 		std::vector<std::pair<int, int>>& agent);
 	bool writeAgentFile(std::string& file, std::vector<std::pair<std::pair<int, int>, std::pair<int, int>>>& agent);

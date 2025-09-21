@@ -26,15 +26,12 @@ void SIPP::updatePath(const LLNode *goal, vector<PathEntry> &path)
 Path SIPP::findPathTraj(const ConstraintTable &constraint_table, int start_time_step)
 {
 	reset();
-	// Path path = findNoCollisionPath(constraint_table);
-	// if (!path.empty())
-	//     return path;
 	ReservationTable reservation_table(constraint_table, goal_location);
 	Path path;
 	Interval interval;
 	reservation_table.find_safe_interval(interval, start_location, start_time_step);
 	// Interval interval = reservation_table.get_first_safe_interval(start_location);
-	if (get<0>(interval) > 0)
+	if (get<0>(interval) > 0) // for finding path for mapf, agent start time is always 0
 		return path;
 	auto holding_time = constraint_table.getHoldingTime(goal_location, constraint_table.length_min);
 	auto last_target_collision_time = constraint_table.getLastCollisionTimestep(goal_location);
@@ -43,7 +40,7 @@ Path SIPP::findPathTraj(const ConstraintTable &constraint_table, int start_time_
 	auto start = new SIPPNode(start_location, start_time_step, h, nullptr, start_time_step, get<1>(interval), get<1>(interval),
 							  get<2>(interval), get<2>(interval));
 	pushNodeToFocal(start);
-
+	bool print_debug = false; // TODO false
 
 	while (!focal_list.empty())
 	{
@@ -52,6 +49,7 @@ Path SIPP::findPathTraj(const ConstraintTable &constraint_table, int start_time_
 		curr->in_openlist = false;
 		num_expanded++;
 		assert(curr->location >= 0);
+		if (print_debug) cout << "expanded node: " << curr->location << "(" << getRowCoordinate(curr->location) << "," << getColCoordinate(curr->location) << ")" << " at timestep " << curr->timestep << endl;
 		// check if the popped node is a goal
 		if (curr->is_goal)
 		{
@@ -119,8 +117,11 @@ Path SIPP::findPathTraj(const ConstraintTable &constraint_table, int start_time_
 									 get<1>(interval), get<1>(interval), get<2>(interval),
 									 next_collisions);
 			next->wait_at_goal = (curr->location == goal_location);
-			if (dominanceCheck(next))
+			if (dominanceCheck(next)){
 				pushNodeToFocal(next);
+				if (print_debug) cout << "  pushed node: " << next->location << "(" << getRowCoordinate(next->location) << "," << getColCoordinate(next->location) << ")" << " at timestep " << next->timestep << " with h_val " << next->h_val << " next_high_generation " << next->high_generation << " next_high_expansion " << next->high_expansion << endl;
+			}
+				
 			else
 				delete next;
 		}

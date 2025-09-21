@@ -202,8 +202,8 @@ public:
 		pickup_offset = pickup_offset;
 		goal_location = linearizeCoordinate(goal_xy.first, goal_xy.second);
 		start_location = linearizeCoordinate(start_xy.first, start_xy.second);
-		cout << "SIPP: start = " << start_location << " ( " << start_xy.first << "," << start_xy.second << ")"
-		     << ", goal = " << goal_location << " ( " << goal_xy.first << "," << goal_xy.second << ")" << " pickup_offset = " << pickup_offset << endl;
+		// cout << "SIPP: start = " << start_location << " ( " << start_xy.first << "," << start_xy.second << ")"
+		//      << ", goal = " << goal_location << " ( " << goal_xy.first << "," << goal_xy.second << ")" << " pickup_offset = " << pickup_offset << endl;
 	}
 
 	SingleAgentSolver(const Instance& instance, int agent) :
