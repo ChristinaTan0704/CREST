@@ -438,7 +438,6 @@ void SpaceTimeAStar::releaseNodes()
 
 Path SpaceTimeAStar::findPathMinCost(const ConstraintTable& constraint_table, vector<int>& loc_earlistT, int start_timestep, int min_carry, int max_cost, int max_cost_simp)
 {
-    bool print_debug = false; // TODO false;
     num_expanded = 0;
     num_generated = 0;
     auto start_time = std::chrono::system_clock::now();
@@ -446,7 +445,6 @@ Path SpaceTimeAStar::findPathMinCost(const ConstraintTable& constraint_table, ve
     Path path;
     if (constraint_table.constrained(start_location, 0))
     {
-        cout << "Called findPathMinCost called with min_carry: " << min_carry << ", max_cost: " << max_cost << ", max_cost_simp: " << max_cost_simp << " start_timestep: " << start_timestep << " num_expanded: " << num_expanded << " time: " << std::chrono::duration<double>(std::chrono::system_clock::now() - start_time).count() << endl;
         return path;
     }
     auto holding_time = constraint_table.getHoldingTime(goal_location, constraint_table.length_min); // the earliest timestep that the agent can hold its goal location. The length_min is considered here.
@@ -466,16 +464,6 @@ Path SpaceTimeAStar::findPathMinCost(const ConstraintTable& constraint_table, ve
             return path;
         }
         auto* curr = focal_list.top();
-
-        if (print_debug)
-            cout << "Popping node: " << curr->location << " (" << curr->location / num_of_cols << ", " << curr->location % num_of_cols << ")"
-                 << ", timestep: " << curr->timestep
-                 << ", g_val: " << curr->g_val << ", h_val: " << curr->h_val
-                 << ", conti_len: " << curr->conti_len
-                 << ", continue_move: " << curr->continue_move
-                 << ", simp_g_val: " << curr->simp_g_val
-                 << ", fut_conti_len: " << curr->fut_conti_len
-                 << endl;
 
         focal_list.pop();
         curr->in_openlist = false;
@@ -562,17 +550,6 @@ Path SpaceTimeAStar::findPathMinCost(const ConstraintTable& constraint_table, ve
             // min_carry : carry length from t start_timestep ; max_cost : mapf cost from t 0 ;  max_cost_simp : cost from t start_timestep
             // if the conti_len is less than min_carry OR the cost of the path is larger than max_cost
             if (constraint_table.constrained(next_location, next_timestep) || constraint_table.constrained(curr->location, next_location, next_timestep) || (!next_continue_move && next_conti_len < min_carry) || next_timestep + next_h_val > max_cost || next_simp_g_val > max_cost_simp){
-                if (print_debug)
-                    cout << "Skipping next_location: " << next_location << " (" << next_location / num_of_cols << ", " << next_location % num_of_cols << ")"
-                        << ", next_timestep: " << next_timestep
-                         << ", next_g_val: " << next_g_val << ", next_h_val: " << next_h_val
-                         << ", next_conti_len: " << next_conti_len
-                         << ", next_continue_move: " << next_continue_move
-                         << ", next_simp_g_val: " << next_simp_g_val
-                         << ", lower than min_carry: " << (!next_continue_move && next_conti_len < min_carry) 
-                         << ", or exceeds max_cost: " << (next_timestep + next_h_val > max_cost)
-                         << ", or exceeds max_cost_simp: " << (next_simp_g_val > max_cost_simp)
-                         << endl;
                 continue;
             }
             
@@ -597,15 +574,6 @@ Path SpaceTimeAStar::findPathMinCost(const ConstraintTable& constraint_table, ve
             auto it = allNodes_table.find(next);
             if (it == allNodes_table.end())
             {
-
-                if (print_debug)
-                    cout << "Adding node next_location: " << next_location  << " (" << next_location / num_of_cols << ", " << next_location % num_of_cols << ")"
-                        << ", next_timestep: " << next_timestep
-                         << ", next_g_val: " << next_g_val << ", next_h_val: " << next_h_val
-                         << ", next_conti_len: " << next_conti_len
-                         << ", next_continue_move: " << next_continue_move
-                         << ", next_simp_g_val: " << next_simp_g_val
-                         << endl;
                 next->focal_handle = focal_list.push(next);
                 next->in_openlist = true;
                 num_generated++;
@@ -621,14 +589,6 @@ Path SpaceTimeAStar::findPathMinCost(const ConstraintTable& constraint_table, ve
             {
                 if (!existing_next->in_openlist) // if its in the closed list (reopen)
                 {
-                    if (print_debug)
-                        cout << "Reopening node next_location: " << next_location << " (" << next_location / num_of_cols << ", " << next_location % num_of_cols << ")"
-                             << ", next_timestep: " << next_timestep
-                             << ", next_g_val: " << next_g_val << ", next_h_val: " << next_h_val
-                             << ", next_conti_len: " << next_conti_len
-                             << ", next_continue_move: " << next_continue_move
-                             << ", next_simp_g_val: " << next_simp_g_val
-                             << endl;
                     existing_next->copy(*next);
                     existing_next->focal_handle = focal_list.push(existing_next);
                     existing_next->in_openlist = true;
@@ -646,7 +606,6 @@ Path SpaceTimeAStar::findPathMinCost(const ConstraintTable& constraint_table, ve
     }  // end while loop
 
     releaseNodes();
-    cout << "Called findPathMinCost called with min_carry: " << min_carry << ", max_cost: " << max_cost << ", max_cost_simp: " << max_cost_simp << " start_timestep: " << start_timestep << " num_expanded: " << num_expanded << " time: " << std::chrono::duration<double>(std::chrono::system_clock::now() - start_time).count() << endl;
     return path;
 }
 
@@ -655,13 +614,11 @@ Path SpaceTimeAStar::findPathMinCost(const ConstraintTable& constraint_table, ve
 Path SpaceTimeAStar::findPathMaxCarry(const ConstraintTable& constraint_table, vector<int>& loc_earlistT, int start_timestep, int min_carry, int max_cost, int max_cost_simp)
 {
     auto start_time = std::chrono::system_clock::now();
-    bool print_debug = false; // TODO false;
     reset();
     Path path;
     num_expanded = 0;
     if (constraint_table.constrained(start_location, 0))
     {
-        cout << "Called findPathMaxCarry called with min_carry: " << min_carry << ", max_cost: " << max_cost << ", max_cost_simp: " << max_cost_simp << " start_timestep: " << start_timestep << " num_expanded: " << num_expanded << " time: " << std::chrono::duration<double>(std::chrono::system_clock::now() - start_time).count() << endl;
         return path;
     }
     auto holding_time = constraint_table.getHoldingTime(goal_location, constraint_table.length_min); // the earliest timestep that the agent can hold its goal location. The length_min is considered here.
@@ -678,16 +635,6 @@ Path SpaceTimeAStar::findPathMaxCarry(const ConstraintTable& constraint_table, v
     while (!focal_list_contiLen.empty())
     {
         auto* curr = focal_list_contiLen.top();
-
-        if (print_debug)
-            cout << "Popping node: " << curr->location << " (" << curr->location / num_of_cols << ", " << curr->location % num_of_cols << ")"
-                 << ", timestep: " << curr->timestep
-                 << ", g_val: " << curr->g_val << ", h_val: " << curr->h_val
-                 << ", conti_len: " << curr->conti_len
-                 << ", continue_move: " << curr->continue_move
-                 << ", simp_g_val: " << curr->simp_g_val
-                 << ", fut_conti_len: " << curr->fut_conti_len
-                 << endl;
 
         focal_list_contiLen.pop();
         curr->in_openlist = false;
@@ -774,17 +721,6 @@ Path SpaceTimeAStar::findPathMaxCarry(const ConstraintTable& constraint_table, v
             // min_carry : carry length from t start_timestep ; max_cost : mapf cost from t 0 ;  max_cost_simp : cost from t start_timestep
             // if the conti_len is less than min_carry OR the cost of the path is larger than max_cost
             if (constraint_table.constrained(next_location, next_timestep) || constraint_table.constrained(curr->location, next_location, next_timestep) || (!next_continue_move && next_conti_len < min_carry) || next_timestep + next_h_val > max_cost || next_simp_g_val > max_cost_simp){
-                if (print_debug)
-                    cout << "Skipping next_location: " << next_location << " (" << next_location / num_of_cols << ", " << next_location % num_of_cols << ")"
-                        << ", next_timestep: " << next_timestep
-                         << ", next_g_val: " << next_g_val << ", next_h_val: " << next_h_val
-                         << ", next_conti_len: " << next_conti_len
-                         << ", next_continue_move: " << next_continue_move
-                         << ", next_simp_g_val: " << next_simp_g_val
-                         << ", lower than min_carry: " << (!next_continue_move && next_conti_len < min_carry) 
-                         << ", or exceeds max_cost: " << (next_timestep + next_h_val > max_cost)
-                         << ", or exceeds max_cost_simp: " << (next_simp_g_val > max_cost_simp)
-                         << endl;
                 continue;
             }
             
@@ -809,15 +745,6 @@ Path SpaceTimeAStar::findPathMaxCarry(const ConstraintTable& constraint_table, v
             auto it = allNodes_table.find(next);
             if (it == allNodes_table.end())
             {
-
-                if (print_debug)
-                    cout << "Adding node next_location: " << next_location  << " (" << next_location / num_of_cols << ", " << next_location % num_of_cols << ")"
-                        << ", next_timestep: " << next_timestep
-                         << ", next_g_val: " << next_g_val << ", next_h_val: " << next_h_val
-                         << ", next_conti_len: " << next_conti_len
-                         << ", next_continue_move: " << next_continue_move
-                         << ", next_simp_g_val: " << next_simp_g_val
-                         << endl;
                 next->focal_handle_contiLen = focal_list_contiLen.push(next);
                 next->in_openlist = true;
                 num_generated++;
@@ -833,14 +760,6 @@ Path SpaceTimeAStar::findPathMaxCarry(const ConstraintTable& constraint_table, v
             {
                 if (!existing_next->in_openlist) // if its in the closed list (reopen)
                 {
-                    if (print_debug)
-                        cout << "Reopening node next_location: " << next_location << " (" << next_location / num_of_cols << ", " << next_location % num_of_cols << ")"
-                             << ", next_timestep: " << next_timestep
-                             << ", next_g_val: " << next_g_val << ", next_h_val: " << next_h_val
-                             << ", next_conti_len: " << next_conti_len
-                             << ", next_continue_move: " << next_continue_move
-                             << ", next_simp_g_val: " << next_simp_g_val
-                             << endl;
                     existing_next->copy(*next);
                     existing_next->focal_handle_contiLen = focal_list_contiLen.push(existing_next);
                     existing_next->in_openlist = true;
@@ -858,7 +777,6 @@ Path SpaceTimeAStar::findPathMaxCarry(const ConstraintTable& constraint_table, v
     }  // end while loop
 
     releaseNodes();
-    cout << "Called findPathMaxCarry called with min_carry: " << min_carry << ", max_cost: " << max_cost << ", max_cost_simp: " << max_cost_simp << " start_timestep: " << start_timestep << " num_expanded: " << num_expanded << " time: " << std::chrono::duration<double>(std::chrono::system_clock::now() - start_time).count() << endl;
     return path;
 }
 

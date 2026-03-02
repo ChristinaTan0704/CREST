@@ -61,42 +61,30 @@ void PathTable::insertPathAllowAfterTuplePath(int agent_id, vector<tuple<pair<in
 
 void PathTable::insertPathAllowAfter(int agent_id, vector<pair<int,int>> & path, int num_of_cols, int hold_end_time, int pathStart_idx, int contrained_startTime_offset, bool set_goal)
 {
-    bool print_debug = false; // TODO false
     if (path.empty())
         return;
     for (int t = pathStart_idx; t < (int)path.size(); t++)
-    {   
+    {
         int loc = num_of_cols * path[t].first + path[t].second; // convert (row, col) to linear location
         if (table[loc].size() <= t + contrained_startTime_offset){
             table[loc].resize(t + 1 + contrained_startTime_offset , NO_AGENT);
         }
 
-    
-            
         if (t <= hold_end_time){
             for (int t_occ = 0; t_occ <= t ; t_occ++) // mark all time steps after t as occupied / till t + 1 if one robust
             {
                 table[loc][t_occ + contrained_startTime_offset] = agent_id;
-                if (print_debug) cout << "insertPathAllowAfter: loc = " << loc << " @ ( " << loc / num_of_cols << "," << loc % num_of_cols << " ) at time " << t_occ + contrained_startTime_offset << " for agent " << agent_id << endl;
             }
             if (record_loc_time) loc_earlistT[loc] = contrained_startTime_offset;
         }
         else{
-            table[loc][t + contrained_startTime_offset] = agent_id; 
+            table[loc][t + contrained_startTime_offset] = agent_id;
             if (record_loc_time) loc_earlistT[loc] = min(loc_earlistT[loc], contrained_startTime_offset + t);
-            if (print_debug) cout << "insertPathAllowAfter: loc = " << loc << " @ ( " << loc / num_of_cols << "," << loc % num_of_cols << " ) at time " << t + contrained_startTime_offset << " for agent " << agent_id << endl;
         }
-        
+
     }
 
     if (set_goal){
-        if (goals[path.back().first * num_of_cols + path.back().second] != MAX_TIMESTEP){
-        cout << "loc : " << "(" << path.back().first << "," << path.back().second << ") " << path.back().first * num_of_cols + path.back().second << " already has a goal time of " << goals[path.back().first * num_of_cols + path.back().second] << endl;
-        cout << "path size: " << path.size() << " path : ";
-        for (auto p : path)
-            cout << "(" << p.first << "," << p.second << ") --> ";
-        cout << endl;
-        }
         assert(goals[path.back().first * num_of_cols + path.back().second] == MAX_TIMESTEP);
         int path_end_loc = path.back().first * num_of_cols + path.back().second;
         goals[path_end_loc] = contrained_startTime_offset + (int) path.size() - 1;

@@ -63,8 +63,7 @@ public:
 		std::unordered_map<int, std::tuple<int, int>> & id2taskStep)
 	{
 		
-		cout << "################# TPG constructor called #################" << endl;
-		curr_graph.print_debug = print_debug;
+		curr_graph.print_debug = false;
 		int taskNum = taskTrajInfo.size();
 		mapf.clear();
 		mapf.resize(taskNum);
@@ -82,8 +81,6 @@ public:
 		int finished_num = 0;
 		while (finished_num < taskNum)
 		{
-
-			if (print_debug) cout << "finished_num " << finished_num << " / " << taskNum << endl;
 			// record the current step information
 			finished_num = 0;
 			for (int task_i = 0; task_i < taskNum; task_i++)
@@ -92,24 +89,12 @@ public:
 				{
 					finished_num += 1;
 				}
-				else if (print_debug)
-				{
-					cout << "unfinished task " << task_i << " curr " << taskCurrStep[task_i]  << " / " << taskTrajInfo[task_i].size() - 1 <<  " next step " << taskCurrStep[task_i] + 1 <<  " from tasks : ";
-					auto next_step_node = taskStep2id[std::make_tuple(task_i, taskCurrStep[task_i] + 1)];
-					for (auto toNode : curr_graph.toFrom[next_step_node])
-					{
-						cout << "( task " << get<0>(id2taskStep[toNode]) << " step " << get<1>(id2taskStep[toNode]) << " current step " << taskCurrStep[get<0>(id2taskStep[toNode])] << " ) ";
-					}
-					cout << endl;
 
-				}
-
-				mapf[task_i].push_back(taskTrajInfo[task_i][taskCurrStep[task_i]].loc); 
+				mapf[task_i].push_back(taskTrajInfo[task_i][taskCurrStep[task_i]].loc);
 				mapf_oriStep[task_i].push_back(taskCurrStep[task_i]);
 				if (taskCurrStep[task_i] == taskPlannedStep[task_i])
 				{
 					shelf_constrain_mapfStep[task_i] = mapf_t; // the step that the shelf is carried
-					if (print_debug) cout << "task " << task_i << " curr_step " << taskCurrStep[task_i] << " planned step " <<  taskPlannedStep[task_i] <<  " mapf_t " << mapf_t << endl;
 				}
 			}
 			mapf_t++;
@@ -121,12 +106,8 @@ public:
 				{
 					int passed_step = taskCurrStep[task_i];
 					taskCurrStep[task_i] = taskT_step[{task_i, mapf_t}]; // update the current step
-					if (passed_step != taskCurrStep[task_i]) // if proceed update graph 
+					if (passed_step != taskCurrStep[task_i]) // if proceed update graph
 					{
-						if (print_debug && taskCurrStep[task_i] != passed_step + 1)
-						{
-							cout << "task " <<  task_i << " curr_step " << taskCurrStep[task_i] << " passed_step " << passed_step << endl;
-						}
 						assert(taskCurrStep[task_i] == passed_step + 1);
 						// remove passed node
 						curr_graph.removeNode(taskStep2id[std::make_tuple(task_i, passed_step)]); // remove the node from the graph
@@ -169,26 +150,10 @@ public:
 		
 		
 		
-		if (print_debug)
-		{
-			for (int task_i = 0; task_i < taskNum; task_i++)
-			{
-				cout << "task " << task_i << " constrained step " << shelf_constrain_mapfStep[task_i] << endl;
-			}
-			print_mapf(graph_start_t);
-			
-		}
-
 		bool valid = mapf_collision_check(mapf);
 		if (!valid){
 			exit(0);
 		}
-		
-		
-
-
-		cout << "################# TPG constructor finished #################" << endl;
-
 	}
 	
 	std::tuple<vector<int>, std::map<pair<int,int>, int>> get_planned_task_step(int graph_start_t,
@@ -223,15 +188,6 @@ public:
 				return a.second < b.second;
 			});
 			
-			if (print_debug) // TODO del here
-			{
-				cout << "task " << taskID << " planned carryStep_t: ";
-				for (const auto& step : carryStep_t)
-				{
-					cout << "( t " << step.second << ", step " << step.first << ") --> ";
-				}
-				cout << endl;
-			}
 
 			
 			vector<int> carryStep_list;
@@ -260,18 +216,6 @@ public:
 			taskT_step[{taskID, mapf_t}] = pre_carryStep;
 			task_mapfEnd_t[taskID] = mapf_t;
 
-			if (print_debug) // TODO del here
-			{
-				cout << "task " << taskID << " currStep: " << taskCurrStep[taskID]  << " planned taskT_step: ";
-				for (const auto& [key, value] : taskT_step)
-				{
-					if (key.first == taskID)
-					{
-						cout << "( mapf_t " << key.second << " sys_t " << key.second + graph_start_t << ", step " << value << " ) --> ";
-					}
-				}
-				cout << endl;
-			}
 			
 		}
 		
@@ -313,12 +257,10 @@ public:
 				
 				// Check if this position is already occupied at this time
 				if (vertex_occupancy.find(pos) != vertex_occupancy.end()) {
-					// Vertex collision found between agent_i and vertex_occupancy[pos]
-						std::cout << "Error : Vertex collision at time " << t 
-								  << " between shelf " << agent_i 
-								  << " and shelf " << vertex_occupancy[pos] 
-								  << " at position (" << pos.first << "," << pos.second << ")" << std::endl;
-					
+					std::cerr << "Error : Vertex collision at time " << t
+							  << " between shelf " << agent_i
+							  << " and shelf " << vertex_occupancy[pos]
+							  << " at position (" << pos.first << "," << pos.second << ")" << std::endl;
 					return false;
 				}
 				vertex_occupancy[pos] = agent_i;
@@ -344,12 +286,11 @@ public:
 					// Check if another agent is moving in the opposite direction
 					auto reverse_edge = std::make_pair(pos2, pos1);
 					if (edge_usage.find(reverse_edge) != edge_usage.end()) {
-						// Edge collision found between agent_i and edge_usage[reverse_edge]
-							std::cout << "Error : Edge collision at time " << t 
-									  << " between agent " << agent_i 
-									  << " and agent " << edge_usage[reverse_edge]
-									  << " on edge (" << pos1.first << "," << pos1.second << ")-(" 
-									  << pos2.first << "," << pos2.second << ")" << std::endl;
+						std::cerr << "Error : Edge collision at time " << t
+								  << " between agent " << agent_i
+								  << " and agent " << edge_usage[reverse_edge]
+								  << " on edge (" << pos1.first << "," << pos1.second << ")-("
+								  << pos2.first << "," << pos2.second << ")" << std::endl;
 						return false;
 					}
 					
@@ -358,7 +299,6 @@ public:
 				}
 			}
 		}
-		cout << "mapf_collision_check: great ! no collision found" << endl;
 		return true; // No collisions found
 	}
 
@@ -385,12 +325,10 @@ public:
 				
 				// Check if this position is already occupied at this time
 				if (vertex_occupancy.find(pos) != vertex_occupancy.end()) {
-					// Vertex collision found between agent_i and vertex_occupancy[pos]
-					
-					std::cout << "Error : One robust check Vertex collision at time " << t 
-								<< " between agent " << agent_i 
-								<< " and agent " << vertex_occupancy[pos] 
-								<< " at position (" << pos.first << "," << pos.second << ")" << std::endl;
+					std::cerr << "Error : One robust check Vertex collision at time " << t
+							  << " between agent " << agent_i
+							  << " and agent " << vertex_occupancy[pos]
+							  << " at position (" << pos.first << "," << pos.second << ")" << std::endl;
 					return false;
 				}
 				vertex_occupancy[pos] = agent_i;
@@ -402,12 +340,11 @@ public:
 					const auto& previous_pos = paths[agent_i][effective_previous_t];
 					
 					if (vertex_occupancy.find(previous_pos) != vertex_occupancy.end() && vertex_occupancy[previous_pos] != agent_i) {
-						// One robust condition: if the position was occupied by another agent at the previous time step
-						std::cout << "Error : One robust condition failed at time " << t 
-									<< " for agent " << agent_i 
-									<< " at position (" << pos.first << "," << pos.second << ")" 
-									<< " previously occupied by agent " << vertex_occupancy[previous_pos] 
-									<< " at time " << previous_t << std::endl;
+						std::cerr << "Error : One robust condition failed at time " << t
+								  << " for agent " << agent_i
+								  << " at position (" << pos.first << "," << pos.second << ")"
+								  << " previously occupied by agent " << vertex_occupancy[previous_pos]
+								  << " at time " << previous_t << std::endl;
 						return false;
 					}
 					vertex_occupancy[previous_pos] = agent_i; // Update occupancy for the previous position
@@ -435,11 +372,11 @@ public:
 					auto reverse_edge = std::make_pair(pos2, pos1);
 					if (edge_usage.find(reverse_edge) != edge_usage.end()) {
 						// Edge collision found between agent_i and edge_usage[reverse_edge]
-						std::cout << "Edge collision at time " << t 
-									<< " between agent " << agent_i 
-									<< " and agent " << edge_usage[reverse_edge]
-									<< " on edge (" << pos1.first << "," << pos1.second << ")-(" 
-									<< pos2.first << "," << pos2.second << ")" << std::endl;
+						std::cerr << "Error : Edge collision at time " << t
+								  << " between agent " << agent_i
+								  << " and agent " << edge_usage[reverse_edge]
+								  << " on edge (" << pos1.first << "," << pos1.second << ")-("
+								  << pos2.first << "," << pos2.second << ")" << std::endl;
 						return false;
 					}
 					
@@ -448,36 +385,12 @@ public:
 				}
 			}
 		}
-		cout << "mapf_collision_check: great ! one robust no collision found" << endl;
 		return true; // No collisions found
 	}
 
 
 	void print_mapf(int offset)
 	{
-		
-		cout << "mapf: " <<  " offset " << offset << endl;
-		for (int i = 0; i < mapf.size(); i++)
-		{
-			cout << "shelf " << i <<  " constraint_t " << shelf_constrain_mapfStep[i] << " : ";
-			for (int j = 0; j < mapf[i].size(); j++)
-			{
-				cout << "( t " << j << " "  << " ori_t " << offset + j  << " @ " << mapf[i][j].first << "," << mapf[i][j].second << " oriStep " << mapf_oriStep[i][j] <<  " ) --> ";
-			}
-			cout << endl;
-		}
-
-		cout << "mapf_oriStep: " << endl;
-		for (int i = 0; i < mapf_oriStep.size(); i++)
-		{
-			cout << "shelf " << i << ": ";
-			for (int j = 0; j < mapf_oriStep[i].size(); j++)
-			{
-				cout << "( t " << j << " " << mapf_oriStep[i][j] << ") --> ";
-			}
-			cout << endl;
-		}
-		
 	}
 	bool print_debug = false; // TODO false
 
@@ -509,13 +422,6 @@ private:
 				
 				// Check if this position is already occupied at this time
 				if (vertex_occupancy.find(pos) != vertex_occupancy.end()) {
-					// Vertex collision found between agent_i and vertex_occupancy[pos]
-					if (print_debug) {
-						std::cout << "Vertex collision at time " << t 
-								  << " between agent " << agent_i 
-								  << " and agent " << vertex_occupancy[pos] 
-								  << " at position (" << pos.first << "," << pos.second << ")" << std::endl;
-					}
 					return false;
 				}
 				vertex_occupancy[pos] = agent_i;
@@ -541,14 +447,6 @@ private:
 					// Check if another agent is moving in the opposite direction
 					auto reverse_edge = std::make_pair(pos2, pos1);
 					if (edge_usage.find(reverse_edge) != edge_usage.end()) {
-						// Edge collision found between agent_i and edge_usage[reverse_edge]
-						if (print_debug) {
-							std::cout << "Edge collision at time " << t 
-									  << " between agent " << agent_i 
-									  << " and agent " << edge_usage[reverse_edge]
-									  << " on edge (" << pos1.first << "," << pos1.second << ")-(" 
-									  << pos2.first << "," << pos2.second << ")" << std::endl;
-						}
 						return false;
 					}
 					
@@ -572,8 +470,7 @@ private:
 		{
 			if (mapf[shelf_i][pre_t] == loc && shelf_i != curr_shelf)
 			{
-				if (print_debug) cout << "shelf " << curr_shelf << " try to move to loc (" << loc.first << "," << loc.second << ") is not 1-robust, repeat with mapf time " << pre_t << " because shelf " << shelf_i << " is also at the same location" << endl;
-				return false; // not one robust, another shelf is at the same location
+					return false; // not one robust, another shelf is at the same location
 			}
 		}
 		return true; // one robust, no other shelf is at the same location
@@ -606,30 +503,9 @@ private:
 			if (ori_loc_list != mapf_loc_list)
 			{
 				all_pass = false;
-				cout << "shelf " << shelf_i << " ori_loc_list : ";
-				for (int j = 0; j < ori_loc_list.size(); j++)
-				{
-					cout << "(" << ori_loc_list[j].first << "," << ori_loc_list[j].second << ") --> ";
-				}
-				cout << endl;
-
-				cout << "shelf " << shelf_i << " mapf_loc_list: ";
-				for (int j = 0; j < mapf_loc_list.size(); j++)
-				{
-					cout << "(" << mapf_loc_list[j].first << "," << mapf_loc_list[j].second << ") --> ";
-				}
-				cout << endl;
 			}
 		}
 
-		if (all_pass)
-		{
-			cout << "all shelves pass all locs" << endl;
-		}
-		else
-		{
-			cout << "some shelves do not pass all locs" << endl;
-		}
 		return all_pass;
 	}
 };

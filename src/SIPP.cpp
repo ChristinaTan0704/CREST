@@ -40,7 +40,6 @@ Path SIPP::findPathTraj(const ConstraintTable &constraint_table, int start_time_
 	auto start = new SIPPNode(start_location, start_time_step, h, nullptr, start_time_step, get<1>(interval), get<1>(interval),
 							  get<2>(interval), get<2>(interval));
 	pushNodeToFocal(start);
-	bool print_debug = false; // TODO false
 
 	while (!focal_list.empty())
 	{
@@ -49,7 +48,6 @@ Path SIPP::findPathTraj(const ConstraintTable &constraint_table, int start_time_
 		curr->in_openlist = false;
 		num_expanded++;
 		assert(curr->location >= 0);
-		if (print_debug) cout << "expanded node: " << curr->location << "(" << getRowCoordinate(curr->location) << "," << getColCoordinate(curr->location) << ")" << " at timestep " << curr->timestep << endl;
 		// check if the popped node is a goal
 		if (curr->is_goal)
 		{
@@ -119,9 +117,8 @@ Path SIPP::findPathTraj(const ConstraintTable &constraint_table, int start_time_
 			next->wait_at_goal = (curr->location == goal_location);
 			if (dominanceCheck(next)){
 				pushNodeToFocal(next);
-				if (print_debug) cout << "  pushed node: " << next->location << "(" << getRowCoordinate(next->location) << "," << getColCoordinate(next->location) << ")" << " at timestep " << next->timestep << " with h_val " << next->h_val << " next_high_generation " << next->high_generation << " next_high_expansion " << next->high_expansion << endl;
 			}
-				
+
 			else
 				delete next;
 		}
@@ -147,7 +144,6 @@ Path SIPP::findTrajColFrist(const ConstraintTable &constraint_table, int start_t
 	if (get<0>(interval) > 0)
 		return path;
 	auto holding_time = constraint_table.getHoldingTime(goal_location, constraint_table.length_min);
-	cout << "Holding time: " << holding_time << endl;
 	auto last_target_collision_time = constraint_table.getLastCollisionTimestep(goal_location);
 	// generate start and add it to the OPEN & FOCAL list
 	auto h = max(max(my_heuristic[start_location], holding_time), last_target_collision_time + 1);
@@ -251,7 +247,6 @@ bool SIPP::MultiLabelPathFinding(const ConstraintTable &constraint_table, int ag
 {
 
 	reset();
-	bool print_debug = false;                                  // TODO change to false
 	ReservationTable reservation_table(constraint_table, -1); // -1 means no goal location
 	Path path;
 	// find_safe_interval(Interval& interval, size_t location, int t_min)
@@ -259,7 +254,6 @@ bool SIPP::MultiLabelPathFinding(const ConstraintTable &constraint_table, int ag
 	Interval interval;
 	reservation_table.find_safe_interval(interval, start_location, agent_start_time);
 	if (get<0>(interval) > agent_start_time){
-		cout << "No safe interval found for the start location: " << start_location << " lower bound: " << get<0>(interval) << endl;
 		return false;
 	}
 	int new_carry_step_idx;
@@ -315,19 +309,6 @@ bool SIPP::MultiLabelPathFinding(const ConstraintTable &constraint_table, int ag
 
 
 
-	if (print_debug) {
-		cout << "MLSIPP start node: " << start->location << "(" << getRowCoordinate(start->location) << "," << getColCoordinate(start->location) << ")" << " at timestep " << start->timestep << " with label " << start->label << " h_val " << start->h_val << " traj_step " << start->traj_step << " agent_start_time " << agent_start_time
-		<< " task_newStep_earlist_start_time " << task_newStep_earlist_start_time << " dis_to_park " << dis_to_park
-		<< " high_generation " << get<1>(interval) << " high_expansion " << get<1>(interval) << " init_label " << init_label << " is_carrying " << is_carrying << " futureShelfTraj size " << futureShelfTraj.size() << " futureShelfTraj : ";
-	   for (auto &p : futureShelfTraj)
-	   {
-		   cout << "(" << p.first << "," << p.second << ") --> ";
-	   }
-	   cout << endl;
-	}
-
-
-
 	while (!focal_list.empty())
 	{
 		auto *curr = focal_list.top();
@@ -335,8 +316,6 @@ bool SIPP::MultiLabelPathFinding(const ConstraintTable &constraint_table, int ag
 		curr->in_openlist = false;
 		num_expanded++;
 		assert(curr->location >= 0);
-		if (print_debug) cout << "MLSIPP expanded node: " << curr->location << "(" << getRowCoordinate(curr->location) << "," << getColCoordinate(curr->location) << ")" << " at timestep " << curr->timestep << " with label " << curr->label << " h_val " << curr->h_val << " traj_step " << curr->traj_step << " num_of_conflicts " << curr->num_of_conflicts << " next_high_generation " << curr->high_generation
-			 << " next_high_expansion " << curr->high_expansion << endl;
 
 		// check if the popped node is a goal
 		if (curr->location == agent_park_linear && curr->label == 2) // arrive at the parking location
@@ -374,25 +353,14 @@ bool SIPP::MultiLabelPathFinding(const ConstraintTable &constraint_table, int ag
 					path.erase(path.begin()); // remove the first step, which is the start location
 				}
 				else{
-					cout << "Error: path size is 0, but trying to remove the first step. remove_count " << remove_count << endl;
+					cerr << "Error: path size is 0, but trying to remove the first step. remove_count " << remove_count << endl;
 				}
 			}
 
-			if (path.size() > 0){
-				if (print_debug) {
-					cout << "before removal : MLSIPP found a path with " << path.size() << " steps, " << curr->num_of_conflicts << " collisions, and h_val = " << curr->h_val << endl;
-					for (auto one_path : path)
-					{
-						cout << "( " << getRowCoordinate(one_path.location) << "," << getColCoordinate(one_path.location) << " label " << one_path.label << ") --> ";
-					}
-				}
-				// path.erase(path.begin()); // remove the first step, which is the start location
-			}
+			// path.erase(path.begin()); // remove the first step, which is the start location
 
-			if (print_debug) cout << "MLSIPP found a path with " << path.size() << " steps, " << curr->num_of_conflicts << " collisions, and h_val = " << curr->h_val << endl;
 			for (auto one_path : path)
 			{
-				if (print_debug) cout << "( " << getRowCoordinate(one_path.location) << "," << getColCoordinate(one_path.location) << " label " << one_path.label << ") --> ";
 				if (one_path.label == 0) // to shelf
 				{
 					pickupPath.push_back({getRowCoordinate(one_path.location), getColCoordinate(one_path.location)});
@@ -407,7 +375,6 @@ bool SIPP::MultiLabelPathFinding(const ConstraintTable &constraint_table, int ag
 					dummyPath.push_back({getRowCoordinate(one_path.location), getColCoordinate(one_path.location)});
 				}
 			}
-			if (print_debug) cout << endl;
 
 			break;
 		}
@@ -474,16 +441,6 @@ bool SIPP::MultiLabelPathFinding(const ConstraintTable &constraint_table, int ag
 						// try to retrieve it from the hash table
 						if (dominanceCheck(next)){
 							pushNodeToFocal(next);
-							if (print_debug) 
-							{
-								cout << "MLSIPP pushing node: " << next->location << "(" << getRowCoordinate(next->location) << "," << getColCoordinate(next->location) << ")" 
-									<< " at timestep " << next->timestep << " with label " << next->label 
-									<< " h_val " << next->h_val << " traj_step " << next->traj_step 
-									<< " num_of_conflicts " << next->num_of_conflicts << " next_high_generation " << next->high_generation
-									<< " next_high_expansion " << next->high_expansion
-									<< endl;
-								
-							}
 						}
 						else
 							delete next;
@@ -504,14 +461,6 @@ bool SIPP::MultiLabelPathFinding(const ConstraintTable &constraint_table, int ag
 			next->wait_at_goal = (curr->location == goal_location);
 			if (dominanceCheck(next)){
 				pushNodeToFocal(next);
-				if (print_debug) 
-				{
-					cout << "MLSIPP pushing node: " << next->location << "(" << getRowCoordinate(next->location) << "," << getColCoordinate(next->location) << ")" 
-							<< " at timestep " << next->timestep << " with label " << next->label 
-							<< " h_val " << next->h_val << " traj_step " << next->traj_step 
-							<< " num_of_conflicts " << next->num_of_conflicts 
-							<< endl;
-				}
 			}
 			else
 				delete next;
@@ -533,46 +482,6 @@ bool SIPP::MultiLabelPathFinding(const ConstraintTable &constraint_table, int ag
 		succ = true;
 	}
 	releaseNodes();
-
-	if (print_debug)
-	{
-		cout << "MLSIPP pickupPath: ";
-		for (auto &p : pickupPath)
-		{
-			cout << "(" << p.first << "," << p.second << ") ";
-		}
-		cout << endl;
-
-		cout << "MLSIPP futureShelfTraj: ";
-		for (auto &p : futureShelfTraj)
-		{
-			cout << "(" << p.first << "," << p.second << ") ";
-		}
-		cout << endl;
-
-		if (futureShelfTraj.size() > 0 && futureShelfTraj != carryPath)
-		{
-			cout << "MLSIPP carryPath: ";
-			for (auto &p : carryPath)
-			{
-				cout << "(" << p.first << "," << p.second << ") ";
-			}
-			cout << endl;
-		}
-		cout << "MLSIPP carrySteps: ";
-		for (auto &s : carrySteps)
-		{
-			cout << s << " ";
-		}
-		cout << endl;
-		cout << "MLSIPP dummyPath: ";
-		for (auto &p : dummyPath)
-		{
-			cout << "(" << p.first << "," << p.second << ") ";
-		}
-		cout << endl;
-	}
-	
 
 	return succ;
 }

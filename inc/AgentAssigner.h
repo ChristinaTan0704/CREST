@@ -248,11 +248,11 @@ public:
 	// AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, bool _skp, int _fut, bool _usepp, bool _priorpp, 
 	// 	bool _nocycle, bool _mlapp, CBSHelper& _c, std::mt19937 _g, bool initR, bool logAll);
 
-	AgentAssigner(std::string _m, std::string _a, std::string solution, int _k, bool _bal, bool _skp, int _fut, bool _usepp, bool _priorpp, 
+	AgentAssigner(std::string _m, std::string _a, std::string solution, int _k, bool _bal, bool _skp, int _fut, bool _usepp, bool _priorpp,
 	bool _nocycle, bool _mlapp, CBSHelper& _c, std::mt19937 _g, bool initR, bool logAll,
-	int switch_option, bool complete, int option, bool debug, bool replan_all, bool adv_est,
-	int overhead, int traj_replan_option, int heap_threshold, int single_replan_option
-	, int heu_option, int framework_option, int sipp_option);
+	int switch_option, bool complete, int option, bool replan_all, bool adv_est,
+	int overhead, int traj_replan_option, int heap_threshold, int single_replan_option,
+	int heu_option, int framework_option, int sipp_option);
 
 	~AgentAssigner(){};
 	void getShelfTraj(vector<vector<pair<int, int>>> & rawSolution, string solution);
@@ -439,7 +439,6 @@ public:
 	int PRIORITY = 0;
 	bool ADV_EST = false ; 
 	bool REPLAN_ALL = true;  // replan for all agents that's not carring shelves 
-	bool print_debug = false;
 	bool print_progress = true;
 	bool debug_exit = false; // TODO remove later on
 	std::unordered_map<int, int> vertex_time;

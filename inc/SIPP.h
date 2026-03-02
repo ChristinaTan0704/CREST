@@ -276,7 +276,7 @@ vector<bool> my_map;
 	}
 	SIPP(const Instance& instance, int agent):
 		SingleAgentSolver(instance, agent) {}
-	vector<pair<int,int>> formatPath(Path &path, bool printPath = true); // convert path to (row, col) format
+	vector<pair<int,int>> formatPath(Path &path, bool printPath = false); // convert path to (row, col) format
 
 
 	void update_config(pair<int,int> start_xy, pair<int,int> goal_xy, int max_step = -1){

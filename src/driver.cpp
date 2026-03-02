@@ -21,24 +21,11 @@ int main(int argc, char** argv)
 	po::options_description desc("Allowed options");
 	desc.add_options()
 		("help", "produce help message")
-		// advanced 
-		("heu_option", po::value<int>()->default_value(0), "")
-		("framework_option", po::value<int>()->default_value(0), "")
-		("sipp_option", po::value<int>()->default_value(0), "")
-		("singleReplan_option", po::value<int>()->default_value(0), "")
-		("traj_replan_option", po::value<int>()->default_value(0), "(0) no replan; (1) replan all agents; (2) replan only the finished / blocked agents")
-		("heap_threshold", po::value<int>()->default_value(INT_MAX), "")
-		("switch_option", po::value<int>()->default_value(2), "(0) non-switchable ; (1) simple switchable for one edge (2) advanced switchable by breaking cycle")
-		("complete", po::value<bool>()->default_value(true), "gaurantee completeness or not")
-		("option", po::value<int>()->default_value(0), "(0) original verion, replan free agent when state change (1) greedy match ")
-		("debug", po::value<bool>()->default_value(true), "gaurantee completeness or not")
-		("replan_all", po::value<bool>()->default_value(false), "replan all free agent or replan only the finsihed / blocked agents")
-		("adv_est", po::value<bool>()->default_value(true), "")
-		("overhead", po::value<int>()->default_value(0), "overhead for pickup and release")
-
-		// init 1-robust
-		("initR", po::value<bool>()->default_value(true), " generate 1-robust initial solution or not")
-		("logAll", po::value<bool>()->default_value(false), "log all information or not")
+		// advanced
+		("STR", po::value<bool>()->default_value(false), "single trajectory replan (false: no replan, true: replan)")
+		("GTR", po::value<bool>()->default_value(false), "group trajectory replan (false: no replan, true: replan)")
+		("DW", po::value<bool>()->default_value(false), "dependency switch (false: no switch, true: with switch)")
+		("overhead", po::value<bool>()->default_value(false), "overhead for pickup and release (false: 0, true: 1)")
 
 
 		// params for the input instance and experiment settings
@@ -168,11 +155,11 @@ int main(int argc, char** argv)
 	CBSHelper cbs(h, h_hat, s, vm, subOpt);
 	//read file
 	AgentAssigner agentAssigner(vm["map"].as<string>(), vm["agents"].as<string>(), vm["solution"].as<string>(),
-		vm["agentNum"].as<int>(), vm["bal"].as<bool>(), vm["skp"].as<bool>(), vm["fut"].as<int>(), 
-		vm["usepp"].as<bool>(), vm["priorpp"].as<bool>(), vm["nocycle"].as<bool>(), vm["mlapp"].as<bool>(), cbs, g, vm["initR"].as<bool>(), vm["logAll"].as<bool>(),
-		vm["switch_option"].as<int>(), vm["complete"].as<bool>(), vm["option"].as<int>(), vm["debug"].as<bool>(), vm["replan_all"].as<bool>(), vm["adv_est"].as<bool>(),
-		vm["overhead"].as<int>(), vm["traj_replan_option"].as<int>(), vm["heap_threshold"].as<int>(), vm["singleReplan_option"].as<int>(),
-		vm["heu_option"].as<int>(), vm["framework_option"].as<int>(), vm["sipp_option"].as<int>());
+		vm["agentNum"].as<int>(), vm["bal"].as<bool>(), vm["skp"].as<bool>(), vm["fut"].as<int>(),
+		vm["usepp"].as<bool>(), vm["priorpp"].as<bool>(), vm["nocycle"].as<bool>(), vm["mlapp"].as<bool>(), cbs, g, true, false,
+		(int)vm["DW"].as<bool>(), true, 0, false, true,
+		(int)vm["overhead"].as<bool>(), (int)vm["GTR"].as<bool>(), 5, (int)vm["STR"].as<bool>(),
+		0, 0, 0);
 
 
 	agentAssigner.Run();

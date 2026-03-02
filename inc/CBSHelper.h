@@ -68,23 +68,24 @@ public:
 		vector<SingleAgentSolver *> search_engines;
 		vector<Path> past_paths;
 		vector<vector<int>> futurePathTr(agentNum);
-		bool sipp = vm["sipp"].as<bool>();
+		bool sipp = true;
 		search_engines.resize(agentNum);
 
 		conflict_selection conflict = conflict_selection::EARLIEST;
 		node_selection n = node_selection::NODE_CONFLICTPAIRS;
-		ECBS ecbs(instance, false, vm["screen"].as<int>());
-		ecbs.setPrioritizeConflicts(vm["prioritizingConflicts"].as<bool>());
-		ecbs.setDisjointSplitting(vm["disjointSplitting"].as<bool>());
-		ecbs.setBypass(vm["bypass"].as<bool>());
-		ecbs.setRectangleReasoning(vm["rectangleReasoning"].as<bool>());
-		ecbs.setCorridorReasoning(vm["corridorReasoning"].as<bool>());
+		int screen = 0; // default: 0
+		ECBS ecbs(instance, false, screen);
+		ecbs.setPrioritizeConflicts(true); // default: true
+		ecbs.setDisjointSplitting(false); // default: false
+		ecbs.setBypass(true); // default: true
+		ecbs.setRectangleReasoning(true); // default: true
+		ecbs.setCorridorReasoning(true); // default: true
 		ecbs.setHeuristicType(h, h_hat);
-		ecbs.setTargetReasoning(vm["targetReasoning"].as<bool>());
+		ecbs.setTargetReasoning(true); // default: true
 		ecbs.setMutexReasoning(false);
 		ecbs.setConflictSelectionRule(conflict);
 		ecbs.setNodeSelectionRule(n);
-		ecbs.setSavingStats(vm["stats"].as<bool>());
+		ecbs.setSavingStats(false); // default: false
 		ecbs.setHighLevelSolver(s, subopt);
 		ecbs.use_chain_conflict = chain_conflict;
 		//////////////////////////////////////////////////////////////////////
@@ -274,17 +275,7 @@ public:
 		// plan path for each agent
 		for (auto seq_idx : seq)
 		{
-			// debug TODO del
-			cout << " plan path for agent idx " << seq_idx << endl;
-			cout << "agent " << agent[seq_idx].first.first << "," << agent[seq_idx].first.second << "->" << agent[seq_idx].second.first << "," << agent[seq_idx].second.second << endl;
-			cout << "park " << parkLoc[seq_idx].first << "," << parkLoc[seq_idx].second << endl;
-			cout << "future path ";
-			for (auto p : futurePath[seq_idx])
-			{
-				cout << "(" << p.first << "," << p.second << ") ";
-			}
-			cout << endl;
-			// debug TODO del
+
 
 			// prepare info
 			solution[seq_idx].clear();
@@ -464,7 +455,7 @@ public:
 						}
 					}
 				}
-				printf("expanded %d\n", expandedNodes.size());
+				printf("expanded %zu\n", expandedNodes.size());
 				printf("ag%d %d->%d %d\n", agent[seq_idx].first.first, agent[seq_idx].first.second, agent[seq_idx].second.first, agent[seq_idx].second.second);
 				printf("ft%d %d->%d %d\n", futureStart.first, futureStart.second, futureEnd.first, futureEnd.second);
 				printf("pk%d %d\n", parkLoc[seq_idx].first, parkLoc[seq_idx].second);
@@ -533,30 +524,7 @@ public:
 				cmmC[idx + curSol.size() + futurePath.size()].insert(make_pair(pair<int,int>(-1, -1), curParkSol[idx]));
 				cmmC[idx + curSol.size() + futurePath.size()].insert(make_pair(curParkSol[idx], curParkSol[idx - 1]));
 			}
-			// debug  TODO del
-			cout << "curSol " << seq_idx << " ";
-			for (auto p : curSol)
-			{
-				cout << "(" << p.first << "," << p.second << ") ";
-			}
-			cout << endl;
-			cout << "futurePath " << seq_idx << " ";
-			for (auto p : futurePath[seq_idx])
-			{
-				cout << "(" << p.first << "," << p.second << ") ";
-			}
-			cout << endl;
-			cout << "curParkSol " << seq_idx << " ";
-			for (auto p : curParkSol)
-			{
-				cout << "(" << p.first << "," << p.second << ") ";
-			}
-			cout << endl;
-
-			if (solution[seq_idx][0] != agent[seq_idx].first || *solution[seq_idx].rbegin() != agent[seq_idx].second)
-			{
-				printf("check failed!!!!!!\n");
-			}
+			
 			
 		}
 		cout << "expand_ll_node : " << expand_ll_node << endl;
@@ -782,7 +750,7 @@ public:
 				printf("cs %d, %d ; %d, %d t %d\n", v1.first, v1.second, v2.first, v2.second, t);
 			}
 
-			printf("expanded %d\n", expandedNodes.size());
+			printf("expanded %zu\n", expandedNodes.size());
 			for (auto node : expandedNodes)
 			{
 				node.print();
@@ -933,7 +901,6 @@ public:
 				pair<int,int> v1 = c.first.first, v2 = c.first.second;
 				if (v2.first == -1)
 				{ // vertex constraint
-					// TODO
 					curC[t].insert(make_pair(pair<int,int>(v1.first - 1, v1.second), v1));
 					curC[t].insert(make_pair(pair<int,int>(v1.first + 1, v1.second), v1));
 					curC[t].insert(make_pair(pair<int,int>(v1.first, v1.second - 1), v1));
