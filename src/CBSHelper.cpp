@@ -19,11 +19,7 @@ bool operator<(const AInfo& l, const AInfo& r) {
 		}
 	}
 	return false;
-//	return l.tp < r.tp || (l.tp == r.tp && l.g + l.h > r.g + r.h) || (l.tp == r.tp && l.g + l.h == r.g + r.h && l.g < r.g);
 }
-//bool operator<(const AInfo& l, const AInfo& r) {
-//	return l.g + l.h > r.g + r.h || (l.g + l.h == r.g + r.h && l.tp < r.tp) || (l.g + l.h == r.g + r.h && l.tp == r.tp && l.g < r.g);
-//}
 int calH(const pair<int,int>& l, const pair<int,int>& r) {
 	return abs(l.first - r.first) + abs(l.second - r.second);
 }

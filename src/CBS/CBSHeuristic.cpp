@@ -79,7 +79,6 @@ void CBSHeuristic::updateInadmissibleHeuristics(HLNode& curr)
 			curr.cost_to_go = (int)(curr.distance_to_go * cost_error);
 		else
 			curr.cost_to_go = (int)(curr.distance_to_go * cost_error / (1 - distance_error));
-		// cout << std::setprecision(3) << (double)curr.cost_to_go / curr.distance_to_go << ",";
 		curr.cost_to_go = max(min(MAX_COST, curr.cost_to_go), 0);
 		curr.cost_to_go += h;
 		break;
@@ -212,16 +211,11 @@ void CBSHeuristic::computeQuickHeuristics(HLNode& node)
 	node->h_val = parent->h_val - maxWeight; // stronger pathmax
 	}*/
 	if (node.parent != nullptr)
-	    node.h_val = max(0, node.parent->g_val + node.parent->h_val - node.g_val); // pathmax
+	    node.h_val = max(0, node.parent->g_val + node.parent->h_val - node.g_val);
 
-    //vector<bool> HG(num_of_agents * num_of_agents, false);
-    //buildConflictGraph(HG, node);
-    //node.distance_to_go = greedyMatching(HG, num_of_agents);
 	node.updateDistanceToGo();
     if (node.parent != nullptr)
-	    updateInadmissibleHeuristics(node); // compute inadmissible heuristics
-	// node.cost_to_go = max(node.getFVal() - node.getFHatVal(), 0);
-	// copyConflictGraph(node, *node.parent);
+	    updateInadmissibleHeuristics(node);
 }
 
 bool CBSHeuristic::computeInformedHeuristics(CBSNode& curr, double _time_limit)
@@ -230,8 +224,8 @@ bool CBSHeuristic::computeInformedHeuristics(CBSNode& curr, double _time_limit)
 	// create conflict graph
 	start_time = clock();
 	this->time_limit = _time_limit;
-	int num_of_CGedges;
 	vector<int> HG(num_of_agents * num_of_agents, 0); // heuristic graph
+	int num_of_CGedges;
 	int h = -1;
 
 	// compute admissible heuristics
@@ -291,8 +285,8 @@ bool CBSHeuristic::computeInformedHeuristics(ECBSNode& curr, const vector<int>& 
 	// create conflict graph
 	start_time = clock();
 	this->time_limit = _time_limit;
-	int num_of_CGedges;
 	vector<int> HG(num_of_agents * num_of_agents, 0); // heuristic graph
+	int num_of_CGedges;
 	int h = -1;
 
 	/* compute admissible heuristics */
@@ -334,9 +328,7 @@ bool CBSHeuristic::computeInformedHeuristics(ECBSNode& curr, const vector<int>& 
 	if (h < 0)
 		return false;
 	curr.h_val = max(h, curr.h_val);
-    curr.cost_to_go = max(curr.cost_to_go, curr.getFVal() - curr.sum_of_costs); // ensure that f <= f^
-	//if (screen == 2)
-	//	curr.printConflictGraph(num_of_agents);
+    curr.cost_to_go = max(curr.cost_to_go, curr.getFVal() - curr.sum_of_costs);
 
 	return true;
 }

@@ -33,12 +33,12 @@ cmake ..
 make -j4
 ```
 
-The binary is produced at `CoMAWR`.
+The binary is produced at `CREST`.
 
 ## Usage
 
 ```
-./CoMAWR -m <map_file> -a <scenario_file> -k <num_agents> [options]
+./CREST -m <map_file> -a <scenario_file> -k <num_agents> [options]
 ```
 
 ### Required Arguments
@@ -76,22 +76,19 @@ The binary is produced at `CoMAWR`.
 
 **Baseline (no constraint release):**
 ```bash
-./CoMAWR --suboptimality=1.6 \
-  -m /path/to/map.map -a /path/to/scenario.scen -k 8 \
+./CREST --suboptimality=1.6 -m data/1.map -a data/1.scen -k 8 \
   --STR=false --DW=false --GTR=false --overhead=false
 ```
 
 **CREST with all strategies enabled:**
 ```bash
-./CoMAWR --suboptimality=1.6 \
-  -m /path/to/map.map -a /path/to/scenario.scen -k 8 \
+./CREST --suboptimality=1.6 -m data/1.map -a data/1.scen -k 8 \
   --STR=true --DW=true --GTR=true --overhead=false
 ```
 
 **With lift/place overhead (Δ=1):**
 ```bash
-./CoMAWR --suboptimality=1.6 \
-  -m /path/to/map.map -a /path/to/scenario.scen -k 8 \
+./CREST --suboptimality=1.6 -m data/1.map -a data/1.scen -k 8 \
   --STR=true --DW=true --GTR=true --overhead=true
 ```
 
@@ -122,18 +119,26 @@ agent_path_finding_time : <float>  init_sol_time : <float>  init_time : <float>
 
 ## Reference Results
 
-The following results use map `S24-2/11` with 8 agents and suboptimality 1.6:
+CREST uses a **delay-minimizing** agent-to-task assignment heuristic: agents are matched to shelves to minimize pickup delays, prioritizing tasks that can be picked up closest to their release time.
+
+Example results using `data/1.map` and `data/1.scen` with 8 agents and suboptimality 1.6:
 
 **Baseline (STR=false, DW=false, GTR=false, overhead=false):**
 ```
-sum_of_cost : 1787 makespan : 240 agent_travel_time : 548 pickup_count : 164
-rearrage_shelf_num : 57 pickup_droppoff_overhead : 214 traj_sum : 1105 gap : 682
+sum_of_cost : 1701 makespan : 254 agent_travel_time : 550 pickup_count : 152
+rearrage_shelf_num : 57 pickup_droppoff_overhead : 190 traj_sum : 1031 gap : 670
 ```
 
 **CREST+All (STR=true, DW=true, GTR=true, overhead=false):**
 ```
-sum_of_cost : 1553 makespan : 230 agent_travel_time : 418 pickup_count : 115
-rearrage_shelf_num : 57 pickup_droppoff_overhead : 116 traj_sum : 1055 gap : 498
+sum_of_cost : 1536 makespan : 219 agent_travel_time : 486 pickup_count : 119
+rearrage_shelf_num : 57 pickup_droppoff_overhead : 124 traj_sum : 1003 gap : 533
+```
+
+**With lift/place overhead (STR=true, DW=true, GTR=true, overhead=true):**
+```
+sum_of_cost : 1856 makespan : 267 agent_travel_time : 458 pickup_count : 141
+rearrage_shelf_num : 57 pickup_droppoff_overhead : 450 traj_sum : 999 gap : 857
 ```
 
 ## Map and Scenario Format
@@ -147,7 +152,7 @@ Maps use the standard [MAPF benchmark](https://movingai.com/benchmarks/mapf.html
 ```
 src/
 ├── driver.cpp            # Entry point, argument parsing
-├── AgentAssigner.cpp     # Main CREST execution loop (agent assignment,
+├── Executor.cpp          # Main CREST execution loop (agent assignment,
 │                         #   constraint release, path coordination)
 ├── SIPP.cpp              # Multi-Label Safe Interval Path Planning (MLSIPP)
 │                         #   for agent path computation
@@ -162,7 +167,7 @@ src/
     └── CorridorReasoning.cpp
 
 inc/
-├── AgentAssigner.h       # AgentAssigner class (CREST main class)
+├── Executor.h            # Executor class (CREST main execution engine)
 ├── TPG.h                 # Temporal Precedence Graph (dependency tracking)
 ├── directGraph.h         # Directed graph with cycle detection for dependencies
 ├── SIPP.h                # MLSIPP path planner interface

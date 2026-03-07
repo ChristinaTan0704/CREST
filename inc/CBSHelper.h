@@ -68,7 +68,6 @@ public:
 		vector<SingleAgentSolver *> search_engines;
 		vector<Path> past_paths;
 		vector<vector<int>> futurePathTr(agentNum);
-		bool sipp = true;
 		search_engines.resize(agentNum);
 
 		conflict_selection conflict = conflict_selection::EARLIEST;
@@ -809,7 +808,6 @@ public:
 			sol = expandedNodes[sol].fa;
 		};
 		std::reverse(curSol.begin(), curSol.end());
-		curSol;
 		
 		if (!to_park_only) 
 		{

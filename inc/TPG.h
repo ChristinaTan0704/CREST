@@ -49,9 +49,6 @@ public:
 	int earlist_agent_avail_mapfT = 10000; // the earliest time that an agent can be available
 	map<int, int> shelf_constrain_mapfStep; // task_i is carried by agent task_carryAgent[task_i]
 	TPG() = default;
-	std::map<std::string, double> debug_time; // debug time for each step
-	
-	
 	// return shelf_constrain_mapfStep mapf mapf_oriStep
 	void build_TPG(int graph_start_t,
 		vector<vector<tuple<pair<int,int>, int, int, int>>> & resultTrack,
@@ -70,7 +67,6 @@ public:
 		mapf_oriStep.clear();
 		mapf_oriStep.resize(taskNum);
 		shelf_constrain_mapfStep.clear();
-		debug_time.clear();
 		int mapf_t = 0;
 
 

@@ -92,10 +92,10 @@ vector<bool> my_map;
 	}
 
 
-	list<tuple<int,int,int>> getNeighborsShelfCarrying(int curr, int label, vector<int> trajectory, int curr_traj_step, int agent_park_linear, int task_newStep_earlist_start_time, int curr_time, bool continue_carrying) const
+	list<tuple<int,int,int>> getNeighborsShelfCarrying(int curr, int label, vector<int> trajectory, int curr_traj_step, int agent_park_linear, int task_newStep_earliest_start_time, int curr_time, bool continue_carrying) const
 	{
 
-		// cout << "curr " << curr << " label " << label << " curr_traj_step " << curr_traj_step << " traj size " << trajectory.size() << " agent_park_linear " << agent_park_linear << " task_newStep_earlist_start_time " << task_newStep_earlist_start_time << " curr_time " << curr_time << " continue_carrying " << continue_carrying << " pickup_offset " << pickup_offset << endl;
+		// cout << "curr " << curr << " label " << label << " curr_traj_step " << curr_traj_step << " traj size " << trajectory.size() << " agent_park_linear " << agent_park_linear << " task_newStep_earliest_start_time " << task_newStep_earliest_start_time << " curr_time " << curr_time << " continue_carrying " << continue_carrying << " pickup_offset " << pickup_offset << endl;
 		list<tuple<int,int,int>> neighbors;
 		if (label == 0){
 			int candidates[5] = {curr, curr + 1, curr - 1, curr + num_of_cols, curr - num_of_cols};
@@ -132,7 +132,7 @@ vector<bool> my_map;
 						neighbors.emplace_back(make_tuple(trajectory[curr_traj_step - 1], curr_traj_step - 1, 1)); // add the previous trajectory location
 					}
 				}
-				// move to the next trajectory location; only allow to move to new_carry_step_idx after task_newStep_earlist_start_time
+				// move to the next trajectory location; only allow to move to new_carry_step_idx after task_newStep_earliest_start_time
 				if (curr_traj_step + 1 <= trajectory.size() - 1 ){
 					neighbors.emplace_back(make_tuple(trajectory[curr_traj_step + 1], curr_traj_step + 1, 1)); // add the next trajectory location
 				}
@@ -196,7 +196,7 @@ vector<bool> my_map;
     Path findPath(const ConstraintTable& constraint_table); // return A path that minimizes collisions, breaking ties by cost
     Path findPathTraj(const ConstraintTable& constraint_table, int start_time = 0); // return A path that minimizes collisions, breaking ties by cost
     Path findTrajColFrist(const ConstraintTable& constraint_table, int start_time = 0); // return A path that minimizes collisions, breaking ties by cost
-    bool MultiLabelPathFinding(const ConstraintTable& constraint_table, int agent_start_time, int task_newStep_earlist_start_time, bool is_carrying, pair<int, int> first_goal_loc, vector<pair<int,int>> &futureShelfTraj, const pair<int,int> agentParkLoc, vector<pair<int,int>> &pickupPath, vector<pair<int, int>> &carryPath, vector<int> &carrySteps, vector<pair<int,int>> &dummyPath); // return A path that minimizes collisions, breaking ties by cost
+    bool MultiLabelPathFinding(const ConstraintTable& constraint_table, int agent_start_time, int task_newStep_earliest_start_time, bool is_carrying, pair<int, int> first_goal_loc, vector<pair<int,int>> &futureShelfTraj, const pair<int,int> agentParkLoc, vector<pair<int,int>> &pickupPath, vector<pair<int, int>> &carryPath, vector<int> &carrySteps, vector<pair<int,int>> &dummyPath); // return A path that minimizes collisions, breaking ties by cost
     int getTravelTime(int start, int end, const ConstraintTable& constraint_table, int upper_bound);
 	void compute_heuristics_sipp(int map_size, int goal_location);
 	string getName() const { return "SIPP"; }

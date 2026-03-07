@@ -21,8 +21,7 @@ public:
 	uint64_t time_expanded = 0;
 	uint64_t time_generated = 0;
 
-	// For debug
-	string chosen_from = "none"; // chosen from the open/focal/cleanup least
+	string chosen_from = "none";
 	int f_of_best_in_cleanup = 0;
 	int f_hat_of_best_in_cleanup = 0;
 	int d_of_best_in_cleanup = 0;

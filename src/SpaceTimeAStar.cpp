@@ -436,11 +436,10 @@ void SpaceTimeAStar::releaseNodes()
 
 
 
-Path SpaceTimeAStar::findPathMinCost(const ConstraintTable& constraint_table, vector<int>& loc_earlistT, int start_timestep, int min_carry, int max_cost, int max_cost_simp)
+Path SpaceTimeAStar::findPathMinCost(const ConstraintTable& constraint_table, vector<int>& loc_earliestT, int start_timestep, int min_carry, int max_cost, int max_cost_simp)
 {
     num_expanded = 0;
     num_generated = 0;
-    auto start_time = std::chrono::system_clock::now();
     reset();
     Path path;
     if (constraint_table.constrained(start_location, 0))
@@ -448,7 +447,6 @@ Path SpaceTimeAStar::findPathMinCost(const ConstraintTable& constraint_table, ve
         return path;
     }
     auto holding_time = constraint_table.getHoldingTime(goal_location, constraint_table.length_min); // the earliest timestep that the agent can hold its goal location. The length_min is considered here.
-    auto static_timestep = constraint_table.getMaxTimestep() + 1; // everything is static after this timestep
     auto last_target_collision_time = constraint_table.getLastCollisionTimestep(goal_location);
     // generate start and add it to the OPEN & FOCAL list
     auto h = max(max(my_heuristic[start_location], holding_time), last_target_collision_time + 1);
@@ -531,7 +529,7 @@ Path SpaceTimeAStar::findPathMinCost(const ConstraintTable& constraint_table, ve
             int next_h_val = my_heuristic[next_location];
             int next_fut_conti_len = curr->fut_conti_len;
 
-			if (loc_earlistT[next_location] > next_timestep){ // if next location is not passed by any other agent
+			if (loc_earliestT[next_location] > next_timestep){ // if next location is not passed by any other agent
 				if (next_location != curr->location && curr->continue_move){ // if next location is different
 					next_conti_len += 1;
                     next_fut_conti_len = max_cost_simp - next_conti_len; // maximum continue carry for max_cost_simp steps
@@ -611,9 +609,8 @@ Path SpaceTimeAStar::findPathMinCost(const ConstraintTable& constraint_table, ve
 
 
 
-Path SpaceTimeAStar::findPathMaxCarry(const ConstraintTable& constraint_table, vector<int>& loc_earlistT, int start_timestep, int min_carry, int max_cost, int max_cost_simp)
+Path SpaceTimeAStar::findPathMaxCarry(const ConstraintTable& constraint_table, vector<int>& loc_earliestT, int start_timestep, int min_carry, int max_cost, int max_cost_simp)
 {
-    auto start_time = std::chrono::system_clock::now();
     reset();
     Path path;
     num_expanded = 0;
@@ -622,7 +619,6 @@ Path SpaceTimeAStar::findPathMaxCarry(const ConstraintTable& constraint_table, v
         return path;
     }
     auto holding_time = constraint_table.getHoldingTime(goal_location, constraint_table.length_min); // the earliest timestep that the agent can hold its goal location. The length_min is considered here.
-    auto static_timestep = constraint_table.getMaxTimestep() + 1; // everything is static after this timestep
     auto last_target_collision_time = constraint_table.getLastCollisionTimestep(goal_location);
     // generate start and add it to the OPEN & FOCAL list
     auto h = max(max(my_heuristic[start_location], holding_time), last_target_collision_time + 1);
@@ -702,7 +698,7 @@ Path SpaceTimeAStar::findPathMaxCarry(const ConstraintTable& constraint_table, v
             int next_h_val = my_heuristic[next_location];
             int next_fut_conti_len = curr->fut_conti_len;
 
-			if (loc_earlistT[next_location] > next_timestep){ // if next location is not passed by any other agent
+			if (loc_earliestT[next_location] > next_timestep){ // if next location is not passed by any other agent
 				if (next_location != curr->location && curr->continue_move){ // if next location is different
 					next_conti_len += 1;
                     next_fut_conti_len = max_cost_simp - next_conti_len; // maximum continue carry for max_cost_simp steps

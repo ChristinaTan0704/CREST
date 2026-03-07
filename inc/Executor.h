@@ -30,9 +30,8 @@ struct AgentTime {
 	int agentId;
 	int time;
 	bool movable;
-	int fail_count = 0; // (1) added fail_count
+	int fail_count = 0;
 
-	// For easy comparison in debug
 	bool operator==(const AgentTime& other) const {
 		return agentId == other.agentId &&
 			   time == other.time &&
@@ -233,28 +232,17 @@ public:
 };
 
 
-class AgentAssigner {
-// AgentAssigner::AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, bool _skp, int _fut, bool _usepp, bool _priorpp,
-// 							 bool _nocycle, bool _mlapp, CBSHelper &_c, std::mt19937 _g, bool initR, bool logAll, 
-// 							 int switch_option, bool complete, int option, bool debug, bool replan_all, bool adv_est,
-// 							 int overhead, int traj_replan_option, int heap_threshold, int single_replan_option
-// 							 , int heu_option, int framework_option, int sipp_option);
-
+class Executor {
 
 
 public:
-	// AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, bool _skp, int _fut, bool _usepp, bool _priorpp, 
-	//     bool _nocycle, bool _mlapp, CBSHelper& _c, std::mt19937 _g);
-	// AgentAssigner(std::string _m, std::string _a, int _k, bool _bal, bool _skp, int _fut, bool _usepp, bool _priorpp, 
-	// 	bool _nocycle, bool _mlapp, CBSHelper& _c, std::mt19937 _g, bool initR, bool logAll);
-
-	AgentAssigner(std::string _m, std::string _a, std::string solution, int _k, bool _bal, bool _skp, int _fut, bool _usepp, bool _priorpp,
+	Executor(std::string _m, std::string _a, std::string solution, int _k, bool _bal, bool _skp, int _fut, bool _usepp, bool _priorpp,
 	bool _nocycle, bool _mlapp, CBSHelper& _c, std::mt19937 _g, bool initR, bool logAll,
 	int switch_option, bool complete, int option, bool replan_all, bool adv_est,
 	int overhead, int traj_replan_option, int heap_threshold, int single_replan_option,
-	int heu_option, int framework_option, int sipp_option);
+	int framework_option, int sipp_option);
 
-	~AgentAssigner(){};
+	~Executor(){};
 	void getShelfTraj(vector<vector<pair<int, int>>> & rawSolution, string solution);
 	bool Run();
 	vector<int> pre_task_avail_time;
@@ -323,7 +311,7 @@ public:
 
 	// ASSIGNMENT_OPTION
 	int ASSIGNMENT_OPTION = 0; // (0) Hungarian with earliest task (1) hungarian with earliest agent (2) greedy 
-	int DIS_OPTION = 0; // distance option for hungarian (0) travel distance (1) delay
+
 	int SWITCH_OPTION = 0; // release constrained location by dependency switch (0) no switch; (1) with switch
 	int TRAJ_REPLAN_OPTION = 0; // *0 (0) no replan (1) with group replan
 	int SINGLE_REPLAN_OPTION = 0; // single agent carrying shelf trajectory replan (0) no replan (1) findPathMinCost (2) findPathMaxCarry
@@ -458,7 +446,7 @@ public:
 	vector<int> agent_assignTask;
 	
 	std::unordered_map<int, int> task_carryAgent;
-	std::unordered_map<pair<int, int>, int, pair_hash_map> trajStep_Sat_Lastest;
+	std::unordered_map<pair<int, int>, int, pair_hash_map> trajStep_Sat_Latest;
 	std::unordered_map<pair<int, int>, int, pair_hash_map> trajStep_Sat_Earliest;
 	vector<vector<pair<int,int>>> agent_prePaths; // store the previous planned agent paths to save time for re-plan 
 	vector<vector<pair<int,int>>> agent_Paths; // store the agent paths starting from current timestep 
@@ -471,8 +459,6 @@ public:
 	int switch_count = -1; // count the number of switches
 	int switch_succ_count = -1; // count the number of successful switches
 	int traj_one_robust = 0; // (0) is not 1-robust (1) is 1-robust
-	std::map<std::string, double> debug_time;
-
 	int getSatTime(int currTaskID);
 	vector<int> GreedyAssign(vector<vector<int>> dis);
 	vector<int> GreedyAssignRoundBase(vector<vector<int>> dis);
@@ -516,10 +502,6 @@ public:
 	bool trajReplanSingle(int agentID, int taskID, vector<vector<pair<int, int>>>  mapf_solution, TPG & TPG);
 	bool trajReplanGroup(int taskID, vector<vector<pair<int, int>>>  mapf_solution, TPG & TPG);
 	bool rebuild_TPG = true;
-	// just for debug
-	int TPG_build_count = 0;
-	int TPG_update_count = 0;
-	int TPG_call_time = 0;
 	int heap_threshold = 3;
 	AgentHeap agents_heap;
 	double swtich_replan_start = 0; // 0.9

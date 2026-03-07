@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.10)
 
-project(CoMAWR)
+project(CREST)
 
-set(CMAKE_BUILD_TYPE CoMAWR)  # Or manually add flags:
+set(CMAKE_BUILD_TYPE CREST)  # Or manually add flags:
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -g -O0")
 set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -g -O0 -fno-omit-frame-pointer")
 
@@ -14,7 +14,7 @@ set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++14")
 
 include_directories("inc" "inc/CBS" "inc/PIBT")
 file(GLOB SOURCES "src/*.cpp" "src/CBS/*.cpp" "src/PIBT/*.cpp")
-add_executable(CoMAWR ${SOURCES})
+add_executable(CREST ${SOURCES})
 
 
 # Include nlohmann/json using FetchContent
@@ -33,4 +33,4 @@ include_directories( ${Boost_INCLUDE_DIRS} )
 
 # Find Eigen3
 find_package(Eigen3 REQUIRED)
-target_link_libraries(CoMAWR ${Boost_LIBRARIES} Eigen3::Eigen nlohmann_json::nlohmann_json)
+target_link_libraries(CREST ${Boost_LIBRARIES} Eigen3::Eigen nlohmann_json::nlohmann_json)

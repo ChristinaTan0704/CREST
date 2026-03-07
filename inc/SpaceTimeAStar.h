@@ -80,8 +80,8 @@ public:
     // Returns a path that satisfies the constraint_table while
     // minimizing the number of conflicts with constraint_table, breaking ties by the path length.
     Path findPath(const ConstraintTable& constraint_table);
-    Path findPathMinCost(const ConstraintTable& constraint_table, vector<int>& loc_earlistT, int start_timestep=0, int min_carry=0, int max_cost=0, int max_cost_simp=0);
-    Path findPathMaxCarry(const ConstraintTable& constraint_table, vector<int>& loc_earlistT, int start_timestep=0, int min_carry=0, int max_cost=0, int max_cost_simp=0);
+    Path findPathMinCost(const ConstraintTable& constraint_table, vector<int>& loc_earliestT, int start_timestep=0, int min_carry=0, int max_cost=0, int max_cost_simp=0);
+    Path findPathMaxCarry(const ConstraintTable& constraint_table, vector<int>& loc_earliestT, int start_timestep=0, int min_carry=0, int max_cost=0, int max_cost_simp=0);
 
 	pair<Path, int> findSuboptimalPath(const HLNode& node, const ConstraintTable& initial_constraints,
 		const vector<Path*>& paths, int agent, int lowerbound, double w);  // return the path and the lowerbound

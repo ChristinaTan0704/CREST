@@ -52,7 +52,6 @@ Instance::Instance(vector<vector<bool>> map, vector<pair<pair<int, int>, pair<in
 	// set fname empty to enable read from raw memory
 	map_fname = "";
 	agent_fname = "";
-	//cout << "instance" << endl;
 	bool succ = loadMap();
 	if (!succ) {
 		cerr << "map raw in memory not valid" << endl;
@@ -63,10 +62,6 @@ Instance::Instance(vector<vector<bool>> map, vector<pair<pair<int, int>, pair<in
 		cerr << "agent raw in memory not valid" << endl;
 		exit(-1);
 	}
-	//temply quoted
-	//for (int i = 0; i < my_map.size(); ++i)cout << (my_map[i] == 1); cout << endl;
-	//for (int i = 0; i < start_locations.size(); ++i)cout << start_locations[i] << " "; cout << endl;
-	//for (int i = 0; i < goal_locations.size(); ++i)cout << goal_locations[i] << " "; cout << endl;
 }
 
 int Instance::randomWalk(int curr, int steps) const

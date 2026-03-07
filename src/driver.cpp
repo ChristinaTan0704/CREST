@@ -11,7 +11,7 @@
 #include <boost/tokenizer.hpp>
 #include "ECBS.h"
 #include"CBSHelper.h"
-#include "AgentAssigner.h"
+#include "Executor.h"
 
 /* Main function */
 int main(int argc, char** argv)
@@ -143,23 +143,18 @@ int main(int argc, char** argv)
 	}
 	srand((int)time(0));
 	
-	int runs = 1;
-	int failureType = 0;
 	int randomSeed = vm["seed"].as<int>();
 	double subOpt = vm["suboptimality"].as<double>();
-	bool naive_mode = false;
 
-	//std::random_device rd;
-	// for (int i = 1; i <= runs; ++i) {
 	std::mt19937 g(randomSeed);
 	CBSHelper cbs(h, h_hat, s, vm, subOpt);
 	//read file
-	AgentAssigner agentAssigner(vm["map"].as<string>(), vm["agents"].as<string>(), vm["solution"].as<string>(),
+	Executor agentAssigner(vm["map"].as<string>(), vm["agents"].as<string>(), vm["solution"].as<string>(),
 		vm["agentNum"].as<int>(), vm["bal"].as<bool>(), vm["skp"].as<bool>(), vm["fut"].as<int>(),
 		vm["usepp"].as<bool>(), vm["priorpp"].as<bool>(), vm["nocycle"].as<bool>(), vm["mlapp"].as<bool>(), cbs, g, true, false,
 		(int)vm["DW"].as<bool>(), true, 0, false, true,
 		(int)vm["overhead"].as<bool>(), (int)vm["GTR"].as<bool>(), 5, (int)vm["STR"].as<bool>(),
-		0, 0, 0);
+		0, 0);
 
 
 	agentAssigner.Run();

@@ -5,7 +5,6 @@
 void AnytimeEECBS::run()
 {
     int num_of_agents = instance.getDefaultNumberOfAgents();
-    bool improvements = true;
     ECBS ecbs(instance, false, screen);
     ecbs.setPrioritizeConflicts(true);
     ecbs.setDisjointSplitting(false);

@@ -274,7 +274,6 @@ bool RectangleReasoning::isEntryBarrier(const Constraint& b1, const Constraint& 
 	pair<int, int> b1_l = instance.getCoordinate(get<1>(b1));
 	pair<int, int> b1_u = instance.getCoordinate(get<2>(b1));
 	pair<int, int> b2_l = instance.getCoordinate(get<1>(b2));
-	pair<int, int> b2_u = instance.getCoordinate(get<2>(b2));
 
 	if (dir1 == instance.getCols() && b1_u.first >= b2_l.first && b2_l.first >= b1_l.first)
 		return true;

@@ -11,7 +11,7 @@
 #include <chrono>
 #include <random>
 #include "CBSHelper.h"
-#include "AgentAssigner.h"
+#include "Executor.h"
 #include <tuple>
 #include "TPG.h"
 #include <random>
@@ -24,7 +24,7 @@
 
 
 
-bool AgentAssigner::readMapFile(std::string &file, std::vector<std::vector<int>> &map)
+bool Executor::readMapFile(std::string &file, std::vector<std::vector<int>> &map)
 {
 	freopen(file.c_str(), "r", stdin);
 	// pass info
@@ -79,7 +79,7 @@ bool AgentAssigner::readMapFile(std::string &file, std::vector<std::vector<int>>
 	return true;
 }
 
-bool AgentAssigner::readTaskFile(std::string &file, std::vector<std::pair<std::pair<int, int>, std::pair<int, int>>> &task,
+bool Executor::readTaskFile(std::string &file, std::vector<std::pair<std::pair<int, int>, std::pair<int, int>>> &task,
 								 std::vector<std::pair<int, int>> &agent)
 {
 	std::ifstream infile(file);
@@ -123,7 +123,7 @@ bool AgentAssigner::readTaskFile(std::string &file, std::vector<std::pair<std::p
 }
 
 
-void AgentAssigner::getShelfTraj(vector<vector<pair<int, int>>> &rawSolution, string solution)
+void Executor::getShelfTraj(vector<vector<pair<int, int>>> &rawSolution, string solution)
 {
 	std::vector<std::vector<int>> map; // 0: empty;1: shelf; 2:obstacle
 	std::vector<std::pair<std::pair<int, int>, std::pair<int, int>>> task;
@@ -244,15 +244,15 @@ void AgentAssigner::getShelfTraj(vector<vector<pair<int, int>>> &rawSolution, st
 }
 
 
-AgentAssigner::AgentAssigner(std::string _m, std::string _a, std::string solution, int _k, bool _bal, bool _skp, int _fut, bool _usepp, bool _priorpp,
+Executor::Executor(std::string _m, std::string _a, std::string solution, int _k, bool _bal, bool _skp, int _fut, bool _usepp, bool _priorpp,
 							 bool _nocycle, bool _mlapp, CBSHelper &_c, std::mt19937 _g, bool initR, bool logAll, 
 							 int switch_option, bool complete, int option, bool replan_all, bool adv_est,
 							 int overhead, int traj_replan_option, int heap_threshold, int single_replan_option,
-							 int heu_option, int framework_option, int sipp_option):
+							 int framework_option, int sipp_option):
 							 rawMapFile(_m), rawAgentFile(_a), agentNum(_k), cbs(_c), balancedMatch(_bal), skipConflict(_skp), futureSteps(_fut), usePP(_usepp), priorPP(_priorpp), nocycle(_nocycle), MLAPP(_mlapp), g(_g),
 							 SWITCH_OPTION(switch_option), COMPLETE(complete), ASSIGNMENT_OPTION(option), REPLAN_ALL(replan_all), ADV_EST(adv_est),
 							 pickup_offset(overhead), release_offset(overhead), TRAJ_REPLAN_OPTION(traj_replan_option), heap_threshold(heap_threshold), SINGLE_REPLAN_OPTION(single_replan_option),
-							 DIS_OPTION(heu_option), FRAMEWORK_OPTION(framework_option), SIPP_OPTION(sipp_option)
+							 FRAMEWORK_OPTION(framework_option), SIPP_OPTION(sipp_option)
 {
 	program_start_time = std::chrono::system_clock::now();
 	roundedMatch = balancedMatch;
@@ -356,7 +356,7 @@ AgentAssigner::AgentAssigner(std::string _m, std::string _a, std::string solutio
 	}
 
 	
-	// ---------------- initilize graph; taskStep2id; id2taskStep ----------------
+	// ---------------- initialize graph; taskStep2id; id2taskStep ----------------
 	int vertexID = 0;
 	for (int i = 0; i < simp_rawSolution.size(); ++i)
 	{
@@ -399,19 +399,19 @@ AgentAssigner::AgentAssigner(std::string _m, std::string _a, std::string solutio
 		exit(1);
 	}
 
-	// initilize trajStep_Sat_Lastest
+	// initialize trajStep_Sat_Latest
 	for (int i = 0; i < taskTrajInfo.size(); ++i)
 	{
-		trajStep_Sat_Lastest[make_pair(i, 0)] = INT_MAX; // the first step is always satisfied
+		trajStep_Sat_Latest[make_pair(i, 0)] = INT_MAX; // the first step is always satisfied
 		trajStep_Sat_Earliest[make_pair(i, 0)] = 0; // the first step is always satisfied
 		for (int j = 1; j < taskTrajInfo[i].size(); ++j)
 		{
-			trajStep_Sat_Lastest[make_pair(i, j)] = INT_MAX;
+			trajStep_Sat_Latest[make_pair(i, j)] = INT_MAX;
 			trajStep_Sat_Earliest[make_pair(i, j)] = INT_MAX;
 		}
 	}
 
-	// initilize variables
+	// initialize variables
 	agentIdle = vector<bool>(agentNum, false);
 	taskStopStep.resize(taskNum, 0);
 	agent_avail_time.resize(agentNum, 0);
@@ -460,12 +460,12 @@ AgentAssigner::AgentAssigner(std::string _m, std::string _a, std::string solutio
 }
 
 
-void AgentAssigner::printTraj()
+void Executor::printTraj()
 {
 }
 
 
-void AgentAssigner::printTrajTillPark()
+void Executor::printTrajTillPark()
 {
 	auto program_time = std::chrono::duration<double>(std::chrono::system_clock::now() - program_start_time).count();
 	int makespan = 0;
@@ -500,22 +500,22 @@ void AgentAssigner::printTrajTillPark()
 		traj_sum += taskTrajInfo[i].size();
 	}
 
-	int rearrage_shelf_num = 0;
+	int rearrange_shelf_num = 0;
 	for (int taskID = 0; taskID < taskNum; ++taskID)
 	{
 		if (taskTrajInfo[taskID][0].loc != taskTrajInfo[taskID].back().loc)
 		{
-			rearrage_shelf_num += 1;
+			rearrange_shelf_num += 1;
 		}
 	}
 
-	int pickup_droppoff_overhead = (pickup_offset + 1) * pickup_count + (release_offset + 1) * pickup_count - rearrage_shelf_num * 2;
+	int pickup_dropoff_overhead = (pickup_offset + 1) * pickup_count + (release_offset + 1) * pickup_count - rearrange_shelf_num * 2;
 
-	cout << "sum_of_cost : " << sum_of_cost << " makespan : " << makespan  << " agent_travel_time : " << agent_travel_time << " pickup_count : " << pickup_count << " rearrage_shelf_num : " << rearrage_shelf_num << " pickup_droppoff_overhead : " << pickup_droppoff_overhead  << " traj_sum : " << traj_sum << " gap : " << sum_of_cost - traj_sum 
+	cout << "sum_of_cost : " << sum_of_cost << " makespan : " << makespan  << " agent_travel_time : " << agent_travel_time << " pickup_count : " << pickup_count << " rearrange_shelf_num : " << rearrange_shelf_num << " pickup_dropoff_overhead : " << pickup_dropoff_overhead  << " traj_sum : " << traj_sum << " gap : " << sum_of_cost - traj_sum 
 		<< " runtime : " << program_time << " agent_path_finding_time : " << agent_path_finding_time << " init_sol_time : " << init_sol_time << " init_time : " << init_time << endl;
 }
 
-bool AgentAssigner::Run()
+bool Executor::Run()
 {
 	while (finished_shelves.size() < taskNum)
 	{
@@ -540,7 +540,7 @@ bool AgentAssigner::Run()
 
 
 
-void AgentAssigner::PlanPathsSep(int SWITCH_copy, int TRAJ_REPLAN_copy){
+void Executor::PlanPathsSep(int SWITCH_copy, int TRAJ_REPLAN_copy){
 
 	SWITCH_OPTION = 0;
 	TRAJ_REPLAN_OPTION = 0;
@@ -571,7 +571,7 @@ void AgentAssigner::PlanPathsSep(int SWITCH_copy, int TRAJ_REPLAN_copy){
 
 
 // udpate matched result stores in global variable --- agent_assignTask
-void AgentAssigner::TaskAssignment()
+void Executor::TaskAssignment()
 {
 	// get the current carrying task and its assigned agent
 	map<int,int> task_carryingAgent;
@@ -615,12 +615,8 @@ void AgentAssigner::TaskAssignment()
 	// log the current state if no available agents or tasks
 	vector<int> agent_task_match(agentNum, -1);
 	vector<vector<int>> dis = vector<vector<int>>(agentNum, vector<int>(taskNum, -1));
-	// create distance matrix between agents and tasks
 	int agent_total_num = agentNum;
-	if (DIS_OPTION == 3 && avail_task_num >= agentNum){
-		agent_total_num = max(avail_task_num, agentNum);
-		dis.assign(agent_total_num, std::vector<int>(taskNum, -1));
-	}
+	
 	for (int agent_i = 0; agent_i < agent_total_num; ++agent_i)
 	{
 		for (int task_j = 0; task_j < taskNum; ++task_j)
@@ -632,40 +628,20 @@ void AgentAssigner::TaskAssignment()
 			}
 
 			avail_task_num += 1;
-			
-			if (DIS_OPTION == 0){ // agent start from its current location
-				int agent_task_dis = abs(getAgentLoc(agent_i).first - getTaskLoc(task_j).first) + abs(getAgentLoc(agent_i).second - getTaskLoc(task_j).second);
-				dis[agent_i][task_j] = max(agent_task_dis, (int)(task_avail_time[task_j] - (resultTrack[agent_i].size() - 1)));
-			}
-			else if (DIS_OPTION == 1){ // agent start from the end location of its current carrying task
-				// estimate earliest start time for the task
-				int carrying_task = get<2>(resultTrack[agent_i].back());
-				int agent_task_dis = abs(getAgentLoc(agent_i).first - getTaskLoc(task_j).first) + abs(getAgentLoc(agent_i).second - getTaskLoc(task_j).second); 
-				int remain_dis = 0;
-				if (carrying_task != -1){
-					remain_dis = taskTrajInfo[carrying_task].size() - 1 - taskPlannedStep[carrying_task]; // the remaining distance to the task
-					auto task_end_loc = taskTrajInfo[carrying_task].back().loc;
-					agent_task_dis = abs(task_end_loc.first - getTaskLoc(task_j).first) + abs(task_end_loc.second - getTaskLoc(task_j).second);
-				}
-				dis[agent_i][task_j] = max(agent_task_dis, (int)(task_avail_time[task_j] - (resultTrack[agent_i].size() - 1 + remain_dis)));
-			}
-			else if (DIS_OPTION == 2 || DIS_OPTION == 3){ // delay
 
-				if (agent_i < agentNum){
-					int agent_task_dis = abs(getAgentLoc(agent_i).first - getTaskLoc(task_j).first) + abs(getAgentLoc(agent_i).second - getTaskLoc(task_j).second);
-					int carrying_task = get<2>(resultTrack[agent_i].back());
-					int delay = 0;
-					int earliest_carry_normT = max(0, 1 + (int)(task_avail_time[task_j] - (resultTrack[agent_i].size() - 1)));
-					if (task_j != carrying_task){
-						delay = max(0, (int)((resultTrack[agent_i].size() - 1) + agent_task_dis + pickup_offset - task_avail_time[task_j]));
-						earliest_carry_normT = max(1 + agent_task_dis + pickup_offset, 1 + (int)(task_avail_time[task_j] - (resultTrack[agent_i].size() - 1)));
-					}
-					dis[agent_i][task_j] = 1000 * delay  + earliest_carry_normT; // first minimize delay, then travel distance
+			if (agent_i < agentNum){
+				int agent_task_dis = abs(getAgentLoc(agent_i).first - getTaskLoc(task_j).first) + abs(getAgentLoc(agent_i).second - getTaskLoc(task_j).second);
+				int carrying_task = get<2>(resultTrack[agent_i].back());
+				int delay = 0;
+				int earliest_carry_normT = max(0, 1 + (int)(task_avail_time[task_j] - (resultTrack[agent_i].size() - 1)));
+				if (task_j != carrying_task){
+					delay = max(0, (int)((resultTrack[agent_i].size() - 1) + agent_task_dis + pickup_offset - task_avail_time[task_j]));
+					earliest_carry_normT = max(1 + agent_task_dis + pickup_offset, 1 + (int)(task_avail_time[task_j] - (resultTrack[agent_i].size() - 1)));
 				}
-				else{
-					dis[agent_i][task_j] = 10000 * max(1, estimate_makespan + (int)lowMap_with_shelves[0].size()*2 - task_avail_time[task_j]);
-				}
-				
+				dis[agent_i][task_j] = 1000 * delay  + earliest_carry_normT;
+			}
+			else{
+				dis[agent_i][task_j] = 10000 * max(1, estimate_makespan + (int)lowMap_with_shelves[0].size()*2 - task_avail_time[task_j]);
 			}
 
 		}
@@ -710,7 +686,7 @@ void AgentAssigner::TaskAssignment()
 }
 
 
-void AgentAssigner::PlanPaths()
+void Executor::PlanPaths()
 {
 
 	TPG TPG;
@@ -811,7 +787,7 @@ void AgentAssigner::PlanPaths()
 }
 
 // return the available SYSTEM time of the task at step
-int AgentAssigner::getType2SatTime(int taskID, int step)
+int Executor::getType2SatTime(int taskID, int step)
 {
 	if (step >= taskTrajInfo[taskID].size())
 	{
@@ -836,7 +812,7 @@ int AgentAssigner::getType2SatTime(int taskID, int step)
 	return dep_sat_time; // the time when the task is available
 }
 
-bool AgentAssigner::SingleAgentPlanPathAdv(int agentID, int taskID, TPG & TPG)
+bool Executor::SingleAgentPlanPathAdv(int agentID, int taskID, TPG & TPG)
 {
 	auto start_time = std::chrono::system_clock::now();
 	if (SINGLE_REPLAN_OPTION > 0){
@@ -844,11 +820,11 @@ bool AgentAssigner::SingleAgentPlanPathAdv(int agentID, int taskID, TPG & TPG)
 			TPG.build_TPG(graph_start_t, resultTrack, taskTrajInfo, task_startStep_in_graph, taskPlannedStep, curr_graph, taskStep2id, id2taskStep);
 			rebuild_TPG = false; // no need to update TPG again
 		}
-		auto single_replan_succ = trajReplanSingle(agentID, taskID, TPG.mapf, TPG);
+		trajReplanSingle(agentID, taskID, TPG.mapf, TPG);
 
 		if (taskPlannedStep[taskID] >= taskTrajInfo[taskID].size() - 1) // if the task reach the end due to trajectory replan
 		{
-			trajStep_Sat_Lastest[{taskID, taskPlannedStep[taskID]}] = (trajStep_Sat_Lastest[{taskID, taskPlannedStep[taskID]}] == INT_MAX) ? graph_start_t : min(trajStep_Sat_Lastest[{taskID, taskPlannedStep[taskID]}], graph_start_t);
+			trajStep_Sat_Latest[{taskID, taskPlannedStep[taskID]}] = (trajStep_Sat_Latest[{taskID, taskPlannedStep[taskID]}] == INT_MAX) ? graph_start_t : min(trajStep_Sat_Latest[{taskID, taskPlannedStep[taskID]}], graph_start_t);
 			trajStep_Sat_Earliest[{taskID, taskPlannedStep[taskID]}] = (trajStep_Sat_Earliest[{taskID, taskPlannedStep[taskID]}] == INT_MAX) ? graph_start_t : min(trajStep_Sat_Earliest[{taskID, taskPlannedStep[taskID]}], graph_start_t);
 			finished_shelves.insert(taskID);
 			auto shelf_loc = taskTrajInfo[taskID].back().loc;
@@ -983,8 +959,8 @@ bool AgentAssigner::SingleAgentPlanPathAdv(int agentID, int taskID, TPG & TPG)
 			resultTrack[agentID].emplace_back(carryPath[i], taskID, taskID, trajStep); // add the carrying path to the resultTrack
 			if (find(carrySteps.begin() + i + 1, carrySteps.end(), carrySteps[i]) == carrySteps.end())
 			{
-				if (trajStep_Sat_Lastest[make_pair(taskID, trajStep)] == INT_MAX){
-					trajStep_Sat_Lastest[make_pair(taskID, trajStep)] = resultTrack[agentID].size() - 1; // update the trajStep_Sat_Lastest for the task at the carrying step
+				if (trajStep_Sat_Latest[make_pair(taskID, trajStep)] == INT_MAX){
+					trajStep_Sat_Latest[make_pair(taskID, trajStep)] = resultTrack[agentID].size() - 1; // update the trajStep_Sat_Latest for the task at the carrying step
 				}
 			}
 
@@ -1019,19 +995,18 @@ bool AgentAssigner::SingleAgentPlanPathAdv(int agentID, int taskID, TPG & TPG)
 	return succ;
 }
 
-std::pair<int, int> AgentAssigner::getFinishTimeAdv(int agentID, int taskID, int agent_start_time, bool continue_carrying) // return {task_finish_step, the earliest time can move to the NEXT STEP of taskID}
+std::pair<int, int> Executor::getFinishTimeAdv(int agentID, int taskID, int agent_start_time, bool continue_carrying) // return {task_finish_step, the earliest time can move to the NEXT STEP of taskID}
 {
-	int agent_earlist_carry_est = agent_start_time + abs(getAgentLoc(agentID).first - getTaskLoc(taskID).first) + abs(getAgentLoc(agentID).second - getTaskLoc(taskID).second);
 	int preStep_type2_sat_time = getType2SatTime(taskID, taskPlannedStep[taskID] + 1);
 	assert (preStep_type2_sat_time != INT_MAX); // the preStep_type2_sat_time should not be INT_MAX, otherwise the task is not available
-	int preStep_finish_time = max(preStep_type2_sat_time + t_collision_offset, trajStep_Sat_Lastest[make_pair(taskID, taskPlannedStep[taskID])] + 1); // use the agent start time as a uppper estimate of the available time
-	int task_earlist_start_time = max(preStep_type2_sat_time + t_collision_offset - 1, trajStep_Sat_Lastest[make_pair(taskID, taskPlannedStep[taskID])] + 1 - (int)continue_carrying); // if continue carrying can pickup the task at trajStep_Sat_Lastest[make_pair(taskID, taskPlannedStep[taskID])]
+	int preStep_finish_time = max(preStep_type2_sat_time + t_collision_offset, trajStep_Sat_Latest[make_pair(taskID, taskPlannedStep[taskID])] + 1); // use the agent start time as a upper estimate of the available time
+	int task_earliest_start_time = max(preStep_type2_sat_time + t_collision_offset - 1, trajStep_Sat_Latest[make_pair(taskID, taskPlannedStep[taskID])] + 1 - (int)continue_carrying); // if continue carrying can pickup the task at trajStep_Sat_Latest[make_pair(taskID, taskPlannedStep[taskID])]
 	for (int j = taskPlannedStep[taskID] + 2; j <= taskTrajInfo[taskID].size() - 1; j++)
 	{	
 		int next_loc_type2_sat_time = getType2SatTime(taskID, j);
 		int next_loc_avail = (next_loc_type2_sat_time == INT_MAX) ? INT_MAX : max(preStep_finish_time + 1, next_loc_type2_sat_time + t_collision_offset); // the earliest time that can reach the next location, t_collision_offset to wait one more step and avoid the "T" collision
 		// time to wait at step taskPlannedStep[taskID]
-		int taskWaitTime = next_loc_avail - (j - taskPlannedStep[taskID]) - task_earlist_start_time;
+		int taskWaitTime = next_loc_avail - (j - taskPlannedStep[taskID]) - task_earliest_start_time;
 		if (next_loc_type2_sat_time == INT_MAX || taskWaitTime >= pickup_offset + release_offset + 1)
 		{
 			return {max(j - 1, taskPlannedStep[taskID] + 1), max(0, (int)(preStep_finish_time - ((j-1) - (taskPlannedStep[taskID] + 1) )))}; // return the last step and the available time
@@ -1041,7 +1016,7 @@ std::pair<int, int> AgentAssigner::getFinishTimeAdv(int agentID, int taskID, int
 	return {taskTrajInfo[taskID].size() - 1, max(0, (int)(preStep_finish_time - ((taskTrajInfo[taskID].size() - 1) - (taskPlannedStep[taskID] + 1))))}; // return the last step and the available time
 }
 
-void AgentAssigner::UpdateDepGraph()
+void Executor::UpdateDepGraph()
 {
 	bool all_agent_updated = true;
 	int min_start_t = INT_MAX;
@@ -1074,7 +1049,7 @@ void AgentAssigner::UpdateDepGraph()
 				{
 					int taskID = get<2>(resultTrack[agentID][t]);
 					int curr_step = get<3>(resultTrack[agentID][t]);
-					if (curr_step > 0 && t >= trajStep_Sat_Earliest[make_pair(taskID, curr_step)] && t > trajStep_Sat_Lastest[make_pair(taskID, curr_step - 1)])
+					if (curr_step > 0 && t >= trajStep_Sat_Earliest[make_pair(taskID, curr_step)] && t > trajStep_Sat_Latest[make_pair(taskID, curr_step - 1)])
 					{
 						// remove passed node 
 						curr_graph.removeNode(taskStep2id[make_tuple(taskID, curr_step - 1)]);
@@ -1100,7 +1075,7 @@ void AgentAssigner::UpdateDepGraph()
 
 
 
-bool AgentAssigner::betterMatch(int agentID, int taskID, vector<int> & task_avail_time, vector<vector<int>> & dis)
+bool Executor::betterMatch(int agentID, int taskID, vector<int> & task_avail_time, vector<vector<int>> & dis)
 {
 
 
@@ -1114,8 +1089,6 @@ bool AgentAssigner::betterMatch(int agentID, int taskID, vector<int> & task_avai
 	int curr_task_earliest_move = max(task_avail_time[taskID], (int)resultTrack[agentID].size() - 1 + curr_agent_task_dis + pickup_offset);
 	int best_task_earliest_move = max(task_avail_time[matched_task], (int)resultTrack[matched_agent].size() - 1 + best_agent_task_dis + pickup_offset);
 
-	int curr_task_delay = max(0, curr_task_earliest_move - task_avail_time[taskID]);
-	int best_task_delay = max(0, best_task_earliest_move - task_avail_time[matched_task]);
 	
 	// return (int)resultTrack[agentID].size() <  (int)resultTrack[matched_agent].size(); // earliest finished agent
 	if (ASSIGNMENT_OPTION == 0){
@@ -1123,26 +1096,19 @@ bool AgentAssigner::betterMatch(int agentID, int taskID, vector<int> & task_avai
 	}
 	else if (ASSIGNMENT_OPTION == 1){ // hungarian prefer smaller distance
 		int curr_remain_dis = 0;
-		// if (agent_assignTask[agentID] != -1){
-		// 	curr_remain_dis = taskTrajInfo[agent_assignTask[agentID]].size() - 1 - taskPlannedStep[agent_assignTask[agentID]]; // the remaining distance of the current task
-		// }
 		int best_remain_dis = 0;
-		// if (agent_assignTask[matched_agent] != -1){
-		// 	best_remain_dis = taskTrajInfo[agent_assignTask[matched_agent]].size() - 1 - taskPlannedStep[agent_assignTask[matched_agent]]; // the remaining distance of the matched task
-		// }
-		int curr_agent_start_time = resultTrack[agentID].size() - 1 + curr_remain_dis; // the start time of the current agent
-		int best_agent_start_time = resultTrack[matched_agent].size() - 1 + best_remain_dis; // the start time of the matched agent
-		return curr_agent_start_time < best_agent_start_time; // prioritize the agent with smaller start time
-
+		int curr_agent_start_time = resultTrack[agentID].size() - 1 + curr_remain_dis;
+		int best_agent_start_time = resultTrack[matched_agent].size() - 1 + best_remain_dis;
+		return curr_agent_start_time < best_agent_start_time;
 	}
-
+	
+	return false;
 }
 
 
-bool AgentAssigner::SwitchableMain(int taskID, int taskStep)
+bool Executor::SwitchableMain(int taskID, int taskStep)
 {
 
-	auto switch_start = std::chrono::system_clock::now();
 	bool switch_succ = false;
 	switch_count++;
 
@@ -1163,7 +1129,6 @@ bool AgentAssigner::SwitchableMain(int taskID, int taskStep)
 	}
 	else
 	{
-		auto start_update = std::chrono::system_clock::now();
 		for (auto one_from_to : updated_task_step)
 		{
 			if (one_from_to.first.first == -1 && one_from_to.first.second == -1)
@@ -1175,7 +1140,6 @@ bool AgentAssigner::SwitchableMain(int taskID, int taskStep)
 				updateEdgeDep(one_from_to.first.first, one_from_to.first.second, one_from_to.second.first, one_from_to.second.second);
 			}
 		}
-		// debug_time["SWITCH_OPTION -- update result"] += std::chrono::duration<double>(std::chrono::system_clock::now() - start_update).count();
 
 		switch_succ = true;
 	}
@@ -1185,14 +1149,13 @@ bool AgentAssigner::SwitchableMain(int taskID, int taskStep)
 	{
 		switch_succ_count++;
 	}
-	// debug_time["SWITCH_OPTION -- total"] += std::chrono::duration<double>(std::chrono::system_clock::now() - switch_start).count();
 
 	return switch_succ;
 }
 
 
 
-bool AgentAssigner::AdvSwitchable(DirectedGraph & graph, int fromTask, int fromTaskStep, int taskID, int taskStep, int depth, vector<pair<pair<int, int>, pair<int, int>>> &updated_task_step, std::unordered_set<std::pair<int, int>, pair_hash_map> & created_edges)
+bool Executor::AdvSwitchable(DirectedGraph & graph, int fromTask, int fromTaskStep, int taskID, int taskStep, int depth, vector<pair<pair<int, int>, pair<int, int>>> &updated_task_step, std::unordered_set<std::pair<int, int>, pair_hash_map> & created_edges)
 {
 	if (switched_trail > switched_trail_threshold){
 		return false;
@@ -1200,8 +1163,6 @@ bool AgentAssigner::AdvSwitchable(DirectedGraph & graph, int fromTask, int fromT
 	switched_trail += 1;
 	vector<pair<int,int>> added_fromTo_edge;
 	vector<pair<int,int>> removed_fromTo_edge;
-	// debug_time["SWITCH_OPTION -- AdvSwitchable -- copyGraph"] += graph.debug_build_time;
-	auto part1_start_time = std::chrono::system_clock::now();
 
 
 	if (taskStep == taskTrajInfo[taskID].size() - 1)
@@ -1261,7 +1222,6 @@ bool AgentAssigner::AdvSwitchable(DirectedGraph & graph, int fromTask, int fromT
 		auto sorted_cycle_edges = sortCycleEdges(cycle);
 		for (auto [fromNode, toNode] : sorted_cycle_edges)
 		{ 	// start from 1 to skip the newly added edge
-			auto part3_start_time = std::chrono::system_clock::now();
 			if (created_edges.find({fromNode, toNode}) != created_edges.end())
 			{
 				continue;
@@ -1275,14 +1235,12 @@ bool AgentAssigner::AdvSwitchable(DirectedGraph & graph, int fromTask, int fromT
 			created_edges.insert(make_pair(fromNode, toNode));
 			if (depth < switch_depth_threshold)
 			{
-				// debug_time["SWITCH_OPTION -- AdvSwitchable -- part3"] += std::chrono::duration<double>(std::chrono::system_clock::now() - part3_start_time).count();
 				bool succ = AdvSwitchable(graph, from_taskID, from_taskStep, to_taskID, to_taskStep, depth + 1, updated_task_step, created_edges);
 				if (succ)
 				{
 					return true;
 				}
 			}else{
-				// debug_time["SWITCH_OPTION -- AdvSwitchable -- part3"] += std::chrono::duration<double>(std::chrono::system_clock::now() - part3_start_time).count();
 			}
 			created_edges.erase(std::make_pair(fromNode, toNode));
 		}
@@ -1306,7 +1264,7 @@ bool AgentAssigner::AdvSwitchable(DirectedGraph & graph, int fromTask, int fromT
 
 // returns true if there's no cycle or only one cycle
 // SwitchVertex will switch all the type-2 in_edges of (taskID, taskStep); so the original cycle must be broken; but there could be new cycles introduced by other task's dependencies
-bool AgentAssigner::SwitchVertex(DirectedGraph & graph, vector<int> &cycle, int taskID, int taskStep, vector<pair<int,int>> & added_fromTo_edge, vector<pair<int,int>> & removed_fromTo_edge)
+bool Executor::SwitchVertex(DirectedGraph & graph, vector<int> &cycle, int taskID, int taskStep, vector<pair<int,int>> & added_fromTo_edge, vector<pair<int,int>> & removed_fromTo_edge)
 {
 
 	int ori_to_TaskID = taskID;
@@ -1351,10 +1309,8 @@ bool AgentAssigner::SwitchVertex(DirectedGraph & graph, vector<int> &cycle, int 
 		graph.addEdge(new_from_vertexID, new_to_vertexID);
 		added_fromTo_edge.push_back(make_pair(new_from_vertexID, new_to_vertexID));
 		removed_fromTo_edge.push_back(make_pair(ori_from_vID, ori_to_vID));
-		auto get_cycle_start = std::chrono::system_clock::now();
 		auto cycles = graph.getCycleInGraph(new_from_vertexID);
 		
-		// debug_time["SWITCH_OPTION -- switch vertex -- getCycle "] += std::chrono::duration<double>(std::chrono::system_clock::now() - get_cycle_start).count();
 		if (cycles.size() > 0 && num_of_cycle == 0)
 		{
 			if (cycles.size() > 1)
@@ -1397,7 +1353,7 @@ bool AgentAssigner::SwitchVertex(DirectedGraph & graph, vector<int> &cycle, int 
 }
 
 // returns true if there's no cycle or only one cycle
-bool AgentAssigner::SwitchEdge(DirectedGraph &graph, vector<int> &cycle, int ori_from_TaskID, int ori_from_TaskStep, int ori_to_TaskID, int ori_to_TaskStep, vector<pair<int,int>> & added_fromTo_edge, vector<pair<int,int>> & removed_fromTo_edge)
+bool Executor::SwitchEdge(DirectedGraph &graph, vector<int> &cycle, int ori_from_TaskID, int ori_from_TaskStep, int ori_to_TaskID, int ori_to_TaskStep, vector<pair<int,int>> & added_fromTo_edge, vector<pair<int,int>> & removed_fromTo_edge)
 {
 	int ori_to_vID = taskStep2id[make_tuple(ori_to_TaskID, ori_to_TaskStep)];
 	int ori_from_vID = taskStep2id[make_tuple(ori_from_TaskID, ori_from_TaskStep)];
@@ -1450,7 +1406,7 @@ bool AgentAssigner::SwitchEdge(DirectedGraph &graph, vector<int> &cycle, int ori
 
 
 
-void AgentAssigner::updateNodeDep(int ori_to_TaskID, int ori_to_TaskStep)
+void Executor::updateNodeDep(int ori_to_TaskID, int ori_to_TaskStep)
 {
 	auto deps = taskTrajInfo[ori_to_TaskID][ori_to_TaskStep].deps;
 
@@ -1478,7 +1434,7 @@ void AgentAssigner::updateNodeDep(int ori_to_TaskID, int ori_to_TaskStep)
 	}
 }
 
-void AgentAssigner::updateEdgeDep(int ori_from_TaskID, int ori_from_TaskStep, int ori_to_TaskID, int ori_to_TaskStep)
+void Executor::updateEdgeDep(int ori_from_TaskID, int ori_from_TaskStep, int ori_to_TaskID, int ori_to_TaskStep)
 {
 
 	// udpate the taskTrajInfo
@@ -1501,7 +1457,7 @@ void AgentAssigner::updateEdgeDep(int ori_from_TaskID, int ori_from_TaskStep, in
 
 
 
-void AgentAssigner::updateVertexTime(std::unordered_map<int, int> & estimate_vertex_time, int & est_makespan){
+void Executor::updateVertexTime(std::unordered_map<int, int> & estimate_vertex_time, int & est_makespan){
 	curr_graph.id2taskStep = id2taskStep; 
 	 
 	std::unordered_map<int, int> fixed_node_time;
@@ -1523,7 +1479,7 @@ void AgentAssigner::updateVertexTime(std::unordered_map<int, int> & estimate_ver
 
 
 
-vector<pair<int, int>> AgentAssigner::sortCycleEdges(vector<int> cycle) {
+vector<pair<int, int>> Executor::sortCycleEdges(vector<int> cycle) {
 	vector<pair<int, int>> sorted_edges;
 
 	for (int i = 1; i < static_cast<int>(cycle.size()) - 2; ++i) { // start from 1 to skip the newly added edge
@@ -1545,10 +1501,9 @@ vector<pair<int, int>> AgentAssigner::sortCycleEdges(vector<int> cycle) {
 
 
 
-bool AgentAssigner::trajReplan(int taskID, TPG & TPG)
+bool Executor::trajReplan(int taskID, TPG & TPG)
 {
 	if (rebuild_TPG){
-		TPG_build_count += 1; // increase the TPG build count
 		TPG.build_TPG(graph_start_t, resultTrack, taskTrajInfo, task_startStep_in_graph, taskPlannedStep, curr_graph, taskStep2id, id2taskStep);
 		rebuild_TPG = false; // no need to update TPG again
 	}
@@ -1568,7 +1523,7 @@ bool AgentAssigner::trajReplan(int taskID, TPG & TPG)
 }
 
 // replan the path for the parent task which is not carrying
-bool AgentAssigner::trajReplanGroup(int taskID, vector<vector<pair<int, int>>> mapf_solution, TPG &TPG)
+bool Executor::trajReplanGroup(int taskID, vector<vector<pair<int, int>>> mapf_solution, TPG &TPG)
 {
 
 	SIPP path_planner(lowMap_with_shelves, mapf_solution[taskID][0], mapf_solution[taskID].back(), pickup_offset);
@@ -1600,7 +1555,6 @@ bool AgentAssigner::trajReplanGroup(int taskID, vector<vector<pair<int, int>>> m
 	}
 
 	if (removal_set.size() == 0){
-		// debug_time["trajRelan -- pathtable total"] += std::chrono::duration<double>(std::chrono::system_clock::now() - build_table_start_time).count();
 		return false;
 	}
 
@@ -1682,15 +1636,14 @@ bool AgentAssigner::trajReplanGroup(int taskID, vector<vector<pair<int, int>>> m
 		std::map<int, std::vector<int>> mapfStep_simpStep; // save the original step for the removal shelves
 		vector<vector<PointInfo>> taskTrajInfo_copy = taskTrajInfo; // copy the taskTrajInfo to update the information
 		DirectedGraph graph_copy = curr_graph; // copy the current graph to update the information
-		auto trajStep_Sat_Lastest_copy = trajStep_Sat_Lastest; // copy the trajStep_Sat_Lastest to update the information
+		auto trajStep_Sat_Latest_copy = trajStep_Sat_Latest; // copy the trajStep_Sat_Latest to update the information
 		auto trajStep_Sat_Earliest_copy = trajStep_Sat_Earliest; // copy the trajStep_Sat_Earliest to update the information
 
 		set<pair<int,int>> new_pass_locs; // save the new pass locations for the shelves in removal_vec
 		// map<pair<int, int>, pair<int, int>> oriTaskStep_simpTaskStep; // map from (taskID, taskStep) to (vertexID, loc)
 		map<int, vector<pair<int,int>>> shelf_newSimpTraj; // save the step and the sat time for the task
-		auto part1_start_time = std::chrono::system_clock::now();
 		map<int, vector<pair<int,int>>> shelf_planned_step_removed_edges; // save the planned steps for the shelves in removal_vec to remove the edges later on; if the replanned trajectory is longer than TPG.shelf_constrain_mapfStep
-		// SEC 1 : remove dep in taskTrajInfo & curr_graph & trajStep_Sat_Lastest for removed shelves ; 
+		// SEC 1 : remove dep in taskTrajInfo & curr_graph & trajStep_Sat_Latest for removed shelves ; 
 		for (int one_remove_shelf : removal_vec)
 		{
 			for (int i = TPG.shelf_constrain_mapfStep[one_remove_shelf] + 1; i < mapf_solution[one_remove_shelf].size(); ++i)
@@ -1704,7 +1657,7 @@ bool AgentAssigner::trajReplanGroup(int taskID, vector<vector<pair<int, int>>> m
 				shelf_planned_step_removed_edges[one_remove_shelf].push_back(make_pair(fromNode, toNode));
 			}
 
-			// remove dep in taskTrajInfo & curr_graph & trajStep_Sat_Lastest for removed shelves ; 
+			// remove dep in taskTrajInfo & curr_graph & trajStep_Sat_Latest for removed shelves ; 
 			for (int replan_step = taskPlannedStep[one_remove_shelf] + 1; replan_step <= taskTrajInfo[one_remove_shelf].size() - 1; ++replan_step) // remove the imformation from trajectory replannstep + 1 
 			{
 				if (replan_step + 1 <= taskTrajInfo[one_remove_shelf].size() - 1 ){ 
@@ -1721,12 +1674,12 @@ bool AgentAssigner::trajReplanGroup(int taskID, vector<vector<pair<int, int>>> m
 					}
 				}
 				curr_graph.removeNode(taskStep2id[make_tuple(one_remove_shelf, replan_step)]); // remove the node from the graph
-				trajStep_Sat_Lastest.erase(make_pair(one_remove_shelf, replan_step)); // remove the step from trajStep_Sat_Lastest
+				trajStep_Sat_Latest.erase(make_pair(one_remove_shelf, replan_step)); // remove the step from trajStep_Sat_Latest
 				trajStep_Sat_Earliest.erase(make_pair(one_remove_shelf, replan_step)); // remove the step from trajStep_Sat_Earliest
 			}
 			
 			taskTrajInfo[one_remove_shelf].resize(taskPlannedStep[one_remove_shelf] + 1); // remove the steps after the planned step ; + 1 becuase the index start from 0
-			// simplify the trajectory & update mapfStep_simpStep & update trajStep_Sat_Lastest
+			// simplify the trajectory & update mapfStep_simpStep & update trajStep_Sat_Latest
 			
 			vector<pair<int, int>> simplified_traj; 
 			for (int i = 0; i <= taskPlannedStep[one_remove_shelf]; ++i)
@@ -1742,7 +1695,7 @@ bool AgentAssigner::trajReplanGroup(int taskID, vector<vector<pair<int, int>>> m
 				if (mapf_solution[one_remove_shelf][i] != mapf_solution[one_remove_shelf][i - 1])
 				{
 					simplified_traj.push_back(mapf_solution[one_remove_shelf][i]);
-					trajStep_Sat_Lastest[make_pair(one_remove_shelf, simplified_traj.size() - 1)] = INT_MAX; // set the sat time to 0 for the new step
+					trajStep_Sat_Latest[make_pair(one_remove_shelf, simplified_traj.size() - 1)] = INT_MAX; // set the sat time to 0 for the new step
 					trajStep_Sat_Earliest[make_pair(one_remove_shelf, simplified_traj.size() - 1)] = INT_MAX; // set the sat time to 0 for the new step
 				}
 				mapfStep_simpStep[one_remove_shelf].emplace_back(simplified_traj.size() - 1); // add the original step to the mapfStep_simpStep
@@ -1750,8 +1703,6 @@ bool AgentAssigner::trajReplanGroup(int taskID, vector<vector<pair<int, int>>> m
 			shelf_newSimpTraj[one_remove_shelf] = simplified_traj;
 		}
 
-		// debug_time["trajRelan -- part1"] += std::chrono::duration<double>(std::chrono::system_clock::now() - part1_start_time).count();
-		auto part2_start_time = std::chrono::system_clock::now();
 		// SEC 2 : update information in taskTrajInfo.loc & curr_graph type 1 for removed shelves ; check cycles 
 		for (int one_remove_shelf : removal_vec)
 		{
@@ -1767,16 +1718,14 @@ bool AgentAssigner::trajReplanGroup(int taskID, vector<vector<pair<int, int>>> m
 				{
 					curr_graph = graph_copy; // reset the graph to the original one
 					taskTrajInfo = taskTrajInfo_copy; // reset the taskTrajInfo to the original one
-					trajStep_Sat_Lastest = trajStep_Sat_Lastest_copy; // reset the trajStep_Sat_Lastest to the original one
+					trajStep_Sat_Latest = trajStep_Sat_Latest_copy; // reset the trajStep_Sat_Latest to the original one
 					trajStep_Sat_Earliest = trajStep_Sat_Earliest_copy; // reset the trajStep_Sat_Earliest to the original one
 					return false; // return false if the graph has cycle
 				}
 			}
 		}
-		// debug_time["trajRelan -- part2"] += std::chrono::duration<double>(std::chrono::system_clock::now() - part2_start_time).count();
 
 		
-		auto part3_start_time = std::chrono::system_clock::now();
 		vector<vector<vector<pair<int, int>>>> sameLoc(
 			rowNum, vector<vector<pair<int, int>>>(
 						colNum, vector<pair<int, int>>(0))); // save when one agent pass a location(vetex) in this solution
@@ -1791,8 +1740,6 @@ bool AgentAssigner::trajReplanGroup(int taskID, vector<vector<pair<int, int>>> m
 			}
 		}
 
-		// debug_time["trajRelan -- part3"] += std::chrono::duration<double>(std::chrono::system_clock::now() - part3_start_time).count();
-		auto part4_start_time = std::chrono::system_clock::now();
 		for (auto loc : new_pass_locs){
 			
 			// sort the sameLoc by the first element of the pair
@@ -1855,7 +1802,6 @@ bool AgentAssigner::trajReplanGroup(int taskID, vector<vector<pair<int, int>>> m
 		// add shelf_planned_step_removed_edges back
 		for (auto one_shelf_edges : shelf_planned_step_removed_edges)
 		{
-			int shelf_i = one_shelf_edges.first;
 			for (auto edge : one_shelf_edges.second)
 			{
 				auto fromNode = edge.first;
@@ -1864,12 +1810,11 @@ bool AgentAssigner::trajReplanGroup(int taskID, vector<vector<pair<int, int>>> m
 			}
 		}
 
-		auto part4_1_start_time = std::chrono::system_clock::now();
 		if (curr_graph.hasCycle())
 		{
 			curr_graph = graph_copy; // reset the graph to the original one
 			taskTrajInfo = taskTrajInfo_copy; // reset the taskTrajInfo to the original one
-			trajStep_Sat_Lastest = trajStep_Sat_Lastest_copy; // reset the trajStep_Sat_Lastest to the original one
+			trajStep_Sat_Latest = trajStep_Sat_Latest_copy; // reset the trajStep_Sat_Latest to the original one
 			trajStep_Sat_Earliest = trajStep_Sat_Earliest_copy; // reset the trajStep_Sat_Earliest to the original one
 			return false; // return false if the graph has cycle
 		}
@@ -1888,7 +1833,7 @@ bool AgentAssigner::trajReplanGroup(int taskID, vector<vector<pair<int, int>>> m
 			if (new_estimate_makespan > estimate_makespan  || new_est_sum_of_cost > ori_est_sum_of_cost){ 
 				curr_graph = graph_copy; // reset the graph to the original one
 				taskTrajInfo = taskTrajInfo_copy; // reset the taskTrajInfo to the original one
-				trajStep_Sat_Lastest = trajStep_Sat_Lastest_copy; // reset the trajStep_Sat_Lastest to the original one
+				trajStep_Sat_Latest = trajStep_Sat_Latest_copy; // reset the trajStep_Sat_Latest to the original one
 				trajStep_Sat_Earliest = trajStep_Sat_Earliest_copy; // reset the trajStep_Sat_Earliest to the original one
 				return false;
 			}
@@ -1897,10 +1842,8 @@ bool AgentAssigner::trajReplanGroup(int taskID, vector<vector<pair<int, int>>> m
 				vertex_time = new_est_vertex_time; // update the vertex time
 			}
 		}
-		// debug_time["trajRelan -- part4_2"] += std::chrono::duration<double>(std::chrono::system_clock::now() - part4_1_start_time).count();
 
 
-		// debug_time["trajRelan -- part4"] += std::chrono::duration<double>(std::chrono::system_clock::now() - part4_start_time).count();
 
 
 
@@ -1916,7 +1859,7 @@ bool AgentAssigner::trajReplanGroup(int taskID, vector<vector<pair<int, int>>> m
 
 				if (taskPlannedStep[one_remove_shelfID] >= taskTrajInfo[one_remove_shelfID].size() - 1)
 				{
-					trajStep_Sat_Lastest[{one_remove_shelfID, taskPlannedStep[one_remove_shelfID]}] = (trajStep_Sat_Lastest[{one_remove_shelfID, taskPlannedStep[one_remove_shelfID]}] == INT_MAX) ? graph_start_t : min(trajStep_Sat_Lastest[{one_remove_shelfID, taskPlannedStep[one_remove_shelfID]}], graph_start_t);
+					trajStep_Sat_Latest[{one_remove_shelfID, taskPlannedStep[one_remove_shelfID]}] = (trajStep_Sat_Latest[{one_remove_shelfID, taskPlannedStep[one_remove_shelfID]}] == INT_MAX) ? graph_start_t : min(trajStep_Sat_Latest[{one_remove_shelfID, taskPlannedStep[one_remove_shelfID]}], graph_start_t);
 					trajStep_Sat_Earliest[{one_remove_shelfID, taskPlannedStep[one_remove_shelfID]}] = (trajStep_Sat_Earliest[{one_remove_shelfID, taskPlannedStep[one_remove_shelfID]}] == INT_MAX) ? graph_start_t : min(trajStep_Sat_Earliest[{one_remove_shelfID, taskPlannedStep[one_remove_shelfID]}], graph_start_t);
 					finished_shelves.insert(one_remove_shelfID);
 					auto shelf_loc = taskTrajInfo[one_remove_shelfID].back().loc;
@@ -1929,7 +1872,7 @@ bool AgentAssigner::trajReplanGroup(int taskID, vector<vector<pair<int, int>>> m
 }
 
 
-vector<pair<int, int>> AgentAssigner::getSimpTraj(vector<pair<int, int>> &traj)
+vector<pair<int, int>> Executor::getSimpTraj(vector<pair<int, int>> &traj)
 {
 	vector<pair<int, int>> simplified_traj;
 
@@ -1945,7 +1888,7 @@ vector<pair<int, int>> AgentAssigner::getSimpTraj(vector<pair<int, int>> &traj)
 
 
 
-int AgentAssigner::getHoldEndStep(vector<pair<int, int>> &traj, int start_step, int replan_window)
+int Executor::getHoldEndStep(vector<pair<int, int>> &traj, int start_step, int replan_window)
 {
 
 	vector<pair<int, int>> simplified_traj;
@@ -1969,7 +1912,7 @@ int AgentAssigner::getHoldEndStep(vector<pair<int, int>> &traj, int start_step, 
 
 
 
-vector<int> AgentAssigner::GreedyAssign(vector<vector<int>> dis)
+vector<int> Executor::GreedyAssign(vector<vector<int>> dis)
 {
 
     int round_num = 1;
@@ -2013,7 +1956,7 @@ vector<int> AgentAssigner::GreedyAssign(vector<vector<int>> dis)
 
 
 
-bool AgentAssigner::trajReplanSingle(int agentID, int taskID, vector<vector<pair<int, int>>>  mapf_solution, TPG & TPG)
+bool Executor::trajReplanSingle(int agentID, int taskID, vector<vector<pair<int, int>>>  mapf_solution, TPG & TPG)
 {
 
 	SpaceTimeAStar path_planner(lowMap_with_shelves, mapf_solution[taskID][TPG.shelf_constrain_mapfStep[taskID]], mapf_solution[taskID].back(), pickup_offset);
@@ -2042,10 +1985,10 @@ bool AgentAssigner::trajReplanSingle(int agentID, int taskID, vector<vector<pair
 	auto [task_end_step, task_earliest_start] = getFinishTimeAdv(agentID, taskID, agent_start_time, continue_carrying);
 	Path new_traj;
 	if (SINGLE_REPLAN_OPTION == 1){
-		new_traj = path_planner.findPathMinCost(constraint_table, path_table.loc_earlistT, TPG.shelf_constrain_mapfStep[taskID], task_end_step - taskPlannedStep[taskID] + 1, mapf_solution[taskID].size(), taskTrajInfo[taskID].size() - taskPlannedStep[taskID]);
+		new_traj = path_planner.findPathMinCost(constraint_table, path_table.loc_earliestT, TPG.shelf_constrain_mapfStep[taskID], task_end_step - taskPlannedStep[taskID] + 1, mapf_solution[taskID].size(), taskTrajInfo[taskID].size() - taskPlannedStep[taskID]);
 	}
 	else if (SINGLE_REPLAN_OPTION == 2){
-		new_traj = path_planner.findPathMaxCarry(constraint_table, path_table.loc_earlistT, TPG.shelf_constrain_mapfStep[taskID], task_end_step - taskPlannedStep[taskID] + 1, mapf_solution[taskID].size(), taskTrajInfo[taskID].size() - taskPlannedStep[taskID]);
+		new_traj = path_planner.findPathMaxCarry(constraint_table, path_table.loc_earliestT, TPG.shelf_constrain_mapfStep[taskID], task_end_step - taskPlannedStep[taskID] + 1, mapf_solution[taskID].size(), taskTrajInfo[taskID].size() - taskPlannedStep[taskID]);
 	}
 
 	if (new_traj.size() == 0)
@@ -2089,16 +2032,15 @@ bool AgentAssigner::trajReplanSingle(int agentID, int taskID, vector<vector<pair
 		std::map<int, std::vector<int>> mapfStep_simpStep; // save the original step for the removal shelves
 		vector<vector<PointInfo>> taskTrajInfo_copy = taskTrajInfo; // copy the taskTrajInfo to update the information
 		DirectedGraph graph_copy = curr_graph; // copy the current graph to update the information
-		auto trajStep_Sat_Lastest_copy = trajStep_Sat_Lastest; // copy the trajStep_Sat_Lastest to update the information
+		auto trajStep_Sat_Latest_copy = trajStep_Sat_Latest; // copy the trajStep_Sat_Latest to update the information
 		auto trajStep_Sat_Earliest_copy = trajStep_Sat_Earliest; // copy the trajStep_Sat_Earliest to update the information
 
 		set<pair<int,int>> new_pass_locs; // save the new pass locations for the shelves in removal_vec
 		// map<pair<int, int>, pair<int, int>> oriTaskStep_simpTaskStep; // map from (taskID, taskStep) to (vertexID, loc)
 		map<int, vector<pair<int,int>>> shelf_newSimpTraj; // save the step and the sat time for the task
-		auto part1_start_time = std::chrono::system_clock::now();
 		map<int, vector<pair<int,int>>> shelf_planned_step_removed_edges; // save the planned steps for the shelves in removal_vec to remove the edges later on; if the replanned trajectory is longer than TPG.shelf_constrain_mapfStep
 
-		// SEC 1 : remove dep in taskTrajInfo & curr_graph & trajStep_Sat_Lastest for removed shelves ; 
+		// SEC 1 : remove dep in taskTrajInfo & curr_graph & trajStep_Sat_Latest for removed shelves ; 
 		for (int one_remove_shelf : removal_vec)
 		{
 			for (int i = TPG.shelf_constrain_mapfStep[one_remove_shelf] + 1; i < mapf_solution[one_remove_shelf].size(); ++i)
@@ -2111,7 +2053,7 @@ bool AgentAssigner::trajReplanSingle(int agentID, int taskID, vector<vector<pair
 				shelf_planned_step_removed_edges[one_remove_shelf].push_back(make_pair(fromNode, toNode));
 			}
 
-			// remove dep in taskTrajInfo & curr_graph & trajStep_Sat_Lastest for removed shelves ; 
+			// remove dep in taskTrajInfo & curr_graph & trajStep_Sat_Latest for removed shelves ; 
 			for (int replan_step = taskPlannedStep[one_remove_shelf] + 1; replan_step <= taskTrajInfo[one_remove_shelf].size() - 1; ++replan_step) // remove the imformation from trajectory replannstep + 1 
 			{
 				if (replan_step + 1 <= taskTrajInfo[one_remove_shelf].size() - 1 ){
@@ -2128,11 +2070,11 @@ bool AgentAssigner::trajReplanSingle(int agentID, int taskID, vector<vector<pair
 					}
 				}
 				curr_graph.removeNode(taskStep2id[make_tuple(one_remove_shelf, replan_step)]); // remove the node from the graph
-				trajStep_Sat_Lastest.erase(make_pair(one_remove_shelf, replan_step)); // remove the step from trajStep_Sat_Lastest
+				trajStep_Sat_Latest.erase(make_pair(one_remove_shelf, replan_step)); // remove the step from trajStep_Sat_Latest
 				trajStep_Sat_Earliest.erase(make_pair(one_remove_shelf, replan_step)); // remove the step from trajStep_Sat_Earliest
 			}
 			taskTrajInfo[one_remove_shelf].resize(taskPlannedStep[one_remove_shelf] + 1); // remove the steps after the planned step ; + 1 becuase the index start from 0
-			// simplify the trajectory & update mapfStep_simpStep & update trajStep_Sat_Lastest
+			// simplify the trajectory & update mapfStep_simpStep & update trajStep_Sat_Latest
 			
 			vector<pair<int, int>> simplified_traj; 
 			for (int i = 0; i <= taskPlannedStep[one_remove_shelf]; ++i)
@@ -2148,7 +2090,7 @@ bool AgentAssigner::trajReplanSingle(int agentID, int taskID, vector<vector<pair
 				if (mapf_solution[one_remove_shelf][i] != mapf_solution[one_remove_shelf][i - 1])
 				{
 					simplified_traj.push_back(mapf_solution[one_remove_shelf][i]);
-					trajStep_Sat_Lastest[make_pair(one_remove_shelf, simplified_traj.size() - 1)] = INT_MAX; // set the sat time to 0 for the new step
+					trajStep_Sat_Latest[make_pair(one_remove_shelf, simplified_traj.size() - 1)] = INT_MAX; // set the sat time to 0 for the new step
 					trajStep_Sat_Earliest[make_pair(one_remove_shelf, simplified_traj.size() - 1)] = INT_MAX; // set the sat time to 0 for the new step
 				}
 				mapfStep_simpStep[one_remove_shelf].emplace_back(simplified_traj.size() - 1); // add the original step to the mapfStep_simpStep
@@ -2156,8 +2098,6 @@ bool AgentAssigner::trajReplanSingle(int agentID, int taskID, vector<vector<pair
 			shelf_newSimpTraj[one_remove_shelf] = simplified_traj;
 		}
 
-		// debug_time["trajRelan -- part1"] += std::chrono::duration<double>(std::chrono::system_clock::now() - part1_start_time).count();
-		auto part2_start_time = std::chrono::system_clock::now();
 		// SEC 2 : update information in taskTrajInfo.loc & curr_graph type 1 for removed shelves ; check cycles 
 		for (int one_remove_shelf : removal_vec)
 		{
@@ -2173,16 +2113,14 @@ bool AgentAssigner::trajReplanSingle(int agentID, int taskID, vector<vector<pair
 				{
 					curr_graph = graph_copy; // reset the graph to the original one
 					taskTrajInfo = taskTrajInfo_copy; // reset the taskTrajInfo to the original one
-					trajStep_Sat_Lastest = trajStep_Sat_Lastest_copy; // reset the trajStep_Sat_Lastest to the original one
+					trajStep_Sat_Latest = trajStep_Sat_Latest_copy; // reset the trajStep_Sat_Latest to the original one
 					trajStep_Sat_Earliest = trajStep_Sat_Earliest_copy; // reset the trajStep_Sat_Earliest to the original one
 					return false; // return false if the graph has cycle
 				}
 			}
 		}
-		// debug_time["trajRelan -- part2"] += std::chrono::duration<double>(std::chrono::system_clock::now() - part2_start_time).count();
 
 		
-		auto part3_start_time = std::chrono::system_clock::now();
 		vector<vector<vector<pair<int, int>>>> sameLoc(
 			rowNum, vector<vector<pair<int, int>>>(
 						colNum, vector<pair<int, int>>(0))); // save when one agent pass a location(vetex) in this solution
@@ -2197,8 +2135,6 @@ bool AgentAssigner::trajReplanSingle(int agentID, int taskID, vector<vector<pair
 			}
 		}
 
-		// debug_time["trajRelan -- part3"] += std::chrono::duration<double>(std::chrono::system_clock::now() - part3_start_time).count();
-		auto part4_start_time = std::chrono::system_clock::now();
 		for (auto loc : new_pass_locs){
 			
 			// sort the sameLoc by the first element of the pair
@@ -2260,7 +2196,6 @@ bool AgentAssigner::trajReplanSingle(int agentID, int taskID, vector<vector<pair
 		// add shelf_planned_step_removed_edges back
 		for (auto one_shelf_edges : shelf_planned_step_removed_edges)
 		{
-			int shelf_i = one_shelf_edges.first;
 			for (auto edge : one_shelf_edges.second)
 			{
 				auto fromNode = edge.first;
@@ -2270,12 +2205,11 @@ bool AgentAssigner::trajReplanSingle(int agentID, int taskID, vector<vector<pair
 			}
 		}
 
-		auto part4_1_start_time = std::chrono::system_clock::now();
 		if (curr_graph.hasCycle())
 		{
 			curr_graph = graph_copy; // reset the graph to the original one
 			taskTrajInfo = taskTrajInfo_copy; // reset the taskTrajInfo to the original one
-			trajStep_Sat_Lastest = trajStep_Sat_Lastest_copy; // reset the trajStep_Sat_Lastest to the original one
+			trajStep_Sat_Latest = trajStep_Sat_Latest_copy; // reset the trajStep_Sat_Latest to the original one
 			trajStep_Sat_Earliest = trajStep_Sat_Earliest_copy; // reset the trajStep_Sat_Earliest to the original one
 			return false; // return false if the graph has cycle
 		}
@@ -2294,7 +2228,7 @@ bool AgentAssigner::trajReplanSingle(int agentID, int taskID, vector<vector<pair
 			if (new_estimate_makespan > estimate_makespan  || new_est_sum_of_cost > ori_est_sum_of_cost){ 
 				curr_graph = graph_copy; // reset the graph to the original one
 				taskTrajInfo = taskTrajInfo_copy; // reset the taskTrajInfo to the original one
-				trajStep_Sat_Lastest = trajStep_Sat_Lastest_copy; // reset the trajStep_Sat_Lastest to the original one
+				trajStep_Sat_Latest = trajStep_Sat_Latest_copy; // reset the trajStep_Sat_Latest to the original one
 				trajStep_Sat_Earliest = trajStep_Sat_Earliest_copy; // reset the trajStep_Sat_Earliest to the original one
 				return false;
 			}
@@ -2303,10 +2237,8 @@ bool AgentAssigner::trajReplanSingle(int agentID, int taskID, vector<vector<pair
 				vertex_time = new_est_vertex_time; // update the vertex time
 			}
 		}
-		// debug_time["trajRelan -- part4_2"] += std::chrono::duration<double>(std::chrono::system_clock::now() - part4_1_start_time).count();
 
 
-		// debug_time["trajRelan -- part4"] += std::chrono::duration<double>(std::chrono::system_clock::now() - part4_start_time).count();
 
 
 

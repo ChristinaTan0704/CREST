@@ -16,18 +16,14 @@
 class DirectedGraph
 {
 public:
-    double debug_build_time = 0; // debug flagi
     DirectedGraph() = default;
 
     DirectedGraph(const DirectedGraph &other)
     {
-        // Deep copy of adjacency lists
-        auto build_start = std::chrono::system_clock::now();
         fromTo.reserve(other.fromTo.size());
         toFrom.reserve(other.toFrom.size());
         fromTo = other.fromTo;
         toFrom = other.toFrom;
-        debug_build_time = std::chrono::duration<double>(std::chrono::system_clock::now() - build_start).count();
     }
 
     // Adjacency list to represent the graph (from -> to)
@@ -409,7 +405,6 @@ int getEdgeCount()
         {
             auto taskStep = id2taskStep[node];
             int taskID = std::get<0>(taskStep);
-            int step = std::get<1>(taskStep);
 
             int type2_dep_num;
             if (toFrom.find(node) == toFrom.end())

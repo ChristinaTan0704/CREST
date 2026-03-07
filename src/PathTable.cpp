@@ -49,7 +49,6 @@ void PathTable::insertPathAllowAfterTuplePath(int agent_id, vector<tuple<pair<in
             table[loc].resize(t + 1 + contrained_startTime_offset, NO_AGENT);
         }
         table[loc][t + contrained_startTime_offset] = agent_id; 
-        // cout << "insertPathAllowAfterTuplePath: loc = " << loc << " @ ( " << loc / num_of_cols << "," << loc % num_of_cols << " ) at time " << t + contrained_startTime_offset << " for agent " << agent_id << endl;
     }
 
 }
@@ -75,11 +74,11 @@ void PathTable::insertPathAllowAfter(int agent_id, vector<pair<int,int>> & path,
             {
                 table[loc][t_occ + contrained_startTime_offset] = agent_id;
             }
-            if (record_loc_time) loc_earlistT[loc] = contrained_startTime_offset;
+            if (record_loc_time) loc_earliestT[loc] = contrained_startTime_offset;
         }
         else{
             table[loc][t + contrained_startTime_offset] = agent_id;
-            if (record_loc_time) loc_earlistT[loc] = min(loc_earlistT[loc], contrained_startTime_offset + t);
+            if (record_loc_time) loc_earliestT[loc] = min(loc_earliestT[loc], contrained_startTime_offset + t);
         }
 
     }
@@ -108,7 +107,6 @@ void PathTable::insertPathAllowBefore(int agent_id, vector<pair<int,int>> & path
             for (int t_occ = max(0, t - one_robust); t_occ < max_step; t_occ++) // mark all time steps after t as occupied // from t - 1 if one robust 
             {
                 table[loc][t_occ] = agent_id;
-                // cout << "insertPathAllowBefore: loc = " << loc << " @ ( " << loc / num_of_cols << "," << loc % num_of_cols << " ) at time " << t_occ << " for agent " << agent_id << endl;
             }
         }else{
             table[loc][t] = agent_id; 
@@ -116,8 +114,6 @@ void PathTable::insertPathAllowBefore(int agent_id, vector<pair<int,int>> & path
             if (t - one_robust >= 0){
                 table[loc][t - one_robust] = agent_id; 
             }
-
-            // cout << "insertPathAllowBefore: loc = " << loc << " @ ( " << loc / num_of_cols << "," << loc % num_of_cols << " ) at time " << t << " for agent " << agent_id << endl;
         }
         
     }

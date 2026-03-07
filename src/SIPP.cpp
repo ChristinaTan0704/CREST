@@ -168,22 +168,13 @@ Path SIPP::findTrajColFrist(const ConstraintTable &constraint_table, int start_t
 				 !curr->wait_at_goal &&             // not wait at the goal location
 				 curr->timestep >= holding_time)    // the agent can hold the goal location afterward
 		{
-			int future_collision_timestep = constraint_table.getFutureNumOfCollisions(curr->location, curr->timestep); // TODO update this to get the earlist soft collision time step
+			int future_collision_timestep = constraint_table.getFutureNumOfCollisions(curr->location, curr->timestep); // TODO update this to get the earliest soft collision time step
 			if (future_collision_timestep == 0)
 			{
 				updatePath(curr, path);
 				break;
 			}
 			// generate a goal node
-			// auto goal = new SIPPNode(*curr);
-			// goal->is_goal = true;
-			// goal->h_val = 0;
-			// goal->num_of_conflicts = 0; // TODO change this to the value in the soft-collision table
-			// // try to retrieve it from the hash table
-			// if (dominanceCheck(goal))
-			//     pushNodeToFocal(goal);
-			// else
-			//     delete goal;
 		}
 
 		for (int next_location : getNeighbors(curr->location)) // move to neighboring locations
@@ -243,7 +234,7 @@ Path SIPP::findTrajColFrist(const ConstraintTable &constraint_table, int start_t
 	return path;
 }
 
-bool SIPP::MultiLabelPathFinding(const ConstraintTable &constraint_table, int agent_start_time, int task_newStep_earlist_start_time, bool is_carrying, pair<int, int> first_goal_loc, vector<pair<int, int>> &futureShelfTraj, const pair<int, int> agentParkLoc, vector<pair<int, int>> &pickupPath, vector<pair<int, int>> &carryPath, vector<int> &carrySteps, vector<pair<int, int>> &dummyPath)
+bool SIPP::MultiLabelPathFinding(const ConstraintTable &constraint_table, int agent_start_time, int task_newStep_earliest_start_time, bool is_carrying, pair<int, int> first_goal_loc, vector<pair<int, int>> &futureShelfTraj, const pair<int, int> agentParkLoc, vector<pair<int, int>> &pickupPath, vector<pair<int, int>> &carryPath, vector<int> &carrySteps, vector<pair<int, int>> &dummyPath)
 {
 
 	reset();
@@ -265,11 +256,9 @@ bool SIPP::MultiLabelPathFinding(const ConstraintTable &constraint_table, int ag
 	}
 
 		
-	auto last_target_collision_time = constraint_table.getLastCollisionTimestep(goal_location);
 	// generate start and add it to the OPEN & FOCAL list
 	int h;
 	int init_label;
-	int init_traj_step = 0;
 	int dis_to_park;
 	if (futureShelfTraj.size() > 0){
 		dis_to_park = getManhattanDistanceXY(futureShelfTraj.back(), agentParkLoc);
@@ -292,8 +281,8 @@ bool SIPP::MultiLabelPathFinding(const ConstraintTable &constraint_table, int ag
 	}
 	else
 	{   
-		// to the shelf pickup, then carry the shelf, then to park; (task_newStep_earlist_start_time - 1 - pickup_offset) is the earlist time to arrive at the shelf pickup location
-		h = max(my_heuristic[start_location], (task_newStep_earlist_start_time - new_carry_step_idx) - agent_start_time) + futureShelfTraj.size() + getManhattanDistanceXY(futureShelfTraj.back(), agentParkLoc);
+		// to the shelf pickup, then carry the shelf, then to park; (task_newStep_earliest_start_time - 1 - pickup_offset) is the earliest time to arrive at the shelf pickup location
+		h = max(my_heuristic[start_location], (task_newStep_earliest_start_time - new_carry_step_idx) - agent_start_time) + futureShelfTraj.size() + getManhattanDistanceXY(futureShelfTraj.back(), agentParkLoc);
 		init_label = 0;
 	}
 
@@ -337,7 +326,7 @@ bool SIPP::MultiLabelPathFinding(const ConstraintTable &constraint_table, int ag
 				path[curr_node->timestep].location = curr_node->location; // move to curr_node location
 				path[curr_node->timestep].label = curr_node->label;       // move to curr_node label
 				path[curr_node->timestep].traj_step = curr_node->traj_step; // move to curr_node traj_step
-				// if (print_debug) cout << " t " << curr_node->timestep << " location " << getRowCoordinate(curr_node->location) << "," << getColCoordinate(curr_node->location) << " label " << curr_node->label << " traj_step " << curr_node->traj_step << " --> ";
+
 				curr_node = prev_node;
 			}
 			assert(curr_node->timestep == agent_start_time);
@@ -380,7 +369,7 @@ bool SIPP::MultiLabelPathFinding(const ConstraintTable &constraint_table, int ag
 		}
 
 
-		for (auto next_location_info : getNeighborsShelfCarrying(curr->location, curr->label, linear_traj, curr->traj_step, agent_park_linear, task_newStep_earlist_start_time, curr->timestep, is_carrying)) // move to neighboring locations
+		for (auto next_location_info : getNeighborsShelfCarrying(curr->location, curr->label, linear_traj, curr->traj_step, agent_park_linear, task_newStep_earliest_start_time, curr->timestep, is_carrying)) // move to neighboring locations
 		{
 			auto next_location = get<0>(next_location_info);
 			int next_traj_step = get<1>(next_location_info);
@@ -388,7 +377,7 @@ bool SIPP::MultiLabelPathFinding(const ConstraintTable &constraint_table, int ag
 			int next_h_val;
 			if (next_label == 0)
 			{
-				next_h_val = max(my_heuristic[next_location], (task_newStep_earlist_start_time - new_carry_step_idx) - curr->timestep) + linear_traj.size() + dis_to_park; // path max
+				next_h_val = max(my_heuristic[next_location], (task_newStep_earliest_start_time - new_carry_step_idx) - curr->timestep) + linear_traj.size() + dis_to_park; // path max
 			}
 			else if (next_label == 1)
 			{
@@ -408,7 +397,7 @@ bool SIPP::MultiLabelPathFinding(const ConstraintTable &constraint_table, int ag
 						earliest_arrive_time = curr->timestep + 1;
 					}
 					else{ //next_traj_step >= new_carry_step_idx
-						earliest_arrive_time = max(task_newStep_earlist_start_time, curr->timestep + 1);
+						earliest_arrive_time = max(task_newStep_earliest_start_time, curr->timestep + 1);
 					}
 				}
 				else{
@@ -453,9 +442,7 @@ bool SIPP::MultiLabelPathFinding(const ConstraintTable &constraint_table, int ag
 				get<0>(interval) + curr->h_val <= reservation_table.constraint_table.length_max)
 			{
 			auto next_timestep = get<0>(interval);
-			auto next_collisions = curr->num_of_conflicts +
-								// (int)curr->collision_v * max(next_timestep - curr->timestep - 1, 0) +
-								(int)get<2>(interval);
+
 			auto next = new SIPPNode(next_location, next_timestep, next_h_val, curr, next_timestep,
 									get<1>(interval), get<1>(interval), next_label, next_traj_step);
 			next->wait_at_goal = (curr->location == goal_location);

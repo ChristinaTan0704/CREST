@@ -12,7 +12,7 @@ public:
     bool record_loc_time = false;
     vector< vector<int> > table; // this stores the collision-free paths, the value is the id of the agent
     vector<int> goals; // this stores the goal locatons of the paths: key is the location, while value is the timestep when the agent reaches the goal
-    vector<int> loc_earlistT; // the earliest time when an agent arrives at this location
+    vector<int> loc_earliestT; // the earliest time when an agent arrives at this location
     void reset() { auto map_size = table.size(); table.clear(); table.resize(map_size); goals.assign(map_size, MAX_COST); makespan = 0; }
     void insertPath(int agent_id, const Path& path);
     void insertPathAllowBefore(int agent_id, vector<pair<int,int>> & path, int num_of_cols, int hold_end_time, int one_robust=1); // time after the path step will be considered as occupied
@@ -27,7 +27,7 @@ public:
     void getConflictingAgents(int agent_id, set<int>& conflicting_agents, int from, int to, int to_time) const;;
     int getHoldingTime(int location, int earliest_timestep) const;
     explicit PathTable(int map_size) : table(map_size), goals(map_size, MAX_COST) {}
-    explicit PathTable(int map_size, bool record_loc_time) : table(map_size), goals(map_size, MAX_COST), loc_earlistT(map_size, MAX_COST), record_loc_time(record_loc_time) {}
+    explicit PathTable(int map_size, bool record_loc_time) : table(map_size), goals(map_size, MAX_COST), loc_earliestT(map_size, MAX_COST), record_loc_time(record_loc_time) {}
     explicit PathTable(int map_size, int max_step) : table(map_size), goals(map_size, MAX_COST), max_step(max_step) {}
 };
 

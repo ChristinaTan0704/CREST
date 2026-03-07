@@ -13,10 +13,9 @@ public:
     const PathTable * path_table_for_CT;
     const PathTableWC * path_table_for_CAT;
 
-	int getHoldingTime(int location, int earliest_timestep) const; // the earliest timestep that the agent can hold the location after earliest_timestep
-    int getMaxTimestep() const; // everything is static after the max timestep
+	int getHoldingTime(int location, int earliest_timestep) const;
+    int getMaxTimestep() const;
     int getLastCollisionTimestep(int location) const;
-    // void clear(){ct.clear(); cat_small.clear(); cat_large.clear(); landmarks.clear(); length_min = 0, length_max = INT_MAX; latest_timestep = 0;}
 
 	bool constrained(size_t loc, int t) const;
     bool constrained(size_t curr_loc, size_t next_loc, int next_t) const;

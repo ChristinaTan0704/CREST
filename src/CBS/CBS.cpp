@@ -175,15 +175,6 @@ void CBS::findConflicts(HLNode& curr)
 			{
 				if (a1 == a2)
 					continue;
-				bool skip = false;
-				for (auto it2 = new_agents.begin(); it2 != it; ++it2)
-				{
-					if (*it2 == a2)
-					{
-						skip = true;
-						break;
-					}
-				}
 				findConflicts(curr, a1, a2);
 			}
 		}
@@ -198,7 +189,6 @@ void CBS::findConflicts(HLNode& curr)
 			}
 		}
 	}
-	// curr.distance_to_go = (int)(curr.unknownConf.size() + curr.conflicts.size());
 	runtime_detect_conflicts += (double)(clock() - t) / CLOCKS_PER_SEC;
 }
 
@@ -339,9 +329,6 @@ void CBS::classifyConflicts(CBSNode &node)
 		int a1 = con->a1, a2 = con->a2;
 		int timestep = get<3>(con->constraint1.back());
 		constraint_type type = get<4>(con->constraint1.back());
-		//int a, loc1, loc2, timestep;
-		//constraint_type type;
-		//tie(a, loc1, loc2, timestep, type) = con->constraint1.back();
 		node.unknownConf.pop_front();
 
 		computeConflictPriority(con, node);
@@ -1033,11 +1020,9 @@ void CBS::saveStats(const string &fileName, const string &instanceName)
 		updatePaths(dummy_start);
 		findConflicts(*dummy_start);
 		classifyConflicts(*dummy_start);
-		// int greedy = heuristic_helper.greedyWDG(*dummy_start, time_limit);
 		int greedy = 0;
 		heuristic_helper.type = heuristics_type::DG;
 		int dg = heuristic_helper.computeInformedHeuristics(*dummy_start, time_limit);
-		// int mvc = heuristic_helper.MVConAllConflicts(*dummy_start);
 		int mvc = 0;
 		out << greedy << "," << dg << "," << mvc << "," << dummy_start->conflicts.size() << "," << 
 			dummy_start->distance_to_go << endl;
